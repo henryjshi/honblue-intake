@@ -900,6 +900,16 @@ function jobHasRush(products) {
 function jobHasInfeasible(products) {
   return products.some((p) => { const tl = partTimeline(p.product, p.answers); return tl && !tl.feasible; });
 }
+// Pick the most binding timeline across products (infeasible first, then highest rush %). Used for the job-level Review timeline.
+function jobLevelTimeline(products) {
+  const tls = products.map((p) => partTimeline(p.product, p.answers)).filter(Boolean);
+  if (!tls.length) return null;
+  const sorted = [...tls].sort((a, b) => {
+    if (a.feasible !== b.feasible) return a.feasible ? 1 : -1;
+    return b.tier.pct - a.tier.pct;
+  });
+  return sorted[0];
+}
 
 /* ---- flag taxonomy collapsed to 3 levels ---- */
 // block  = must be resolved (survey / customer confirmation / specialist)
@@ -1435,7 +1445,16 @@ export default function App() {
                 <div style={{ marginBottom: 18 }}>
                   <p className="hb-h">Products on this job ({products.length})</p>
                   {products.map((p, i) => (
-                    <div className="hb-sku" key={i}><div className="hb-sku-h"><span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}</span><span className="ix">SKU {String(i + 1).padStart(2, "0")}</span></div>
+                    <div className="hb-sku" key={i}>
+                      <div className="hb-sku-h">
+                        <span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}</span>
+                        <span style={{ display: "inline-flex", alignItems: "center" }}>
+                          <span className="ix">SKU {String(i + 1).padStart(2, "0")}</span>
+                          <span className="hb-sku-act">
+                            <button type="button" className="del" onClick={() => { if (confirm(`Remove SKU ${String(i + 1).padStart(2, "0")} (${p.comp.product})?`)) deleteProduct(i); }} title="Remove this part">🗑 Remove</button>
+                          </span>
+                        </span>
+                      </div>
                       <div className="hb-sku-b"><div className="hb-kv"><span className="k">qty</span><span>{qtyTotal(p.answers)} ({p.quantity.originals}/{p.quantity.copies})</span></div><div className="hb-kv"><span className="k">size</span><span>{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div></div>
                       <div style={{ padding: "0 16px 12px" }}><button className="hb-btn ghost sm" onClick={() => cloneProduct(i)}>⎘ Clone this part</button></div>
                     </div>
@@ -1730,7 +1749,25 @@ export default function App() {
                 <SpecSidebar />
               </div>
             ) : (
-              <div className="hb-spec" style={{ position: "sticky", top: 20 }}><div className="hb-spec-h">Live Spec — Build Sheet</div><div className="hb-spec-b"><div className="hb-empty" style={{ color: "#8A98A6" }}>Pick a product to start. Each answer fills the sheet; each unknown attaches a flag; tap (i) for material detail.</div></div></div>
+              <div className="hb-spec" style={{ position: "sticky", top: 20 }}>
+                <div className="hb-spec-h">Live Spec — {products.length > 0 ? `Job so far (${products.length})` : "Build Sheet"}</div>
+                <div className="hb-spec-b">
+                  {products.length === 0 ? (
+                    <div className="hb-empty" style={{ color: "#8A98A6" }}>Pick a product to start. Each answer fills the sheet; each unknown attaches a flag; tap (i) for material detail.</div>
+                  ) : (
+                    <>
+                      {products.map((p, i) => (
+                        <div key={i} style={{ paddingBottom: 8, marginBottom: 8, borderBottom: i === products.length - 1 ? "none" : "1px dotted #2B3947" }}>
+                          <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--accent)", marginBottom: 4 }}>SKU {String(i + 1).padStart(2, "0")}</div>
+                          <div style={{ fontSize: 12.5, color: "var(--paper2)", fontWeight: 500, lineHeight: 1.3, marginBottom: 4 }}>{p.comp.product}</div>
+                          <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10.5, color: "#9BA8B5" }}>{qtyTotal(p.answers)} pc · {dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "size pending"}</div>
+                        </div>
+                      ))}
+                      <div className="hb-empty" style={{ color: "#8A98A6", marginTop: 4, fontSize: 11, fontStyle: "italic" }}>Pick another product to add, or head to Review.</div>
+                    </>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         )}
@@ -1795,6 +1832,10 @@ export default function App() {
         {stage === 3 && mode === "spec" && (
           <div style={{ maxWidth: 820 }}>
             <ReviewBanner products={products} />
+            {(() => {
+              const jtl = jobLevelTimeline(products);
+              return jtl ? <div style={{ marginBottom: 18 }}><TimelineStrip tl={jtl} rush={true} showSend={true} /></div> : null;
+            })()}
             <p className="hb-h">Job summary — {customer.name || "New customer"}{customer.industry ? ` · ${customer.industry}` : ""}</p>
             {job.project === "multi" && (job.projectName && job.projectName !== "__new" ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of project: {job.projectName}</div> : job.projectName === "__new" && job._newProjectName ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of new project: {job._newProjectName}</div> : null)}
             <div className="hb-sku" style={{ background: "var(--paper2)" }}><div className="hb-sku-b" style={{ gridTemplateColumns: "1fr 1fr" }}>
@@ -1836,7 +1877,10 @@ export default function App() {
                           </select>
                         </span>
                       ) : (
-                        <span className={"v" + flashClass("substrate")} onClick={() => startEdit("substrate")}>{MATERIAL_KB[p.comp.substrate]?.name || p.comp.substrate}</span>
+                        <span className={"v" + flashClass("substrate")} onClick={() => startEdit("substrate")}>
+                          {MATERIAL_KB[p.comp.substrate]?.name || p.comp.substrate}
+                          {p.flags.some((f) => f.qid === "_substrateOverride") && <span style={{ marginLeft: 6, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".06em", padding: "1px 5px", background: "var(--accent-d)", color: "var(--paper2)", borderRadius: 2 }}>manual</span>}
+                        </span>
                       )}
                     </div>
                     {/* QTY — single total */}
@@ -1943,7 +1987,19 @@ export default function App() {
                       </div>
                     );
                   })}
-                  <div style={{ padding: "0 16px 14px", marginTop: 8 }}><TimelineStrip tl={partTimeline(p.product, p.answers)} rush={false} /></div>
+                  {(() => {
+                    const ptl = partTimeline(p.product, p.answers);
+                    if (!ptl) return null;
+                    const lblBg = !ptl.feasible ? "var(--stop)" : ptl.tier.pct === 0 ? "var(--ok)" : ptl.tier.pct <= 15 ? "var(--accent-d)" : "var(--warn)";
+                    return (
+                      <div style={{ padding: "9px 16px 14px", marginTop: 4, display: "flex", alignItems: "center", gap: 10, fontSize: 11.5, color: "var(--ink2)", borderTop: "1px solid var(--line2)" }}>
+                        <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".06em", padding: "2px 6px", background: lblBg, color: "var(--paper2)" }}>
+                          {ptl.feasible ? "Hits" : "Miss"}
+                        </span>
+                        <span><b style={{ color: "var(--ink)" }}>{fmtDate(ptl.due)}</b> · {ptl.feasible ? `${ptl.tier.label}${ptl.tier.pct > 0 ? ` +${ptl.tier.pct}%` : ""}` : `needs ~${ptl.needed} biz days, only ${ptl.available} available`}</span>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -1998,6 +2054,24 @@ export default function App() {
             {quoteView === "rep" && (
               <div style={{ maxWidth: 720 }}>
                 <p className="hb-h">Stage 5 — Quote &amp; approval</p><p className="hb-q">Send the proposal for approval<HoverHelp>The quote bundles the intake summary with product-specific terms. Customer approval authorizes production (Step 1 of the roadmap). In production: n8n sends via the email platform, logs the send to the SmartSuite opportunity, and the approval writes back to flip the SKU(s) to commercial-approved. Note: only Window Graphics T&Cs are customer-approved; other products use KB-derived interim terms pending legal review.</HoverHelp></p>
+                {(() => {
+                  const crm = MOCK_HUBSPOT[customer.name];
+                  if (!crm || (!crm.balance.total && !crm.creditHold)) return null;
+                  const stop = crm.creditHold || crm.balance.d90 > 0;
+                  return (
+                    <div className={"hb-notice" + (stop ? " stop" : "")} style={{ marginTop: 0, marginBottom: 14 }}>
+                      <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
+                        <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".08em", padding: "2px 6px", background: stop ? "var(--stop)" : "var(--accent-d)", color: "var(--paper2)", flexShrink: 0, marginTop: 2 }}>
+                          {crm.creditHold ? "Credit Hold" : "AR Balance"}
+                        </span>
+                        <div style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                          {crm.creditHold && <><b>{customer.name}</b> is on credit hold — confirm with AR before sending the quote.<br /></>}
+                          {crm.balance.total > 0 && <>Open balance: <b>${crm.balance.total.toLocaleString()}</b>{crm.balance.d90 > 0 ? <> with <b style={{ color: "var(--stop)" }}>${crm.balance.d90.toLocaleString()} 90+ days past due</b></> : null}.</>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
                 {!emailSent ? (
                   <div className="hb-sendbar"><div style={{ fontSize: 13 }}><div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", marginBottom: 4 }}>Ready to send to</div><b>{customer.contactName || customer.name || "customer"}</b> · {products.length} product(s) · {products.reduce((n, p) => n + p.flags.length, 0)} flag(s)</div><button className="hb-btn" onClick={() => setEmailSent(true)}>✉ Send quote</button></div>
                 ) : <div className="hb-sent"><span>✓</span><span>Quote sent to <b>{customer.contactName || customer.name || "customer"}</b>. {customerApproved ? "Approved — production authorized." : "Awaiting approval (switch to Customer quote to simulate)."}</span></div>}
@@ -2406,7 +2480,7 @@ function HoverHelp({ children }) {
   );
 }
 
-function TimelineStrip({ tl, rush }) {
+function TimelineStrip({ tl, rush, showSend = false }) {
   const [sent, setSent] = useState(false);
   if (!tl) return null;
   const badgeClass = !tl.feasible ? "no" : tl.tier.pct === 0 ? "ok" : tl.tier.pct <= 15 ? "light" : tl.tier.pct <= 30 ? "rush" : "heavy";
@@ -2441,11 +2515,13 @@ function TimelineStrip({ tl, rush }) {
       )}
       {!tl.feasible && <div className="hb-rushline no"><b>Not achievable</b> — needs ~{tl.needed} working days, only {tl.available} available. Suggest moving the date or splitting the job.</div>}
       {tl.feasible && tl.tier.pct > 0 && <div className="hb-rushline"><b>{tl.tier.label} (+{tl.tier.pct}%):</b> {tl.shortfall} day(s) tighter than standard — rush fee applies.</div>}
-      <div className="hb-tl-send">
-        {sent
-          ? <span className="sent">✓ Timeline milestones emailed to client to lock in schedule.</span>
-          : <button type="button" onClick={() => setSent(true)}>✉ Send Timeline to Client</button>}
-      </div>
+      {showSend && (
+        <div className="hb-tl-send">
+          {sent
+            ? <span className="sent">✓ Timeline milestones emailed to client to lock in schedule.</span>
+            : <button type="button" onClick={() => setSent(true)}>✉ Send Timeline to Client</button>}
+        </div>
+      )}
     </div>
   );
 }
