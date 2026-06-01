@@ -666,21 +666,33 @@ const STYLE = `
 .hb-portal-submit:disabled{opacity:.4;cursor:not-allowed;}
 /* multi-slot availability calendar */
 .hb-cal{border:1px solid var(--line);background:var(--white);user-select:none;}
-.hb-cal-grid{max-height:340px;overflow-y:auto;}
-.hb-cal-row{display:grid;grid-template-columns:96px repeat(5,1fr);border-bottom:1px solid var(--line2);}
+.hb-cal-grid{max-height:380px;overflow:auto;}
+.hb-cal-row{display:grid;border-bottom:1px solid var(--line2);}
 .hb-cal-row:last-child{border-bottom:none;}
 .hb-cal-row.head{position:sticky;top:0;background:var(--paper2);z-index:2;border-bottom:1px solid var(--line);}
-.hb-cal-row.head .hcell{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);padding:7px 4px;text-align:center;}
-.hb-cal-row.head .hcell.day{text-align:left;padding-left:10px;}
-.hb-cal-row.wknd{background:#FBFAF7;}
-.hb-cal-daylab{font-size:11.5px;color:var(--ink);padding:0 10px;display:flex;align-items:center;font-weight:500;border-right:1px solid var(--line2);}
-.hb-cal-daylab .dow{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink2);text-transform:uppercase;margin-right:5px;}
+.hb-cal-row.head .hcell{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);padding:7px 4px;text-align:center;line-height:1.2;}
+.hb-cal-row.head .hcell.day-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-right:1px solid var(--line2);font-size:10px;color:var(--ink);}
+.hb-cal-row.head .hcell.day-col .dow{font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--ink2);text-transform:uppercase;}
+.hb-cal-row.head .hcell.day-col.wknd{background:#FBFAF7;}
+.hb-cal-row.head .hcell.day-col.premium{background:#F4D7D2;color:#8E3A30;font-weight:600;}
+.hb-cal-row.head .hcell.day-col.premium .dow{color:#8E3A30;}
+.hb-cal-timelab{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink2);padding:0 10px;display:flex;align-items:center;border-right:1px solid var(--line2);background:var(--paper2);text-transform:uppercase;letter-spacing:.04em;}
+.hb-cal-row.premium-row{background:#FCEEEA;}
+.hb-cal-row.premium-row .hb-cal-timelab{background:#F4D7D2;color:#8E3A30;font-weight:600;}
 .hb-cal-slot{height:34px;border-right:1px solid var(--line2);cursor:pointer;transition:background .08s;display:flex;align-items:center;justify-content:center;}
 .hb-cal-slot:last-child{border-right:none;}
 .hb-cal-slot:hover{background:var(--paper2);}
 .hb-cal-slot.on{background:var(--accent);}
 .hb-cal-slot.on:hover{background:var(--accent-d);}
 .hb-cal-slot.on:after{content:"✓";color:var(--ink);font-size:11px;}
+.hb-cal-slot.premium{background:#FCEEEA;}
+.hb-cal-slot.premium:hover{background:#F8DDD6;}
+.hb-cal-slot.premium.on{background:var(--accent);}
+.hb-cal-ah-toggle{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:8px;border:1px solid var(--line);background:var(--paper2);font-size:12.5px;cursor:pointer;}
+.hb-cal-ah-toggle input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--ink);}
+.hb-cal-ah-toggle .lab{color:var(--ink);font-weight:500;}
+.hb-cal-prem-note{margin-bottom:8px;padding:8px 11px;border-left:3px solid var(--stop);background:#FCEEEA;color:#8E3A30;font-size:11.5px;line-height:1.4;display:flex;gap:8px;align-items:center;}
+.hb-cal-prem-note .lab{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;background:var(--stop);color:var(--paper2);flex-shrink:0;}
 .hb-cal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid var(--line);background:var(--paper2);font-size:12px;color:var(--ink2);flex-wrap:wrap;}
 /* quick-scope (discovery) */
 .hb-posture{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
@@ -2166,13 +2178,26 @@ export default function App() {
 
 function SlotCalendar({ value, onChange }) {
   const [drag, setDrag] = useState(null); // "add" | "remove" | null
+  const [afterHours, setAfterHours] = useState(false);
   useEffect(() => { const up = () => setDrag(null); window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
-  const SLOTS = [["08:00", "8–10"], ["10:00", "10–12"], ["12:00", "12–2"], ["14:00", "2–4"], ["16:00", "4–6"]];
+  // [time, label, isPremium] — premium = outside standard 8am–6pm window
+  const STANDARD_SLOTS = [["08:00", "8–10", false], ["10:00", "10–12", false], ["12:00", "12–2", false], ["14:00", "2–4", false], ["16:00", "4–6", false]];
+  const EXTENDED_SLOTS = [
+    ["00:00", "12-2a", true], ["02:00", "2-4a", true], ["04:00", "4-6a", true], ["06:00", "6-8a", true],
+    ["08:00", "8-10", false], ["10:00", "10-12", false], ["12:00", "12-2p", false], ["14:00", "2-4p", false], ["16:00", "4-6p", false],
+    ["18:00", "6-8p", true], ["20:00", "8-10p", true], ["22:00", "10-12", true],
+  ];
+  const SLOTS = afterHours ? EXTENDED_SLOTS : STANDARD_SLOTS;
   const days = useMemo(() => {
     const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
-    while (out.length < 18) { const dow = d.getDay(); if (dow !== 0) out.push(new Date(d)); d.setDate(d.getDate() + 1); } // skip Sundays, ~3 weeks
+    while (out.length < 18) {
+      const dow = d.getDay();
+      // include Sundays only when after-hours/weekend mode is on
+      if (afterHours || dow !== 0) out.push(new Date(d));
+      d.setDate(d.getDate() + 1);
+    }
     return out;
-  }, []);
+  }, [afterHours]);
   const sel = new Set(value);
   const keyOf = (dt, s) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}|${s}`;
   const apply = (k, mode) => {
@@ -2184,28 +2209,61 @@ function SlotCalendar({ value, onChange }) {
   const enter = (k) => { if (drag) apply(k, drag); };
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const daysWithSel = new Set(value.map((k) => k.split("|")[0])).size;
+  const gridCols = `80px repeat(${days.length}, minmax(42px, 1fr))`;
   return (
-    <div className="hb-cal">
-      <div className="hb-cal-grid">
-        <div className="hb-cal-row head">
-          <div className="hcell day">Day</div>
-          {SLOTS.map(([v, lab]) => <div className="hcell" key={v}>{lab}</div>)}
+    <div>
+      <label className="hb-cal-ah-toggle">
+        <input type="checkbox" checked={afterHours} onChange={() => setAfterHours(!afterHours)} />
+        <span className="lab">Need After-Hours or Weekend Installation?</span>
+      </label>
+      {afterHours && (
+        <div className="hb-cal-prem-note">
+          <span className="lab">Premium Rate Shift</span>
+          <span>Slots outside <b>8am–6pm</b> and weekend days carry a surcharge — confirmed with the customer before scheduling.</span>
         </div>
-        {days.map((dt) => {
-          const wknd = dt.getDay() === 6;
-          return (
-            <div className={"hb-cal-row" + (wknd ? " wknd" : "")} key={dt.toISOString()}>
-              <div className="hb-cal-daylab"><span className="dow">{DOW[dt.getDay()]}</span>{dt.getMonth() + 1}/{dt.getDate()}</div>
-              {SLOTS.map(([v]) => { const k = keyOf(dt, v); return (
-                <div key={v} className={"hb-cal-slot" + (sel.has(k) ? " on" : "")} onPointerDown={(e) => { e.preventDefault(); down(k); }} onPointerEnter={() => enter(k)} />
-              ); })}
+      )}
+      <div className="hb-cal">
+        <div className="hb-cal-grid">
+          {/* X-axis = days; first row = day headers */}
+          <div className="hb-cal-row head" style={{ gridTemplateColumns: gridCols }}>
+            <div className="hcell">Time</div>
+            {days.map((dt) => {
+              const dow = dt.getDay();
+              const wknd = dow === 0 || dow === 6;
+              const cls = "hcell day-col" + (afterHours && wknd ? " premium" : wknd ? " wknd" : "");
+              return (
+                <div key={dt.toISOString()} className={cls}>
+                  <span className="dow">{DOW[dow]}</span>
+                  <span>{dt.getMonth() + 1}/{dt.getDate()}</span>
+                </div>
+              );
+            })}
+          </div>
+          {/* Y-axis = times; one row per slot */}
+          {SLOTS.map(([v, lab, prem]) => (
+            <div key={v} className={"hb-cal-row" + (prem ? " premium-row" : "")} style={{ gridTemplateColumns: gridCols }}>
+              <div className="hb-cal-timelab">{lab}</div>
+              {days.map((dt) => {
+                const dow = dt.getDay();
+                const wknd = dow === 0 || dow === 6;
+                const k = keyOf(dt, v);
+                const isPremium = prem || (afterHours && wknd);
+                return (
+                  <div
+                    key={dt.toISOString()}
+                    className={"hb-cal-slot" + (sel.has(k) ? " on" : "") + (isPremium ? " premium" : "")}
+                    onPointerDown={(e) => { e.preventDefault(); down(k); }}
+                    onPointerEnter={() => enter(k)}
+                  />
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
-      <div className="hb-cal-foot">
-        <span>{value.length === 0 ? "Tap or drag across slots to offer times." : <><b style={{ color: "var(--ink)" }}>{value.length} window{value.length > 1 ? "s" : ""}</b> offered across {daysWithSel} day{daysWithSel > 1 ? "s" : ""}.</>}</span>
-        {value.length > 0 && <button className="hb-btn ghost sm" onClick={() => onChange([])}>Clear all</button>}
+          ))}
+        </div>
+        <div className="hb-cal-foot">
+          <span>{value.length === 0 ? "Tap or drag across slots to offer times." : <><b style={{ color: "var(--ink)" }}>{value.length} window{value.length > 1 ? "s" : ""}</b> offered across {daysWithSel} day{daysWithSel > 1 ? "s" : ""}.</>}</span>
+          {value.length > 0 && <button className="hb-btn ghost sm" onClick={() => onChange([])}>Clear all</button>}
+        </div>
       </div>
     </div>
   );
