@@ -45,6 +45,14 @@ const MATERIAL_KB = {
   "peel-and-stick-wallcovering": { name: "Peel-and-stick wallcovering", body: "Removable, self-adhesive wallcovering for tenant improvements, pop-ups, and rental properties. Designed for clean removal at end of lease — no paste, no professional removal." },
 };
 
+/* substrate override options per product — what the rep can swap to in Review */
+const SUBSTRATE_OPTIONS = {
+  window_graphic: ["3m-ij8150-clearview", "3m-8170-perforated-window", "3m-fasara"],
+  wall_graphic: ["3m-ij40", "3m-ij180cv3", "3m-ij180mc-10ur", "3m-envision-lx480mc", "3m-ij8624"],
+  floor_graphic: ["3m-ij40", "3m-envision-lx480mc"],
+  wallpaper: ["type-ii-vinyl", "non-woven", "antimicrobial-wallcovering", "peel-and-stick-wallcovering"],
+};
+
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
 // In production: hydrated from HubSpot via a server-side fetch on account selection.
 // Shape mirrors what a real CRM card + AR-aging pull would surface to the rep.
@@ -721,6 +729,37 @@ const STYLE = `
 .hb-kv .k{color:var(--ink2);font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;}
 .hb-banner{padding:14px 18px;margin-bottom:18px;border-left:3px solid;font-size:13px;line-height:1.5;}
 .hb-banner.stop{background:#F6E4E2;border-color:var(--stop);color:#6E211B;}.hb-banner.ok{background:#E4EEE7;border-color:var(--ok);color:#1E4A35;}
+/* per-product flag banners — replace plain text rows with subtle inline alerts */
+.hb-fbanner{margin:8px 16px;padding:9px 11px;font-size:11.5px;line-height:1.4;display:flex;gap:9px;align-items:flex-start;}
+.hb-fbanner .ic{flex-shrink:0;font-size:13px;line-height:1.1;margin-top:1px;}
+.hb-fbanner .lab{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;margin-right:6px;font-weight:600;display:inline-block;}
+.hb-fbanner.block{background:#FBF1E8;border-left:3px solid var(--warn);color:#6B3D14;}
+.hb-fbanner.assume{background:#F4EAD4;border-left:3px solid var(--accent-d);color:#5A3F0E;}
+.hb-fbanner.info{background:#EFEEE7;border-left:3px solid var(--ink2);color:var(--ink2);}
+/* compact Clone/Remove actions in the SKU header */
+.hb-sku-act{display:inline-flex;gap:6px;margin-left:10px;}
+.hb-sku-act button{background:transparent;border:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;padding:3px 7px;cursor:pointer;color:var(--ink2);}
+.hb-sku-act button:hover{border-color:var(--ink);color:var(--ink);background:var(--white);}
+.hb-sku-act button.del:hover{border-color:var(--stop);color:var(--stop);}
+/* inline-editable spec cells */
+.hb-kv.ed{align-items:center;}
+.hb-kv.ed .v{position:relative;cursor:pointer;padding-right:16px;}
+.hb-kv.ed .v:hover{color:var(--ink);}
+.hb-kv.ed .v::after{content:"✎";position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:10px;color:var(--ink2);opacity:0;transition:opacity .12s;}
+.hb-kv.ed .v:hover::after{opacity:.55;}
+.hb-kv.ed.editing{align-items:flex-start;}
+.hb-kv.ed .v.saved{color:var(--ok);font-weight:600;}
+.hb-kv.ed .v.saved::after{content:"✓ Saved";position:absolute;right:-4px;top:50%;transform:translateY(-50%);font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;color:var(--ok);opacity:1;animation:hbFade 1.6s forwards;letter-spacing:.04em;}
+@keyframes hbFade{0%{opacity:1}65%{opacity:1}100%{opacity:0}}
+.hb-kv-edit input,.hb-kv-edit select{padding:3px 6px;font-family:'IBM Plex Mono',monospace;font-size:12px;border:1px solid var(--ink);background:var(--white);color:var(--ink);width:100%;max-width:200px;}
+.hb-size-edit{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.hb-size-edit .row{display:flex;gap:6px;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:11px;}
+.hb-size-edit .row label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);min-width:14px;}
+.hb-size-edit input{padding:4px 6px;font-family:'IBM Plex Mono',monospace;font-size:12px;border:1px solid var(--ink);background:var(--white);color:var(--ink);width:62px;}
+.hb-size-edit .preview{font-size:10.5px;color:var(--ink2);}
+.hb-size-edit .actions{display:flex;gap:6px;margin-top:2px;}
+.hb-size-edit .actions button{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:4px 10px;border:1px solid var(--line);background:var(--paper2);cursor:pointer;color:var(--ink);}
+.hb-size-edit .actions button.primary{background:var(--ink);color:var(--paper2);border-color:var(--ink);}
 .hb-tag{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;padding:2px 6px;background:var(--paper);border:1px solid var(--line);margin-left:6px;color:var(--ink2);}
 .hb-modeswitch{display:flex;margin-bottom:20px;border:1px solid var(--ink);width:fit-content;}
 .hb-modeswitch button{padding:9px 18px;background:var(--white);border:none;border-right:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.07em;cursor:pointer;color:var(--ink2);}
@@ -892,6 +931,8 @@ export default function App() {
   const [selProd, setSelProd] = useState(null);   // which product family is being specced
   const [draft, setDraft] = useState(null);        // { answers, flags }
   const [dueEdit, setDueEdit] = useState(false);   // per-part: rep clicked "Change for this item"
+  const [editingCell, setEditingCell] = useState(null);   // Review-stage inline edit: { sku, field } | null
+  const [savedFlash, setSavedFlash] = useState(null);     // { sku, field } | null — shows "✓ Saved" briefly
   const [quoteView, setQuoteView] = useState("rep");
   const [emailSent, setEmailSent] = useState(false);
   const [customerApproved, setCustomerApproved] = useState(false);
@@ -911,6 +952,7 @@ export default function App() {
   const [fbSaved, setFbSaved] = useState(false);
   const [fbList, setFbList] = useState(false);
   useEffect(() => { try { setFb(JSON.parse(localStorage.getItem("hb_feedback") || "[]")); } catch { /* in-memory only */ } }, []);
+  useEffect(() => { if (!savedFlash) return; const t = setTimeout(() => setSavedFlash(null), 1600); return () => clearTimeout(t); }, [savedFlash]);
   const pageLabel = useMemo(() => {
     if (stage === 0) return "Customer";
     if (stage === 1) return "Job setup";
@@ -1029,6 +1071,54 @@ export default function App() {
       if (key === "wall_graphic") { const io = guessIO(ind); if (io) { ans.location_io = io === "in" ? "indoor" : "outdoor"; ans._guess_location_io = true; } }
     }
     setSelProd(key); setDraft({ answers: ans, flags: [] }); setDueEdit(false);
+  }
+
+  // Review-stage inline edit: write a partial update back to products[idx], optionally re-running flag math
+  function updateProduct(idx, patch, flashField) {
+    setProducts((arr) => arr.map((pp, i) => {
+      if (i !== idx) return pp;
+      const p = { ...pp, answers: { ...pp.answers } };
+      if (patch.qty != null) {
+        p.answers._originals = String(patch.qty);
+        p.answers._copies = "0";
+        p.answers._qtySplit = false;
+        p.quantity = { originals: parseInt(patch.qty) || 0, copies: 0 };
+      }
+      if (patch.w_in != null || patch.h_in != null) {
+        p.answers.dimensions = {
+          ...(p.answers.dimensions || {}),
+          mode: p.answers.dimensions?.mode || "measured",
+          w_in: patch.w_in != null ? String(patch.w_in) : p.answers.dimensions?.w_in || "",
+          h_in: patch.h_in != null ? String(patch.h_in) : p.answers.dimensions?.h_in || "",
+        };
+      }
+      if (patch.due != null) {
+        p.answers._partDue = patch.due;
+        p.partDue = patch.due;
+        p.dueInherited = patch.due === job.targetDate;
+      }
+      if (patch.files != null) {
+        p.answers._partArtwork = patch.files;
+        p.partArtwork = patch.files;
+      }
+      if (patch.install != null) {
+        p.answers.install = patch.install;
+      }
+      if (patch.substrate != null && patch.substrate !== p.comp.substrate) {
+        p.comp = { ...p.comp, substrate: patch.substrate };
+        if (!p.flags.some((f) => f.qid === "_substrateOverride")) {
+          p.flags = [...p.flags, { qid: "_substrateOverride", type: "confirm", text: "Substrate manually overridden in Review — confirm with estimating before quote." }];
+          p.blockingCount = (p.blockingCount || 0) + 1;
+          p.status = "pending";
+        }
+      }
+      return p;
+    }));
+    setSavedFlash({ sku: idx, field: flashField || Object.keys(patch)[0] });
+  }
+  function deleteProduct(idx) {
+    setProducts((arr) => arr.filter((_, i) => i !== idx));
+    setEditingCell(null);
   }
 
   // Clone a committed part as a NEW ORIGINAL: carry everything forward; one review-and-confirm.
@@ -1689,23 +1779,151 @@ export default function App() {
               <div className="hb-kv"><span className="k">delivery</span><span>{job.delivery || "—"}</span></div>
             </div></div>
             <p className="hb-h" style={{ marginTop: 22 }}>Products ({products.length})</p>
-            {products.map((p, i) => (
-              <div className="hb-sku" key={i}>
-                <div className="hb-sku-h"><span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}</span><span className="ix">SKU {String(i + 1).padStart(2, "0")}</span></div>
-                <div className="hb-sku-b">
-                  <div className="hb-kv"><span className="k">substrate</span><span>{MATERIAL_KB[p.comp.substrate]?.name || p.comp.substrate}</span></div>
-                  <div className="hb-kv"><span className="k">qty</span><span>{qtyTotal(p.answers)} ({p.quantity.originals} new / {p.quantity.copies} reprint)</span></div>
-                  <div className="hb-kv"><span className="k">size</span><span>{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div>
-                  <div className="hb-kv"><span className="k">due</span><span>{p.partDue ? `${p.partDue}${p.dueInherited ? " (job)" : " (this part)"}` : "—"}</span></div>
-                  <div className="hb-kv"><span className="k">files</span><span>{CONFIG.artworkOptions.find((a) => a.value === p.partArtwork)?.label.split(" ").slice(0, 4).join(" ") || "—"}</span></div>
-                  {p.comp.forced?.map((f, j) => <div className="hb-kv" key={j}><span className="k">+ required</span><span>{MATERIAL_KB[f.id]?.name}</span></div>)}
-                  <div className="hb-kv"><span className="k">install</span><span>{p.answers.install || "—"}</span></div>
+            {products.map((p, i) => {
+              const isEd = (f) => editingCell?.sku === i && editingCell?.field === f;
+              const isFl = (f) => savedFlash?.sku === i && savedFlash?.field === f;
+              const flashClass = (f) => isFl(f) ? " saved" : "";
+              const startEdit = (f) => setEditingCell({ sku: i, field: f });
+              const stopEdit = () => setEditingCell(null);
+              const installOpts = PRODUCTS[p.product]?.flow?.questions?.install?.options || [];
+              const subOpts = SUBSTRATE_OPTIONS[p.product] || [];
+              return (
+                <div className="hb-sku" key={i}>
+                  <div className="hb-sku-h">
+                    <span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}</span>
+                    <span style={{ display: "inline-flex", alignItems: "center" }}>
+                      <span className="ix">SKU {String(i + 1).padStart(2, "0")}</span>
+                      <span className="hb-sku-act">
+                        <button type="button" onClick={() => { cloneProduct(i); setStage(2); }} title="Clone this part">⎘ Clone</button>
+                        <button type="button" className="del" onClick={() => { if (confirm(`Remove SKU ${String(i + 1).padStart(2, "0")} (${p.comp.product})?`)) deleteProduct(i); }} title="Remove this part">🗑 Remove</button>
+                      </span>
+                    </span>
+                  </div>
+                  <div className="hb-sku-b">
+                    {/* SUBSTRATE — manual override (adds a confirm-level flag) */}
+                    <div className={"hb-kv ed" + (isEd("substrate") ? " editing" : "")}>
+                      <span className="k">substrate</span>
+                      {isEd("substrate") ? (
+                        <span className="hb-kv-edit">
+                          <select autoFocus defaultValue={p.comp.substrate}
+                            onChange={(e) => { updateProduct(i, { substrate: e.target.value }, "substrate"); stopEdit(); }}
+                            onBlur={stopEdit}>
+                            {subOpts.map((id) => <option key={id} value={id}>{MATERIAL_KB[id]?.name || id}</option>)}
+                            {!subOpts.includes(p.comp.substrate) && <option value={p.comp.substrate}>{MATERIAL_KB[p.comp.substrate]?.name || p.comp.substrate}</option>}
+                          </select>
+                        </span>
+                      ) : (
+                        <span className={"v" + flashClass("substrate")} onClick={() => startEdit("substrate")}>{MATERIAL_KB[p.comp.substrate]?.name || p.comp.substrate}</span>
+                      )}
+                    </div>
+                    {/* QTY — single total */}
+                    <div className={"hb-kv ed" + (isEd("qty") ? " editing" : "")}>
+                      <span className="k">qty</span>
+                      {isEd("qty") ? (
+                        <span className="hb-kv-edit">
+                          <input type="number" min="1" defaultValue={qtyTotal(p.answers) || 1} autoFocus
+                            onBlur={(e) => { updateProduct(i, { qty: parseInt(e.target.value) || 1 }, "qty"); stopEdit(); }}
+                            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") stopEdit(); }}
+                            style={{ width: 70 }} />
+                        </span>
+                      ) : (
+                        <span className={"v" + flashClass("qty")} onClick={() => startEdit("qty")}>{qtyTotal(p.answers)}{p.quantity.copies > 0 ? ` (${p.quantity.originals} new / ${p.quantity.copies} reprint)` : ""}</span>
+                      )}
+                    </div>
+                    {/* SIZE — expand-in-place */}
+                    <div className={"hb-kv ed" + (isEd("size") ? " editing" : "")} style={isEd("size") ? { gridColumn: "1 / -1", flexDirection: "column", alignItems: "stretch", gap: 6 } : {}}>
+                      <span className="k">size</span>
+                      {isEd("size") ? (() => {
+                        const d = p.answers.dimensions || {};
+                        const wInches = parseFloat(d.w_in) || 0;
+                        const hInches = parseFloat(d.h_in) || 0;
+                        const sqft = wInches && hInches ? Math.round((wInches * hInches / 144) * (qtyTotal(p.answers) || 1) * 10) / 10 : null;
+                        return (
+                          <div className="hb-size-edit">
+                            <div className="row">
+                              <label>W</label>
+                              <input type="number" min="0" value={d.w_in || ""}
+                                onChange={(e) => updateProduct(i, { w_in: e.target.value.replace(/[^0-9.]/g, "") }, "size")} />
+                              <span style={{ fontSize: 11, color: "var(--ink2)" }}>in</span>
+                              <label style={{ marginLeft: 12 }}>H</label>
+                              <input type="number" min="0" value={d.h_in || ""}
+                                onChange={(e) => updateProduct(i, { h_in: e.target.value.replace(/[^0-9.]/g, "") }, "size")} />
+                              <span style={{ fontSize: 11, color: "var(--ink2)" }}>in</span>
+                            </div>
+                            {(wInches || hInches) && (
+                              <div className="preview">≈ {inToFtIn(d.w_in) || "—"} × {inToFtIn(d.h_in) || "—"}{sqft != null ? ` · ${sqft} sqft total` : ""}</div>
+                            )}
+                            <div className="actions">
+                              <button type="button" className="primary" onClick={stopEdit}>Done</button>
+                            </div>
+                          </div>
+                        );
+                      })() : (
+                        <span className={"v" + flashClass("size")} onClick={() => startEdit("size")}>{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span>
+                      )}
+                    </div>
+                    {/* DUE — date input */}
+                    <div className={"hb-kv ed" + (isEd("due") ? " editing" : "")}>
+                      <span className="k">due</span>
+                      {isEd("due") ? (
+                        <span className="hb-kv-edit">
+                          <input type="date" defaultValue={p.partDue || ""} autoFocus
+                            onBlur={(e) => { updateProduct(i, { due: e.target.value }, "due"); stopEdit(); }}
+                            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") stopEdit(); }} />
+                        </span>
+                      ) : (
+                        <span className={"v" + flashClass("due")} onClick={() => startEdit("due")}>{p.partDue ? `${p.partDue}${p.dueInherited ? " (job)" : " (this part)"}` : "—"}</span>
+                      )}
+                    </div>
+                    {/* FILES — select */}
+                    <div className={"hb-kv ed" + (isEd("files") ? " editing" : "")}>
+                      <span className="k">files</span>
+                      {isEd("files") ? (
+                        <span className="hb-kv-edit">
+                          <select autoFocus defaultValue={p.partArtwork || ""}
+                            onChange={(e) => { updateProduct(i, { files: e.target.value }, "files"); stopEdit(); }}
+                            onBlur={stopEdit}>
+                            <option value="">— select —</option>
+                            {CONFIG.artworkOptions.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+                          </select>
+                        </span>
+                      ) : (
+                        <span className={"v" + flashClass("files")} onClick={() => startEdit("files")}>{CONFIG.artworkOptions.find((a) => a.value === p.partArtwork)?.label.split(" ").slice(0, 4).join(" ") || "—"}</span>
+                      )}
+                    </div>
+                    {p.comp.forced?.map((f, j) => <div className="hb-kv" key={j}><span className="k">+ required</span><span>{MATERIAL_KB[f.id]?.name}</span></div>)}
+                    {/* INSTALL — select from product's own install options */}
+                    <div className={"hb-kv ed" + (isEd("install") ? " editing" : "")}>
+                      <span className="k">install</span>
+                      {isEd("install") ? (
+                        <span className="hb-kv-edit">
+                          <select autoFocus defaultValue={p.answers.install || ""}
+                            onChange={(e) => { updateProduct(i, { install: e.target.value }, "install"); stopEdit(); }}
+                            onBlur={stopEdit}>
+                            <option value="">— select —</option>
+                            {installOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                        </span>
+                      ) : (
+                        <span className={"v" + flashClass("install")} onClick={() => startEdit("install")}>{installOpts.find((o) => o.value === p.answers.install)?.label || p.answers.install || "—"}</span>
+                      )}
+                    </div>
+                  </div>
+                  {p.flags.length > 0 && p.flags.map((f, j) => {
+                    const lvl = flagLevel(f.type);
+                    const lv = FLAG_META[lvl];
+                    const ic = lvl === "block" ? "⚠" : lvl === "assume" ? "ⓘ" : "·";
+                    return (
+                      <div key={j} className={"hb-fbanner " + lvl}>
+                        <span className="ic">{ic}</span>
+                        <span><span className="lab">{lv.label}</span>{f.text}</span>
+                      </div>
+                    );
+                  })}
+                  <div style={{ padding: "0 16px 14px", marginTop: 8 }}><TimelineStrip tl={partTimeline(p.product, p.answers)} rush={false} /></div>
                 </div>
-                {p.flags.length > 0 && <div style={{ padding: "10px 16px 14px", borderTop: "1px solid var(--line2)" }}>{p.flags.map((f, j) => { const lv = FLAG_META[flagLevel(f.type)]; return <div key={j} style={{ display: "flex", gap: 8, fontSize: 11.5, padding: "4px 0", color: "var(--ink2)" }}><span style={{ flexShrink: 0, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", minWidth: 78, color: lv.color }}>{lv.label}</span><span>{f.text}</span></div>; })}</div>}
-                <div style={{ padding: "0 16px 14px", display: "flex", gap: 10, alignItems: "center" }}><button className="hb-btn ghost sm" onClick={() => { cloneProduct(i); setStage(2); }}>⎘ Clone this part</button></div>
-                <div style={{ padding: "0 16px 14px" }}><TimelineStrip tl={partTimeline(p.product, p.answers)} rush={false} /></div>
-              </div>
-            ))}
+              );
+            })}
             {products.some((p) => p.status === "pending" || p.status === "specialist") && (
               <div style={{ border: "1px solid var(--line)", background: "var(--paper2)", padding: "13px 16px", margin: "16px 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                 <div style={{ fontSize: 12.5, color: "var(--ink2)" }}>{mgrNotified ? <span style={{ color: "var(--ok)" }}>✓ A manager was emailed to review the open items on this job.</span> : <>Some parts have open items (survey, customer confirmation, or specialist). Want a manager to take a look? <span className="hb-mono" style={{ fontSize: 10.5, opacity: .8 }}>Optional — doesn't hold up the quote.</span></>}</div>
