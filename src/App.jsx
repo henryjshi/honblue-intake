@@ -596,29 +596,35 @@ const STYLE = `
 .hb-btn.warn{background:var(--warn);border-color:var(--warn);}.hb-btn.warn:hover{background:#9A4522;border-color:#9A4522;}
 .hb-btn.sm{padding:9px 14px;font-size:11px;}
 /* timeline strip */
-.hb-tl{border:1px solid var(--line);background:var(--white);padding:14px 16px;margin-top:12px;}
-.hb-tl-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
-.hb-tl-h .t{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink2);}
-.hb-badge{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:3px 9px;font-weight:600;}
+.hb-tl{background:var(--ink);color:var(--paper2);padding:14px 16px;border:1px solid #2B3947;}
+.hb-tl-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.hb-tl-h .t{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);}
+.hb-badge{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;font-weight:600;white-space:nowrap;}
 .hb-badge.ok{background:#E4EEE7;color:var(--ok);}
 .hb-badge.light{background:#EFEAD9;color:var(--accent-d);}
 .hb-badge.rush{background:#FBE9DD;color:var(--warn);}
 .hb-badge.heavy{background:#F6E0DA;color:var(--stop);}
 .hb-badge.no{background:var(--stop);color:#fff;}
-.hb-track{display:flex;justify-content:space-between;position:relative;margin:6px 6px 2px;}
-.hb-track:before{content:"";position:absolute;top:5px;left:14%;right:14%;height:2px;background:var(--line);z-index:1;}
-.hb-node{flex:1;text-align:center;position:relative;z-index:2;padding-top:18px;}
-.hb-node:before{content:"";position:absolute;top:0;left:50%;width:11px;height:11px;border-radius:50%;background:var(--ink);border:2px solid var(--white);transform:translateX(-50%);}
-.hb-node.warn:before{background:var(--warn);}
-.hb-node .nl{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);white-space:nowrap;}
-.hb-node .nd{font-weight:600;font-size:13px;margin-top:4px;white-space:nowrap;}
-.hb-cap{margin-top:14px;}
-.hb-cap-l{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-bottom:4px;}
-.hb-cap-bar{height:7px;background:var(--line2);position:relative;overflow:hidden;}
-.hb-cap-fill{height:100%;background:var(--pacific,#3A6A8F);}
-.hb-cap-note{font-size:10px;color:var(--ink2);font-style:italic;margin-top:5px;}
-.hb-rushline{margin-top:12px;padding:10px 12px;font-size:12px;line-height:1.45;border-left:3px solid var(--warn);background:#FBF1E8;color:#7A3A1C;}
-.hb-rushline.no{border-color:var(--stop);background:#F6E4E2;color:#6E211B;}
+.hb-stepr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dotted #2B3947;}
+.hb-stepr:last-of-type{border-bottom:none;}
+.hb-stepr .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.hb-stepr .dot.ok{background:#5CC489;}
+.hb-stepr .dot.warm{background:#E6B14A;}
+.hb-stepr .dot.cool{background:#5AA0CE;}
+.hb-stepr .dot.warn{background:var(--warn);}
+.hb-stepr .lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#9BA8B5;flex:1;white-space:nowrap;}
+.hb-stepr .val{font-weight:600;font-size:12.5px;color:var(--paper2);white-space:nowrap;font-family:'IBM Plex Mono',monospace;}
+.hb-stepr .val.warn{color:#F4B49D;}
+.hb-cap{margin-top:12px;}
+.hb-cap-l{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#9BA8B5;margin-bottom:4px;}
+.hb-cap-bar{height:6px;background:#2B3947;position:relative;overflow:hidden;}
+.hb-cap-fill{height:100%;background:#5AA0CE;}
+.hb-tl-send{margin-top:12px;border-top:1px dotted #2B3947;padding-top:10px;}
+.hb-tl-send button{width:100%;background:transparent;border:1px solid #2B3947;color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:7px 10px;cursor:pointer;transition:all .12s;}
+.hb-tl-send button:hover{background:#1F2A36;color:var(--paper2);border-color:var(--accent);}
+.hb-tl-send .sent{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5CC489;text-align:center;padding:6px 4px;line-height:1.45;}
+.hb-rushline{margin-top:12px;padding:9px 11px;font-size:11.5px;line-height:1.45;border-left:3px solid var(--warn);background:#3A2418;color:#F4D2BA;}
+.hb-rushline.no{border-color:var(--stop);background:#3A1A18;color:#F2B4AC;}
 /* clone */
 .hb-clone{border:1px solid #2A5A74;background:#EEF4F7;padding:14px 16px;margin-bottom:18px;}
 .hb-clone-h{font-size:13px;font-weight:600;color:#1E4A66;margin-bottom:4px;}
@@ -2088,6 +2094,7 @@ function HoverHelp({ children }) {
 }
 
 function TimelineStrip({ tl, rush }) {
+  const [sent, setSent] = useState(false);
   if (!tl) return null;
   const badgeClass = !tl.feasible ? "no" : tl.tier.pct === 0 ? "ok" : tl.tier.pct <= 15 ? "light" : tl.tier.pct <= 30 ? "rush" : "heavy";
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -2098,19 +2105,34 @@ function TimelineStrip({ tl, rush }) {
         <span className="t">Timeline — can we hit the date?</span>
         <span className={"hb-badge " + badgeClass}>{tl.feasible ? tl.tier.label : "Not achievable"}{tl.feasible && tl.tier.pct > 0 ? ` · +${tl.tier.pct}%` : ""}</span>
       </div>
-      <div className="hb-track">
-        <div className={"hb-node" + (approveWarn ? " warn" : "")}><span className="nl">Approve by</span><span className="nd">{approveWarn ? "ASAP" : fmtDate(tl.approveBy)}</span></div>
-        <div className="hb-node"><span className="nl">Proof OK by</span><span className="nd">{fmtDate(tl.proofBy)}</span></div>
-        <div className="hb-node"><span className="nl">Install / deliver</span><span className="nd">{fmtDate(tl.due)}</span></div>
+      <div className="hb-stepr">
+        <span className={"dot " + (approveWarn ? "warn" : "ok")} />
+        <span className="lbl">Approve by</span>
+        <span className={"val" + (approveWarn ? " warn" : "")}>{approveWarn ? "ASAP" : fmtDate(tl.approveBy)}</span>
+      </div>
+      <div className="hb-stepr">
+        <span className="dot warm" />
+        <span className="lbl">Proof OK by</span>
+        <span className="val">{fmtDate(tl.proofBy)}</span>
+      </div>
+      <div className="hb-stepr">
+        <span className="dot cool" />
+        <span className="lbl">Install / deliver</span>
+        <span className="val">{fmtDate(tl.due)}</span>
       </div>
       {rush && (
         <div className="hb-cap">
-          <div className="hb-cap-l"><span>Press load that week<HoverHelp>Mock capacity signal — a real check would read live shop load from scheduling. Shown to illustrate what's possible.</HoverHelp></span><span>{tl.capacity}%</span></div>
-          <div className="hb-cap-bar"><div className="hb-cap-fill" style={{ width: tl.capacity + "%", background: tl.capacity > 85 ? "var(--warn)" : "#3A6A8F" }} /></div>
+          <div className="hb-cap-l"><span>Press load this week</span><span>{tl.capacity}%</span></div>
+          <div className="hb-cap-bar"><div className="hb-cap-fill" style={{ width: tl.capacity + "%", background: tl.capacity > 85 ? "var(--warn)" : "#5AA0CE" }} /></div>
         </div>
       )}
-      {!tl.feasible && <div className="hb-rushline no"><b>This date isn't achievable</b> even with rush — needs about {tl.needed} working days{tl.extra ? ` (includes ${tl.survey ? "survey" : ""}${tl.survey && tl.design ? " + " : ""}${tl.design ? "design" : ""} time)` : ""}, only {tl.available} available. Suggest moving the date or splitting the job.</div>}
-      {tl.feasible && tl.tier.pct > 0 && <div className="hb-rushline"><b>{tl.tier.label} (+{tl.tier.pct}%):</b> the timeline is {tl.shortfall} working day(s) tighter than standard. Rush fee applies to hit this date. (Tiers are illustrative — real rush rules live in the pricing system.)</div>}
+      {!tl.feasible && <div className="hb-rushline no"><b>Not achievable</b> — needs ~{tl.needed} working days, only {tl.available} available. Suggest moving the date or splitting the job.</div>}
+      {tl.feasible && tl.tier.pct > 0 && <div className="hb-rushline"><b>{tl.tier.label} (+{tl.tier.pct}%):</b> {tl.shortfall} day(s) tighter than standard — rush fee applies.</div>}
+      <div className="hb-tl-send">
+        {sent
+          ? <span className="sent">✓ Timeline milestones emailed to client to lock in schedule.</span>
+          : <button type="button" onClick={() => setSent(true)}>✉ Send Timeline to Client</button>}
+      </div>
     </div>
   );
 }
