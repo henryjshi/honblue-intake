@@ -871,10 +871,11 @@ function partTimeline(product, answers) {
 export default function App() {
   const [stage, setStage] = useState(0);
   const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true });
-  const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", sameDateAllParts: true, delivery: "", project: "", projectName: "", budget: "" });
+  const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "" });
   const [products, setProducts] = useState([]);
   const [selProd, setSelProd] = useState(null);   // which product family is being specced
   const [draft, setDraft] = useState(null);        // { answers, flags }
+  const [dueEdit, setDueEdit] = useState(false);   // per-part: rep clicked "Change for this item"
   const [quoteView, setQuoteView] = useState("rep");
   const [emailSent, setEmailSent] = useState(false);
   const [customerApproved, setCustomerApproved] = useState(false);
@@ -993,7 +994,7 @@ export default function App() {
     }
     if (ans._originals && ans._originals !== "1") ans._qtySplit = false;
     setPendingScope((q) => q.filter((x) => x !== item));
-    setSelProd(item.product); setDraft({ answers: ans, flags: [] });
+    setSelProd(item.product); setDraft({ answers: ans, flags: [] }); setDueEdit(false);
   }
   function moveScopeToSpec() {
     setMode("spec"); setPendingScope(scopeItems); setScopeItems([]); setScopeDraft(null); setStage(2);
@@ -1011,7 +1012,7 @@ export default function App() {
       if (key === "window_graphic") { const io = guessIO(ind); if (io) { ans.exposure = io === "in" ? "interior" : "exterior"; ans._guess_exposure = true; } }
       if (key === "wall_graphic") { const io = guessIO(ind); if (io) { ans.location_io = io === "in" ? "indoor" : "outdoor"; ans._guess_location_io = true; } }
     }
-    setSelProd(key); setDraft({ answers: ans, flags: [] });
+    setSelProd(key); setDraft({ answers: ans, flags: [] }); setDueEdit(false);
   }
 
   // Clone a committed part as a NEW ORIGINAL: carry everything forward; one review-and-confirm.
@@ -1024,6 +1025,7 @@ export default function App() {
       flags: src.flags.filter((f) => f.qid !== "_"), // commit-time flags re-derive on commit
       clone: { fromIdx: idx, fromName: src.comp.product, fromSku: String(idx + 1).padStart(2, "0"), confirmed: false },
     });
+    setDueEdit(false);
   }
 
   function answer(qid, value, q) {
@@ -1101,13 +1103,13 @@ export default function App() {
     const quantity = { originals: parseInt(ans._originals) || 0, copies: parseInt(ans._copies) || 0 };
     const clonedFrom = draft.clone ? { sku: draft.clone.fromSku, name: draft.clone.fromName } : null;
     setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork: ans._partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom }]);
-    setDraft(null); setSelProd(null);
+    setDraft(null); setSelProd(null); setDueEdit(false);
   }
   function resetAll() {
     setStage(0); setProducts([]); setDraft(null); setSelProd(null);
     setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
     setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true });
-    setJob({ targetDate: "", dateMode: "flexible", sameDateAllParts: true, delivery: "", project: "", projectName: "", budget: "" });
+    setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "" });
     setQuoteView("rep"); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
     setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   }
@@ -1268,9 +1270,6 @@ export default function App() {
                 <p className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>{job.dateMode === "firm" ? "Treated as a hard deadline — drives rush and feasibility." : "We'll target it but have room to negotiate if production needs it."}</p>
               </div>
             )}
-            <label className="hb-opt" style={{ marginBottom: 14, cursor: "pointer", background: job.sameDateAllParts ? "var(--white)" : "var(--paper2)", borderColor: job.sameDateAllParts ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, sameDateAllParts: !job.sameDateAllParts })}>
-              <span><span className="lab">{job.sameDateAllParts ? "☑" : "☐"} Everything's due on the same date <HoverHelp>On by default — most jobs share one date. Turn off if parts have different dates, or just change any single part later.</HoverHelp></span></span>
-            </label>
             <label className="hb-opt" style={{ marginBottom: job.project === "multi" ? 10 : 4, cursor: "pointer", background: job.project === "multi" ? "var(--white)" : "var(--paper2)", borderColor: job.project === "multi" ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, project: job.project === "multi" ? "" : "multi" })}>
               <span><span className="lab">{job.project === "multi" ? "☑" : "☐"} Part of a bigger project <HoverHelp>e.g. a hotel renovation or multi-phase rollout where this is one job among several — links this job (and its parts) under a shared project. Mock: in production the project list and rollup come from SmartSuite. Note: a "project" here sits above the job (spanning multiple quotes over time), not as phases within this one job.</HoverHelp></span></span>
             </label>
@@ -1422,12 +1421,39 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* Per-part due date — pre-filled from Stage 2 target, editable */}
-                    <div style={{ marginBottom: 16 }}>
-                      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Due date<button className="hb-iq" onClick={() => openInfo("Due date", "Pre-filled from the target date you set for the whole job. Change it here if this particular part is due on a different date.")}>i</button></label>
-                      <div className="hb-field" style={{ maxWidth: 220 }}><input type="date" value={draft.answers._partDue || ""} onChange={(e) => setBasic("_partDue", e.target.value)} /></div>
-                      {draft.answers._partDue && job.targetDate && draft.answers._partDue !== job.targetDate && <div className="hb-mono" style={{ marginTop: 6, fontSize: 11, color: "var(--accent-d)" }}>Different from the job's target date ({job.targetDate})</div>}
-                    </div>
+                    {/* Per-part due date — inherited from job by default; override on demand */}
+                    {(() => {
+                      const hasJobDate = !!job.targetDate;
+                      const isOverride = hasJobDate && draft.answers._partDue && draft.answers._partDue !== job.targetDate;
+                      const showPicker = !hasJobDate || isOverride || dueEdit;
+                      return (
+                        <div style={{ marginBottom: 16 }}>
+                          <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>
+                            Due date
+                            <HoverHelp>Inherited from the job's target date. Click "Change for this item" only if this part is due on a different date.</HoverHelp>
+                          </label>
+                          {!showPicker ? (
+                            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                              <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 13, color: "var(--ink)" }}>{draft.answers._partDue}</span>
+                              <span className="hb-mono" style={{ fontSize: 10.5, color: "var(--ink2)" }}>inherited from job</span>
+                              <button className="hb-btn ghost sm" onClick={() => setDueEdit(true)}>Change for this item</button>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="hb-field" style={{ maxWidth: 220 }}>
+                                <input type="date" value={draft.answers._partDue || ""} onChange={(e) => setBasic("_partDue", e.target.value)} autoFocus={dueEdit} />
+                              </div>
+                              {hasJobDate && (
+                                <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6, flexWrap: "wrap" }}>
+                                  {isOverride && <div className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d)" }}>Different from the job's target date ({job.targetDate})</div>}
+                                  <button className="hb-btn ghost sm" onClick={() => { setBasic("_partDue", job.targetDate); setDueEdit(false); }}>Reset to job date</button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Per-part files */}
                     <div className="hb-field">
@@ -1628,10 +1654,9 @@ export default function App() {
             <ReviewBanner products={products} />
             <p className="hb-h">Job summary — {customer.name || "New customer"}{customer.industry ? ` · ${customer.industry}` : ""}</p>
             {job.project === "multi" && (job.projectName && job.projectName !== "__new" ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of project: {job.projectName}</div> : job.projectName === "__new" && job._newProjectName ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of new project: {job._newProjectName}</div> : null)}
-            <div className="hb-sku" style={{ background: "var(--paper2)" }}><div className="hb-sku-b" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+            <div className="hb-sku" style={{ background: "var(--paper2)" }}><div className="hb-sku-b" style={{ gridTemplateColumns: "1fr 1fr" }}>
               <div className="hb-kv"><span className="k">target date</span><span>{job.targetDate || "—"}{job.targetDate ? job.dateMode === "firm" ? " · firm" : " · flexible" : ""}{jobHasRush(products) ? " ⚑ rush" : ""}{jobHasInfeasible(products) ? " ⚠" : ""}</span></div>
               <div className="hb-kv"><span className="k">delivery</span><span>{job.delivery || "—"}</span></div>
-              <div className="hb-kv"><span className="k">dates</span><span>{job.sameDateAllParts ? "same for all parts" : "per part"}</span></div>
             </div></div>
             <p className="hb-h" style={{ marginTop: 22 }}>Products ({products.length})</p>
             {products.map((p, i) => (
