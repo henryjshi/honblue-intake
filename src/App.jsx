@@ -560,9 +560,19 @@ const STYLE = `
 .hb-prod{border:1px solid var(--line);background:var(--paper2);padding:18px;cursor:pointer;text-align:left;transition:all .12s;}
 .hb-prod:hover{border-color:var(--ink);background:var(--white);box-shadow:0 2px 0 var(--accent);}
 .hb-prod .pn{font-weight:600;font-size:15px;margin-bottom:5px;}.hb-prod .pb{font-size:12.5px;color:var(--ink2);line-height:1.45;}
-.hb-spec{background:var(--ink);color:var(--paper2);position:sticky;top:20px;}
+.hb-spec{background:var(--ink);color:var(--paper2);}
 .hb-spec-h{padding:15px 18px;border-bottom:1px solid #2B3947;font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);}
 .hb-spec-b{padding:16px 18px;}
+.hb-sidecol{position:sticky;top:20px;display:flex;flex-direction:column;gap:12px;}
+.hb-sidecol .hb-tl{margin-top:0;}
+.hb-duebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 16px;padding:7px 11px;background:var(--paper2);border:1px solid var(--line2);font-size:12.5px;color:var(--ink2);}
+.hb-duebar .lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);}
+.hb-duebar .dt{font-family:'IBM Plex Mono',monospace;color:var(--ink);font-weight:600;font-size:13px;}
+.hb-duebar .tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink2);}
+.hb-duebar .tag.diff{color:var(--accent-d);}
+.hb-duebar .lnk{background:none;border:none;color:var(--accent-d);font-family:inherit;font-size:11.5px;cursor:pointer;padding:0;text-decoration:underline;}
+.hb-duebar .lnk:hover{color:var(--ink);}
+.hb-duebar input[type=date]{padding:4px 8px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;border:1px solid var(--line);background:var(--white);color:var(--ink);}
 .hb-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dotted #2B3947;font-size:12.5px;}
 .hb-line .k{color:#8A98A6;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px;}
 .hb-line .v{text-align:right;font-weight:500;max-width:62%;}.hb-line .v.pending{color:#5E6B79;font-style:italic;font-weight:400;}
@@ -963,7 +973,7 @@ export default function App() {
       const q = visibleQs[i], a = draft.answers[q.id];
       const resolved = a !== undefined && a !== "" && a !== "unknown";
       const proxyDone = draft.answers["__proxy_" + q.id];
-      const multiDone = q.type === "multi" && draft.answers["__mdone_" + q.id];
+      const multiDone = q.type === "multi" && (draft.answers["__mdone_" + q.id] || !draft.answers["_expand_" + q.id]);
       if (!(resolved || proxyDone || multiDone)) return i;
     }
     return visibleQs.length;
@@ -1341,6 +1351,31 @@ export default function App() {
                 <div className="hb-card">
                   <p className="hb-h">{PRODUCTS[selProd].label} · Product Spec{draft.clone ? " · Clone" : ""}</p>
 
+                  {/* Due-date utility line — inherited from job by default, override via ✎ Change */}
+                  {(() => {
+                    const hasJobDate = !!job.targetDate;
+                    const isOverride = hasJobDate && draft.answers._partDue && draft.answers._partDue !== job.targetDate;
+                    const showPicker = !hasJobDate || isOverride || dueEdit;
+                    return (
+                      <div className="hb-duebar">
+                        <span className="lbl">Due:</span>
+                        {!showPicker ? (
+                          <>
+                            <span className="dt">{draft.answers._partDue}</span>
+                            <span className="tag">(Inherited from Job)</span>
+                            <button className="lnk" onClick={() => setDueEdit(true)}>✎ Change</button>
+                          </>
+                        ) : (
+                          <>
+                            <input type="date" value={draft.answers._partDue || ""} onChange={(e) => setBasic("_partDue", e.target.value)} autoFocus={dueEdit} />
+                            {hasJobDate && isOverride && <span className="tag diff">≠ job ({job.targetDate})</span>}
+                            {hasJobDate && <button className="lnk" onClick={() => { setBasic("_partDue", job.targetDate); setDueEdit(false); }}>↩ Reset to job</button>}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {draft.clone && (() => {
                     const a = draft.answers;
                     const locQ = PRODUCTS[selProd].flow.questions.location;
@@ -1421,40 +1456,6 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* Per-part due date — inherited from job by default; override on demand */}
-                    {(() => {
-                      const hasJobDate = !!job.targetDate;
-                      const isOverride = hasJobDate && draft.answers._partDue && draft.answers._partDue !== job.targetDate;
-                      const showPicker = !hasJobDate || isOverride || dueEdit;
-                      return (
-                        <div style={{ marginBottom: 16 }}>
-                          <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>
-                            Due date
-                            <HoverHelp>Inherited from the job's target date. Click "Change for this item" only if this part is due on a different date.</HoverHelp>
-                          </label>
-                          {!showPicker ? (
-                            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                              <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 13, color: "var(--ink)" }}>{draft.answers._partDue}</span>
-                              <span className="hb-mono" style={{ fontSize: 10.5, color: "var(--ink2)" }}>inherited from job</span>
-                              <button className="hb-btn ghost sm" onClick={() => setDueEdit(true)}>Change for this item</button>
-                            </div>
-                          ) : (
-                            <div>
-                              <div className="hb-field" style={{ maxWidth: 220 }}>
-                                <input type="date" value={draft.answers._partDue || ""} onChange={(e) => setBasic("_partDue", e.target.value)} autoFocus={dueEdit} />
-                              </div>
-                              {hasJobDate && (
-                                <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6, flexWrap: "wrap" }}>
-                                  {isOverride && <div className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d)" }}>Different from the job's target date ({job.targetDate})</div>}
-                                  <button className="hb-btn ghost sm" onClick={() => { setBasic("_partDue", job.targetDate); setDueEdit(false); }}>Reset to job date</button>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-
                     {/* Per-part files */}
                     <div className="hb-field">
                       <label>Files for this part</label>
@@ -1463,6 +1464,13 @@ export default function App() {
                         {CONFIG.artworkOptions.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
                       </select>
                     </div>
+                    {/* Rep needs HONBLUE design help → SKU notice (non-blocking) */}
+                    {draft.answers._partArtwork === "needs_design" && (
+                      <div style={{ marginTop: 10, padding: "9px 12px", borderLeft: "3px solid var(--accent-d)", background: "#F4EAD4", fontSize: 12, lineHeight: 1.45, color: "#5A3F0E", display: "flex", gap: 10, alignItems: "flex-start" }}>
+                        <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".08em", padding: "2px 6px", background: "var(--accent-d)", color: "var(--paper2)", flexShrink: 0, marginTop: 1 }}>NOTICE</span>
+                        <span>Hourly design rate SKU automatically appended to this line item. Notification will route to the Design Team.</span>
+                      </div>
+                    )}
                     {/* Rep HAS the files → mock uploader */}
                     {draft.answers._partArtwork === "print_ready" && (
                       <div style={{ marginTop: 10, border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
@@ -1524,20 +1532,31 @@ export default function App() {
                             {q.optional && !answered && <div style={{ marginTop: 10 }}><button className="hb-btn ghost sm" onClick={() => skipOptional(q.id, q)}>Skip — not applicable →</button></div>}
                           </div>
                         )}
-                        {q.type === "multi" && (
-                          <div className="hb-opts">
-                            {q.options.map((o) => {
-                              const arr = Array.isArray(ans[q.id]) ? ans[q.id] : []; const sel = arr.includes(o.value);
-                              return (
-                                <div key={o.value} className={"hb-opt" + (sel ? " sel" : "")} onClick={() => answerMulti(q.id, o.value)}>
-                                  <span><span className="lab">{sel ? "☑ " : "☐ "}{o.label}</span></span>
-                                  {o.kb && <button className="hb-info" onClick={(e) => { e.stopPropagation(); openKb(o.kb); }} title="Material detail">i</button>}
-                                </div>
-                              );
-                            })}
-                            {!answered && <div style={{ marginTop: 12 }}><button className="hb-btn ghost" onClick={() => confirmMulti(q.id)}>{(Array.isArray(ans[q.id]) && ans[q.id].length) ? `Confirm ${ans[q.id].length} selection(s) →` : "None of these — continue →"}</button></div>}
-                          </div>
-                        )}
+                        {q.type === "multi" && (() => {
+                          const arr = Array.isArray(ans[q.id]) ? ans[q.id] : [];
+                          const expanded = arr.length > 0 || ans["_expand_" + q.id];
+                          if (!expanded) {
+                            return (
+                              <div>
+                                <button className="hb-btn ghost sm" onClick={() => setBasic("_expand_" + q.id, true)}>+ Add Special Materials / Requirements (Fire, Eco, Care)</button>
+                              </div>
+                            );
+                          }
+                          return (
+                            <div className="hb-opts">
+                              {q.options.map((o) => {
+                                const sel = arr.includes(o.value);
+                                return (
+                                  <div key={o.value} className={"hb-opt" + (sel ? " sel" : "")} onClick={() => answerMulti(q.id, o.value)}>
+                                    <span><span className="lab">{sel ? "☑ " : "☐ "}{o.label}</span></span>
+                                    {o.kb && <button className="hb-info" onClick={(e) => { e.stopPropagation(); openKb(o.kb); }} title="Material detail">i</button>}
+                                  </div>
+                                );
+                              })}
+                              {!answered && <div style={{ marginTop: 12 }}><button className="hb-btn ghost" onClick={() => confirmMulti(q.id)}>{arr.length ? `Confirm ${arr.length} selection(s) →` : "None of these — continue →"}</button></div>}
+                            </div>
+                          );
+                        })()}
                         {q.unknown === "proxy" && ans[q.id] === "unknown" && !ans["__proxy_" + q.id] && (
                           <div className="hb-proxy"><div className="pi">{q.proxy.intro}</div>
                             {q.proxy.questions.map((pq) => (
@@ -1557,8 +1576,6 @@ export default function App() {
                   {liveComp?.forced?.length > 0 && <div className="hb-notice safety">🔒 Safety standard: this product always includes {MATERIAL_KB[liveComp.forced[0].id]?.name}. {liveComp.forced[0].reason}</div>}
                   {liveComp?.catalog && <div className="hb-notice">Decorative film is selected from the Fasara catalog — no artwork file needed. Customer picks a design SKU.</div>}
                   {draft.answers.duration === "long" && selProd === "floor_graphic" && <div className="hb-notice">Heads-up to set with the customer: even long-term floor graphics are ~1-year products due to foot traffic.</div>}
-
-                  {basicsComplete && draft.answers._partDue && <TimelineStrip tl={partTimeline(selProd, draft.answers)} rush={true} />}
 
                   {(() => {
                     const blocking = draft.flags.filter((f) => flagLevel(f.type) === "block");
@@ -1588,7 +1605,14 @@ export default function App() {
                 </div>
               )}
             </div>
-            {draft ? <SpecSidebar /> : <div className="hb-spec"><div className="hb-spec-h">Live Spec — Build Sheet</div><div className="hb-spec-b"><div className="hb-empty" style={{ color: "#8A98A6" }}>Pick a product to start. Each answer fills the sheet; each unknown attaches a flag; tap (i) for material detail.</div></div></div>}
+            {draft ? (
+              <div className="hb-sidecol">
+                {basicsComplete && draft.answers._partDue && <TimelineStrip tl={partTimeline(selProd, draft.answers)} rush={true} />}
+                <SpecSidebar />
+              </div>
+            ) : (
+              <div className="hb-spec" style={{ position: "sticky", top: 20 }}><div className="hb-spec-h">Live Spec — Build Sheet</div><div className="hb-spec-b"><div className="hb-empty" style={{ color: "#8A98A6" }}>Pick a product to start. Each answer fills the sheet; each unknown attaches a flag; tap (i) for material detail.</div></div></div>
+            )}
           </div>
         )}
 
