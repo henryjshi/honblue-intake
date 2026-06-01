@@ -173,8 +173,8 @@ const PRODUCTS = {
           proxy: {
             intro: "No problem — two quick questions sort it out:",
             questions: [
-              { id: "cov_seeout", label: "Do they need to see out through the whole window?", options: [{ value: "yes", label: "Yes — see out everywhere" }, { value: "no", label: "No — only part of the glass matters" }] },
-              { id: "cov_solid", label: "Do they want the window to look fully covered from the street?", options: [{ value: "yes", label: "Yes — full coverage" }, { value: "no", label: "No — just some branding" }] },
+              { id: "cov_seeout", label: "Do they need to see out through the whole window?", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] },
+              { id: "cov_solid", label: "Do they want the window to look fully covered from the street?", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] },
             ],
             resolve: (a) => (a.cov_solid === "yes" ? { value: "perforated", flag: "Coverage set by follow-up questions → full-window see-through film (confirm at proof)" } : { value: "selective", flag: "Coverage set by follow-up questions → partial / clear-view (confirm at proof)" }),
           },
@@ -214,17 +214,17 @@ const PRODUCTS = {
         },
         exposure: {
           order: 5, label: "Indoor, or outdoor-facing glass?", upfront: true,
-          unknown: "proxy", type: "single",
+          unknown: "proxy", type: "single", pill: true,
           options: [
-            { value: "exterior", label: "Outdoor / street-facing window" },
-            { value: "interior", label: "Indoor glass" },
+            { value: "exterior", label: "Exterior" },
+            { value: "interior", label: "Interior" },
             { value: "unknown", label: "Not sure", isUnknown: true },
           ],
-          proxy: { intro: "Quick one to sort it out:", questions: [{ id: "exp_out", label: "Is the glass on the building's outside wall (facing the street)?", options: [{ value: "yes", label: "Yes — faces outdoors" }, { value: "no", label: "No — it's indoor glass" }] }], resolve: (a) => (a.exp_out === "yes" ? { value: "exterior", flag: "Indoor/outdoor set by follow-up → outdoor-facing" } : { value: "interior", flag: "Indoor/outdoor set by follow-up → indoor" }) },
+          proxy: { intro: "Quick one to sort it out:", questions: [{ id: "exp_out", label: "Is the glass on the building's outside wall (facing the street)?", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] }], resolve: (a) => (a.exp_out === "yes" ? { value: "exterior", flag: "Indoor/outdoor set by follow-up → outdoor-facing" } : { value: "interior", flag: "Indoor/outdoor set by follow-up → indoor" }) },
         },
         dimensions: { order: 7, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "windows" },
-        install: { order: 8, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single",
-          options: [{ value: "honblue", label: "HONBLUE installs it on-site" }, { value: "customer", label: "Customer puts it up themselves" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+        install: { order: 8, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE" }, { value: "customer", label: "Customer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.graphic_type === "other") return { product: "Custom Window — Specialist Consult", substrate: "TBD", lifespanKey: null, specialist: true };
@@ -255,19 +255,19 @@ const PRODUCTS = {
         },
         location_io: {
           order: 2, label: "Indoor or outdoor wall?", upfront: true,
-          unknown: "show_stopper", type: "single",
+          unknown: "show_stopper", type: "single", pill: true,
           options: [
-            { value: "indoor", label: "Indoor wall" },
-            { value: "outdoor", label: "Outdoor / exterior wall" },
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor" },
           ],
         },
         out_perm: {
           order: 3, label: "Permanent, or just for a while?",
           showIf: { location_io: ["outdoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "perm", defaultFlag: "Defaulted to permanent — confirm",
-          type: "single",
+          type: "single", pill: true,
           options: [
-            { value: "perm", label: "Permanent (years)", note: "premium cast vinyl", kb: "3m-ij180cv3" },
-            { value: "temp", label: "Short-term (months — e.g. a construction barricade)", note: "standard vinyl", kb: "3m-ij40" },
+            { value: "perm", label: "Permanent", note: "premium cast vinyl", kb: "3m-ij180cv3" },
+            { value: "temp", label: "Short-term", note: "standard vinyl", kb: "3m-ij40" },
             { value: "unknown", label: "Not sure", isUnknown: true },
           ],
         },
@@ -275,10 +275,10 @@ const PRODUCTS = {
           order: 3, label: "Does it need to peel off cleanly later?",
           help: "Leased spaces, rotating campaigns, and pop-ups usually need a film that comes off without damaging the wall.",
           showIf: { location_io: ["indoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no — confirm; lease or campaign use usually needs the removable film",
-          type: "single",
+          type: "single", pill: true,
           options: [
-            { value: "yes", label: "Yes — has to come off clean (lease / campaign)", note: "removable film", kb: "3m-ij180mc-10ur" },
-            { value: "no", label: "No — it can stay put for good" },
+            { value: "yes", label: "Yes", note: "removable film", kb: "3m-ij180mc-10ur" },
+            { value: "no", label: "No" },
             { value: "unknown", label: "Not sure", isUnknown: true },
           ],
         },
@@ -286,10 +286,10 @@ const PRODUCTS = {
           order: 4, label: "Any eco / green-building requirement?",
           help: "Buildings going for LEED, plus healthcare and schools, often require low-emission, non-PVC material.",
           showIf: { location_io: ["indoor"], removable: ["no", "unknown"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no — confirm for healthcare, school, or LEED jobs",
-          type: "single",
+          type: "single", pill: true,
           options: [
-            { value: "yes", label: "Yes — needs to be non-PVC / GREENGUARD Gold", note: "Envision non-PVC film", kb: "3m-envision-lx480mc" },
-            { value: "no", label: "No — standard material is fine", note: "standard vinyl", kb: "3m-ij40" },
+            { value: "yes", label: "Yes", note: "Envision non-PVC film", kb: "3m-envision-lx480mc" },
+            { value: "no", label: "No", note: "standard vinyl", kb: "3m-ij40" },
             { value: "unknown", label: "Not sure", isUnknown: true },
           ],
         },
@@ -305,8 +305,8 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 6, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "walls/pieces" },
-        install: { order: 7, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single",
-          options: [{ value: "honblue", label: "HONBLUE installs it on-site" }, { value: "customer", label: "Customer puts it up themselves" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+        install: { order: 7, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE" }, { value: "customer", label: "Customer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.surface === "textured") return { product: "Textured Wall — Site Assessment Required", substrate: "3m-ij8624", lifespanKey: "Textured Wall — Site Assessment Required", assess: true };
@@ -329,20 +329,20 @@ const PRODUCTS = {
         io: {
           order: 1, label: "Indoor or outdoor floor?", upfront: true,
           help: "Standard floor graphics are for indoor floors. Outdoor walkways and festival ground are a specialty job we'll handle separately.",
-          unknown: "show_stopper", type: "single",
+          unknown: "show_stopper", type: "single", pill: true,
           options: [
-            { value: "indoor", label: "Indoor floor" },
-            { value: "outdoor", label: "Outdoor floor / walkway", note: "specialty — we'll follow up", routeOut: true },
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor (specialty)", note: "specialty — we'll follow up", routeOut: true },
           ],
         },
         green: {
           order: 2, label: "Any eco / green-building requirement?",
           help: "Buildings going for LEED, plus healthcare and schools, often require low-emission, non-PVC material.",
           showIf: { io: ["indoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no — confirm for healthcare, school, or LEED jobs",
-          type: "single",
+          type: "single", pill: true,
           options: [
-            { value: "yes", label: "Yes — needs to be non-PVC / GREENGUARD Gold", note: "Envision non-PVC film", kb: "3m-envision-lx480mc" },
-            { value: "no", label: "No — standard material is fine", note: "standard vinyl", kb: "3m-ij40" },
+            { value: "yes", label: "Yes", note: "Envision non-PVC film", kb: "3m-envision-lx480mc" },
+            { value: "no", label: "No", note: "standard vinyl", kb: "3m-ij40" },
             { value: "unknown", label: "Not sure", isUnknown: true },
           ],
         },
@@ -362,12 +362,12 @@ const PRODUCTS = {
           order: 4, label: "Is this for stair risers?", optional: true,
           help: "Only matters for staircase fronts. Most jobs are a flat floor — skip if so.",
           showIf: { io: ["indoor"] }, unknown: "default", defaultValue: "floor", defaultFlag: "",
-          type: "single",
-          options: [{ value: "floor", label: "Flat floor" }, { value: "riser", label: "Stair risers (the fronts of steps)" }],
+          type: "single", pill: true,
+          options: [{ value: "floor", label: "Flat floor" }, { value: "riser", label: "Stair risers" }],
         },
         dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "graphics" },
-        install: { order: 6, label: "Who puts it down?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single",
-          options: [{ value: "honblue", label: "HONBLUE installs it on-site" }, { value: "customer", label: "Customer puts it down themselves" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+        install: { order: 6, label: "Who puts it down?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE" }, { value: "customer", label: "Customer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.io === "outdoor") return { product: "Outdoor Floor — Specialist Consult", substrate: "TBD", lifespanKey: null, specialist: true };
@@ -404,10 +404,10 @@ const PRODUCTS = {
           order: 2, label: "Permanent, or removable?",
           help: "Permanent wallcovering is pasted on. Leased spaces, pop-ups, and rentals often need a peel-and-stick type that comes off clean at move-out.",
           unknown: "default", resolvedBy: "confirm", defaultValue: "permanent", defaultFlag: "Defaulted to permanent (pasted on) — confirm",
-          type: "single",
+          type: "single", pill: true,
           options: [
-            { value: "permanent", label: "Permanent (pasted on)", note: "commercial vinyl or non-woven", kb: "type-ii-vinyl" },
-            { value: "removable", label: "Removable (lease, pop-up, rental)", note: "peel-and-stick", kb: "peel-and-stick-wallcovering" },
+            { value: "permanent", label: "Permanent", note: "commercial vinyl or non-woven", kb: "type-ii-vinyl" },
+            { value: "removable", label: "Removable", note: "peel-and-stick", kb: "peel-and-stick-wallcovering" },
             { value: "unknown", label: "Not sure", isUnknown: true },
           ],
         },
@@ -436,8 +436,8 @@ const PRODUCTS = {
         dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "rooms/walls" },
         install: { order: 6, label: "Who hangs it?",
           help: "Hanging wallcovering is a specialized trade — different crew from vinyl graphic install.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE's wallcovering crew — confirm", type: "single",
-          options: [{ value: "honblue", label: "HONBLUE's wallcovering crew hangs it" }, { value: "customer", label: "Customer / their own installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE's wallcovering crew — confirm", type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE crew" }, { value: "customer", label: "Customer / their installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.removable === "removable") return { product: "Peel-and-Stick (TI / Rental)", substrate: "peel-and-stick-wallcovering", lifespanKey: "Peel-and-Stick (TI / Rental)", wia: true };
@@ -496,6 +496,14 @@ const STYLE = `
 .hb-toggle{display:flex;gap:8px;margin-top:14px;}
 .hb-toggle button{flex:1;padding:9px;border:1px solid var(--line);background:var(--paper2);font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;color:var(--ink2);}
 .hb-toggle button.on{background:var(--ink);color:var(--paper2);border-color:var(--ink);}
+.hb-pills{display:flex;flex-wrap:wrap;gap:6px;}
+.hb-pill-btn{flex:1 1 0;min-width:0;padding:11px 14px;border:1px solid var(--line);background:var(--paper2);font-family:inherit;font-size:13.5px;font-weight:500;color:var(--ink);cursor:pointer;transition:all .12s;text-align:center;letter-spacing:-.005em;line-height:1.2;}
+.hb-pill-btn:hover{border-color:var(--ink2);background:var(--white);}
+.hb-pill-btn.sel{background:var(--ink);color:var(--paper2);border-color:var(--ink);box-shadow:0 2px 0 var(--accent);}
+.hb-pill-btn.unk{border-style:dashed;color:var(--ink2);background:transparent;font-weight:400;}
+.hb-pill-btn.unk.sel{background:var(--ink2);color:var(--paper2);border-style:solid;border-color:var(--ink2);}
+.hb-pill-btn.routeout{color:var(--warn);}
+.hb-pill-btn.routeout.sel{background:var(--warn);color:var(--paper2);border-color:var(--warn);box-shadow:0 2px 0 var(--stop);}
 .hb-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}@media(max-width:560px){.hb-row,.hb-dim{grid-template-columns:1fr;}}
 .hb-nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;}
 .hb-btn{padding:12px 22px;border:1px solid var(--ink);background:var(--ink);color:var(--paper2);font-family:'IBM Plex Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;font-weight:500;}
@@ -711,11 +719,20 @@ function fmtFtIn(ft, inch) {
   const f = parseInt(ft) || 0, n = parseFloat(inch) || 0;
   if (f && n) return `${f}'${n}"`; if (f) return `${f}'`; if (n) return `${n}"`; return null;
 }
+function inToFtIn(inches) {
+  const total = parseFloat(inches) || 0;
+  if (!total) return null;
+  const ft = Math.floor(total / 12);
+  const rem = Math.round((total - ft * 12) * 10) / 10;
+  if (ft && rem) return `${ft}'${rem}"`;
+  if (ft) return `${ft}'`;
+  return `${rem}"`;
+}
 function dimLabel(d, qty) {
   if (!d) return null;
   const q = qty != null ? qty : "";
   const qtyTxt = q ? `${q} pc` : "";
-  const w = fmtFtIn(d.w_ft, d.w_in), h = fmtFtIn(d.h_ft, d.h_in);
+  const w = inToFtIn(d.w_in), h = inToFtIn(d.h_in);
   if (d.mode === "measured") {
     const sqft = computeSqft(d, qty);
     const dim = w && h ? `${w} × ${h}` : "dims pending";
@@ -1392,7 +1409,21 @@ export default function App() {
                         </p>
                         {q.help && !answered && <p className="hb-help">{q.help}</p>}
                         {draft.answers["_guess_" + q.id] && !answered && <p className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d)", marginTop: -6, marginBottom: 10 }}>Pre-filled from {customer.name || "the customer"}'s industry ({customer.industry}) — confirm or change</p>}
-                        {(q.type === "single") && (
+                        {q.type === "single" && q.pill && (
+                          <div className="hb-pills">
+                            {q.options.map((o) => {
+                              const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
+                              return (
+                                <button key={o.value} type="button"
+                                  className={"hb-pill-btn" + (sel ? " sel" : "") + (o.isUnknown ? " unk" : "") + (o.routeOut ? " routeout" : "")}
+                                  onClick={() => answer(q.id, o.value, q)}>
+                                  {o.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {q.type === "single" && !q.pill && (
                           <div className="hb-opts">
                             {q.options.map((o) => {
                               const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
@@ -1423,8 +1454,8 @@ export default function App() {
                         {q.unknown === "proxy" && ans[q.id] === "unknown" && !ans["__proxy_" + q.id] && (
                           <div className="hb-proxy"><div className="pi">{q.proxy.intro}</div>
                             {q.proxy.questions.map((pq) => (
-                              <div key={pq.id}><div className="pq">{pq.label}</div><div className="hb-opts">
-                                {pq.options.map((po) => { const psel = ans["__px_" + q.id + "_" + pq.id] === po.value; return <div key={po.value} className={"hb-opt" + (psel ? " sel" : "")} onClick={() => answerProxy(q, pq.id, po.value)}><span className="lab">{po.label}</span></div>; })}
+                              <div key={pq.id}><div className="pq">{pq.label}</div><div className="hb-pills">
+                                {pq.options.map((po) => { const psel = ans["__px_" + q.id + "_" + pq.id] === po.value; return <button key={po.value} type="button" className={"hb-pill-btn" + (psel ? " sel" : "")} onClick={() => answerProxy(q, pq.id, po.value)}>{po.label}</button>; })}
                               </div></div>
                             ))}
                           </div>
@@ -1861,21 +1892,19 @@ function DimInput({ value, totalQty, productKey, onChange }) {
           <div className="hb-row">
             <div className="hb-field">
               <label>{mode === "survey" ? "Rough width" : "Width"}</label>
-              <div style={{ display: "flex", gap: 6 }}>
-                <div style={{ flex: 1, position: "relative" }}><input value={v.w_ft || ""} onChange={(e) => set({ w_ft: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>ft</span></div>
-                <div style={{ flex: 1, position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
-              </div>
+              <div style={{ position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
             </div>
             <div className="hb-field">
               <label>{mode === "survey" ? "Rough height" : "Height"}</label>
-              <div style={{ display: "flex", gap: 6 }}>
-                <div style={{ flex: 1, position: "relative" }}><input value={v.h_ft || ""} onChange={(e) => set({ h_ft: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>ft</span></div>
-                <div style={{ flex: 1, position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
-              </div>
+              <div style={{ position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
             </div>
           </div>
-          <div className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>Enter feet and inches — e.g. 6&nbsp;ft 8&nbsp;in. Leave a box blank for zero.</div>
-          {sqft != null && <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>≈ <b style={{ color: "var(--ink)" }}>{sqft} sqft</b> total ({totalQty || 1} × {fmtFtIn(v.w_ft, v.w_in)} × {fmtFtIn(v.h_ft, v.h_in)}){mode === "survey" ? " — rough estimate, confirmed on survey" : " — basis for material + pricing"}</div>}
+          {(v.w_in || v.h_in) && (
+            <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>
+              ≈ <b style={{ color: "var(--ink)" }}>{inToFtIn(v.w_in) || "—"} × {inToFtIn(v.h_in) || "—"}</b>
+              {sqft != null && <> · <b style={{ color: "var(--ink)" }}>{sqft} sqft</b> total ({totalQty || 1} pc{(totalQty || 1) > 1 ? "s" : ""}){mode === "survey" ? " — rough, confirmed on survey" : ""}</>}
+            </div>
+          )}
         </div>
       )}
     </div>
