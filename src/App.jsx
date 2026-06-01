@@ -1,0 +1,1926 @@
+import { useState, useMemo, useEffect } from "react";
+
+// Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
+// Leave "" to capture feedback locally in the tester's browser (export via the widget).
+const FEEDBACK_ENDPOINT = "";
+
+/* ============================================================================
+   HONBLUE SALES INTAKE — LFG Multi-Product (Prototype v2)
+
+   Four products, one generic engine. Each product's decision tree is GROUNDED IN
+   THE KB (window-graphic / wall-graphic / floor-graphic / wallpaper-b2b .md files),
+   re-checked against the actual KB composition decision logic — not approximated.
+
+   DESIGN PRINCIPLES
+   - Deterministic. No LLM. Branching lives in the PRODUCTS data object (= future
+     Supabase questions/options/branching/compositions tables). React is a dumb engine.
+   - Verbiage is LAYPERSON-FIRST (rep talking to a non-expert client). Every option and
+     resolved product also carries KB material detail behind an (i) popup — exact 3M
+     product names, perforation specs, certifications — for the discerning buyer.
+   - "I don't know" handled four ways: show_stopper / proxy / default / range.
+   - Each product has its own real branch logic + special mechanics:
+       window    : printed-vs-decorative first (Fasara is selected, not printed)
+       wall      : indoor/outdoor → permanence → removability → GREENGUARD; textured→assess
+       floor     : UL slip-resistant laminate is MANDATORY (forced, not optional);
+                   1-year reality reset; outdoor routes out
+       wallpaper : industry segment routes first; paste vs peel-and-stick; WIA install
+   - Five-stage flow: Customer → Job → Products (pick product, spec, loop) → Review → Quote.
+   - Nothing persists. For passing water through + collecting rep feedback.
+   ========================================================================== */
+
+/* ----------------------- KB material detail (popup content) ----------------------- */
+const MATERIAL_KB = {
+  "3m-ij8150-clearview": { name: "3M Envision IJ8150 Clear View", body: "Optically clear cast film. Your graphic prints on transparent material — printed areas show the design, unprinted areas stay fully see-through. Best for selective storefront branding and office glass partitions. Note: light/white colors depend on the press having white-ink capability." },
+  "3m-8170-perforated-window": { name: "3M 8170 Perforated Window Film", body: "Full-coverage film with thousands of tiny holes (~50% open). The graphic looks solid from outside; from inside you see through the perforations. P40 = richer color / more opaque graphic. P50 = more interior visibility. Common for full storefront windows and vehicle rear windows." },
+  "3m-fasara": { name: "3M FASARA Glass Finishes", body: "Pre-decorated polyester film — 100+ catalog designs (frosts, patterns, textures, linen, rice-paper looks). NOT printed: the customer picks a design by SKU. Wet-applied. Class A fire rating, ~5-year warranty. The industry standard for privacy partitions, healthcare exam rooms, and hospitality interiors." },
+  "3m-ij40": { name: "3M IJ40 calendered vinyl", body: "Polymeric calendered vinyl — the cost-effective workhorse for indoor commercial wall murals. ~5-7 yr indoor. The default for most interior wall work that doesn't need cast-film conformability or a sustainability cert." },
+  "3m-ij180cv3": { name: "3M IJ180Cv3 cast vinyl", body: "Premium cast vinyl. Conforms to texture, curves, and rivets; the durable choice for permanent exterior architectural walls. ~4-5 yr in Hawaii outdoor exposure. MCS-warranty eligible with matching laminate." },
+  "3m-ij180mc-10ur": { name: "3M IJ180mC-10UR ultra-removable", body: "Cast film engineered for clean removal with no heat or chemicals. Purpose-built for lease compliance, rotating campaigns, and pop-ups where the wall must be left undamaged." },
+  "3m-envision-lx480mc": { name: "3M Envision LX480mC (non-PVC)", body: "Non-PVC print film, GREENGUARD Gold certified — supports LEED and WELL building programs. The choice for healthcare, schools, and sustainability-spec brands. Hawaii's healthcare/hospitality pipeline drives steady demand." },
+  "3m-ij8624": { name: "3M IJ8624 textured-wall film", body: "Specialty film for textured surfaces — stucco, concrete block, brick (common on Hawaii commercial exteriors). Requires specialized applicator tools and a longer install. Routed to a site assessment, not auto-quoted." },
+  "3m-3645-floor-laminate": { name: "3M 3645 UL slip-resistant floor laminate (luster)", body: "UL-classified slip-resistant overlaminate. REQUIRED on every commercial floor graphic for code-compliant slip resistance — included as a safety standard, never an optional upgrade. Matte variant (3647) available where low-glare is needed." },
+  "type-ii-vinyl": { name: "Type II commercial vinyl wallcovering", body: "The commercial wallcovering standard — durable, Class A fire rated, paste-applied. 10-20 year service life. Used in hotels, corporate, and premium retail." },
+  "non-woven": { name: "Non-woven wallcovering", body: "Dimensionally stable, breathable, easier clean removal than vinyl. Paste-applied. A common modern commercial choice." },
+  "antimicrobial-wallcovering": { name: "Antimicrobial wallcovering", body: "Wallcovering with an antimicrobial surface for healthcare and infection-control environments. Specified for patient rooms, exam rooms, clinical corridors." },
+  "peel-and-stick-wallcovering": { name: "Peel-and-stick wallcovering", body: "Removable, self-adhesive wallcovering for tenant improvements, pop-ups, and rental properties. Designed for clean removal at end of lease — no paste, no professional removal." },
+};
+
+/* --------------------------------- shared CONFIG -------------------------------- */
+const CONFIG = {
+  // ---- Timeline / lead-time model (business days) — illustrative defaults for the POC ----
+  // Real values would come from scheduling (NAV/Business Central) per product + current load.
+  leadTimes: {
+    // proofBuffer: customer proof turnaround we plan for; production: press+finish; install: on-site
+    window_graphic: { proof: 3, production: 5, install: 1 },
+    wall_graphic: { proof: 3, production: 5, install: 2 },
+    floor_graphic: { proof: 2, production: 4, install: 1 },
+    wallpaper: { proof: 4, production: 7, install: 3 }, // wallcovering runs longer + survey
+  },
+  surveyBuffer: 3, // extra business days when a site survey is needed before production
+  designBuffer: 4, // extra when HONBLUE is creating the artwork (needs_design)
+  // Rush tiers: how tight is the timeline vs. the lead time it actually needs?
+  // shortfall = needed business days − available business days. Tier by shortfall.
+  rushTiers: [
+    { maxShortfall: 0, pct: 0, label: "Standard — comfortable timeline" },
+    { maxShortfall: 3, pct: 15, label: "Light rush" },
+    { maxShortfall: 6, pct: 30, label: "Rush" },
+    { maxShortfall: 10, pct: 50, label: "Heavy rush" },
+  ],
+  rushImpossible: { pct: null, label: "Not achievable even with rush" },
+
+  industries: ["Restaurant / F&B", "Retail / Storefront", "Hospitality / Hotel", "Professional Services (office)", "Healthcare / Medical", "Real Estate", "Construction / Trades", "Education", "Nonprofit / Government", "Agency / Marketing", "Other"],
+  mockProjects: ["Ala Moana Center — Common Area Refresh", "Outrigger Waikiki — Tower Renovation", "Queen's Medical — Wayfinding Program"],
+  scopeSizes: [
+    { value: "small", label: "Small", hint: "under ~10 sq ft — a door decal, a small sign" },
+    { value: "medium", label: "Medium", hint: "~10–50 sq ft — a storefront band, a feature wall section" },
+    { value: "large", label: "Large", hint: "50+ sq ft — a full wall, a building wrap, a big floor run" },
+    { value: "unsure", label: "Not sure yet", hint: "we'll pin it down on the full spec" },
+  ],
+  deliveryOptions: ["Will-call (pickup)", "Delivery — O'ahu", "Neighbor Island", "We install on-site", "Not sure yet"],
+  artworkOptions: [
+    { value: "print_ready", label: "Customer has print-ready files" },
+    { value: "needs_design", label: "Needs design help from us" },
+    { value: "simple_text", label: "Simple text / logo only (templatable)" },
+    { value: "catalog", label: "Selecting from a catalog (e.g. Fasara) — no file needed" },
+    { value: "unknown", label: "Not sure yet" },
+  ],
+
+  // per-product Hawaii lifespan + care, pulled from each KB file, for the customer quote
+  productTerms: {
+    window_graphic: {
+      lifespanByComp: {
+        "Decorative Privacy Film (Fasara)": "Interior frosted/etched film: 3–5 yrs",
+        "Perforated One-Way Vision": "Exterior perforated window: 1–2 yrs",
+        "Clear-View Selective Graphic": "Interior 3–5 yrs · Exterior 2–3 yrs",
+        "Vehicle Window Decal": "2–3 yrs (fleet exposure)",
+      },
+      care: ["Clean with soft cloth and mild soapy water; clean edges inward.", "Avoid pressure washing, ammonia/solvent cleaners (most glass cleaners) — voids warranty.", "Rinse exterior graphics with fresh water periodically to clear salt residue.", "Do not open/slide windows with graphics applied — causes edge lifting."],
+      tcStatus: "customer-approved",
+    },
+    wall_graphic: {
+      lifespanByComp: {
+        "Standard Interior Wall Mural": "Indoor commercial: 5–7 yrs", "Premium Sustainability Wall (GREENGUARD Gold)": "Indoor: 5–7 yrs · supports LEED/WELL",
+        "Removable Wall Campaign": "Designed for clean removal; campaign-duration", "Premium Architectural Exterior Wall": "Hawaii outdoor: 4–5 yrs",
+        "Construction Barricade / Short-Term Outdoor": "6–18 months (short-term by design)", "Textured Wall — Site Assessment Required": "Varies — requires assessment",
+      },
+      care: ["Dust with a soft dry or barely-damp cloth.", "Avoid abrasive cleaners and scrubbing on printed murals.", "Do not install over paint cured less than 30 days.", "Removable substrate is engineered for clean wall removal; standard films may mark low-quality paint."],
+      tcStatus: "kb-derived",
+    },
+    floor_graphic: {
+      lifespanByComp: {
+        "Standard Indoor Floor Graphic": "~1 year (foot-traffic limited)", "Premium Sustainability Floor Graphic": "~1 year · supports LEED/WELL",
+        "Short-Term Event Floor Graphic": "1–30 days (event use)", "Staircase Riser Wrap": "~1 year",
+      },
+      care: ["Routine cleaning, scrubbing, and waxing are fine.", "Avoid harsh chemicals and abrasive scrub pads — they damage the slip-resistant laminate.", "Plan replacement around 1 year; sand/tourist traffic shortens this to 6–9 months in Hawaii.", "Edge curl at end-of-life is a slip risk — schedule replacement proactively."],
+      tcStatus: "kb-derived",
+    },
+    wallpaper: {
+      lifespanByComp: {
+        "Custom Commercial Wallcovering": "10–20 yrs typical", "Hospitality Multi-Room Program": "7–10 yr aesthetic refresh cycle",
+        "Healthcare Antimicrobial Wallcovering": "Per infection-control protocol", "Peel-and-Stick (TI / Rental)": "Lease-duration; clean removal",
+      },
+      care: ["Clean per substrate guidance — most Type II vinyl wipes down with mild soap.", "Confirm humidity suitability for open-air Hawaii interiors at spec.", "Class A fire rating verified per substrate at quote.", "Professional removal recommended for paste-applied wallcovering."],
+      tcStatus: "kb-derived",
+    },
+  },
+
+  // shared roadmap + general terms (window draft is the basis; universal enough to apply across products)
+  roadmap: [
+    { step: "1", title: "Estimate & Proposal Approval", owner: "Customer", lead: "Day 0 — project start", points: ["Approve this proposal to start your project", "Approval constitutes acceptance of these Terms & Conditions", "Confirm your install-day contact (name / phone / email)"], warn: "Production cannot begin until your approval is received." },
+    { step: "2", title: "File Submission & Proof Approval", owner: "Customer", lead: "Within 3 business days", points: ["Supply print-ready artwork (100+ DPI at output size) — or select from catalog where applicable", "We set up files and return a digital proof", "Review colors, dimensions, spelling, placement — return written approval"], warn: "We don't go to press until written proof approval is received. Errors in approved artwork are the customer's responsibility." },
+    { step: "3", title: "Production", owner: "HONBLUE", lead: "5 business days after proof approval", points: ["Produced to your approved proof and matched to your application", "Color reproduced to closest achievable match; minor run-to-run variation is normal", "Hawaii UV, salt air, and humidity reduce outdoor lifespans vs. mainland estimates"], warn: null },
+    { step: "3b", title: "Site Preparation / Survey", owner: "Customer", lead: "Before install", points: ["Confirm surfaces are clean, dry, and sound", "Disclose special conditions (Low-E glass, coatings, fresh paint, textured walls)", "Confirm install-day access: parking, entry, elevator"], warn: "Undisclosed surface conditions discovered at install may void warranty on affected areas and require rescheduling at additional cost." },
+    { step: "4", title: "Install Day", owner: "HONBLUE + Customer", lead: "Scheduled date", points: ["Your contact must be reachable throughout the install", "Walkthrough with the installer; note concerns before the crew leaves", "48 hours to report concerns; customer-arranged install voids HONBLUE install warranty"], warn: "If the site isn't ready or differs from what was quoted, the crew documents conditions and reschedules; trip and labor fees may apply." },
+  ],
+  general: [
+    { h: "Warranty & Liability", b: "Materials warranted for the manufacturer-rated lifespan noted in your proposal. Installation workmanship warranted 30 days from install. Not covered: undisclosed surface conditions, customer dimension errors, physical damage, improper cleaning, or customer-arranged installation. Liability capped at project value; no consequential or indirect damages." },
+    { h: "Payment & Changes", b: "New customers create an account at honblue.com/account for terms (COD to Net 30). Change orders must be in writing and acknowledged before work proceeds. Cancellations: before proof approval, no charge beyond design/prepress; after proof, design/prepress fees apply; after production begins, completed work and materials are billed." },
+    { h: "Intellectual Property", b: "You warrant you own or have licensed all submitted artwork. HONBLUE designer files become your property on final payment. HONBLUE may use images of completed projects for portfolio/marketing unless you opt out in writing." },
+    { h: "Disputes & Governing Law", b: "Contact your HONBLUE representative first — we resolve concerns directly. Unresolved disputes may go to arbitration and/or formal proceedings. Governed by the laws of the State of Hawaii." },
+  ],
+};
+
+/* ============================================================================
+   PRODUCTS — four KB-grounded decision trees. Each: { label, blurb, flow }
+   flow = { questions: {id:{...}}, resolve: (answers) => composition }
+   ========================================================================== */
+const PRODUCTS = {
+  /* -------------------------------- WINDOW -------------------------------- */
+  window_graphic: {
+    label: "Window Graphic",
+    blurb: "Glass — storefronts, office partitions, vehicle windows. Either your printed artwork, or a privacy/frost pattern.",
+    flow: {
+      questions: {
+        graphic_type: {
+          order: 1, label: "Is this your printed artwork, or a privacy / frost pattern?",
+          help: "Two different things. Printed = your logo or design printed onto film. Privacy/frost = a pre-made pattern picked from a catalog (no printing).",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "printed", label: "Our printed artwork (logo, branding, a message)", note: "printed on clear or see-through film" },
+            { value: "decorative", label: "A privacy or frost pattern", note: "picked from a catalog, not printed", kb: "3m-fasara" },
+            { value: "other", label: "Something else — let a specialist help", note: "we'll have a specialist follow up", routeOut: true },
+          ],
+        },
+        coverage: {
+          order: 2, label: "Cover the whole window, or just part of it?",
+          help: "Part of it = clear glass stays clear where there's no graphic. Whole window = a see-through film that looks solid from outside but you can still see out from inside.",
+          showIf: { graphic_type: ["printed"] }, unknown: "proxy", type: "single",
+          options: [
+            { value: "selective", label: "Just part — keep the rest of the glass clear", note: "clear-view film", kb: "3m-ij8150-clearview" },
+            { value: "perforated", label: "The whole window — see-through coverage", note: "perforated one-way-vision film", kb: "3m-8170-perforated-window" },
+            { value: "unknown", label: "Customer isn't sure", isUnknown: true },
+          ],
+          proxy: {
+            intro: "No problem — two quick questions sort it out:",
+            questions: [
+              { id: "cov_seeout", label: "Do they need to see out through the whole window?", options: [{ value: "yes", label: "Yes — see out everywhere" }, { value: "no", label: "No — only part of the glass matters" }] },
+              { id: "cov_solid", label: "Do they want the window to look fully covered from the street?", options: [{ value: "yes", label: "Yes — full coverage" }, { value: "no", label: "No — just some branding" }] },
+            ],
+            resolve: (a) => (a.cov_solid === "yes" ? { value: "perforated", flag: "Coverage set by follow-up questions → full-window see-through film (confirm at proof)" } : { value: "selective", flag: "Coverage set by follow-up questions → partial / clear-view (confirm at proof)" }),
+          },
+        },
+        perf_ratio: {
+          order: 3, label: "Bolder graphic, or easier to see out?",
+          help: "See-through film is a trade-off: a bolder-looking graphic from outside means a bit less visibility from inside, and vice-versa.",
+          showIf: { coverage: ["perforated"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "P40", defaultFlag: "Defaulted to the bolder graphic (most common) — confirm with customer",
+          type: "single",
+          options: [
+            { value: "P40", label: "Bolder, more solid-looking graphic", note: "P40 perforation", kb: "3m-8170-perforated-window" },
+            { value: "P50", label: "Easier to see out from inside", note: "P50 perforation", kb: "3m-8170-perforated-window" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        location: {
+          order: 4, label: "Where does it go?",
+          showIf: { graphic_type: ["printed"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "storefront", defaultFlag: "Defaulted to storefront window — confirm",
+          type: "single",
+          options: [
+            { value: "storefront", label: "Storefront / retail window" },
+            { value: "partition", label: "Office or conference-room glass" },
+            { value: "vehicle", label: "Vehicle window", note: "we'll double-check local rules on window film" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        durability: {
+          order: 6, label: "How long does it need to last?",
+          showIf: { graphic_type: ["printed"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "mid", defaultFlag: "Defaulted to 1–3 years — confirm; it changes the film and laminate",
+          type: "single",
+          options: [
+            { value: "short", label: "A few weeks to a few months (promo)" },
+            { value: "mid", label: "1–3 years" },
+            { value: "long", label: "3+ years (as permanent as it gets)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        exposure: {
+          order: 5, label: "Indoor, or outdoor-facing glass?", upfront: true,
+          unknown: "proxy", type: "single",
+          options: [
+            { value: "exterior", label: "Outdoor / street-facing window" },
+            { value: "interior", label: "Indoor glass" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+          proxy: { intro: "Quick one to sort it out:", questions: [{ id: "exp_out", label: "Is the glass on the building's outside wall (facing the street)?", options: [{ value: "yes", label: "Yes — faces outdoors" }, { value: "no", label: "No — it's indoor glass" }] }], resolve: (a) => (a.exp_out === "yes" ? { value: "exterior", flag: "Indoor/outdoor set by follow-up → outdoor-facing" } : { value: "interior", flag: "Indoor/outdoor set by follow-up → indoor" }) },
+        },
+        dimensions: { order: 7, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "windows" },
+        install: { order: 8, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single",
+          options: [{ value: "honblue", label: "HONBLUE installs it on-site" }, { value: "customer", label: "Customer puts it up themselves" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.graphic_type === "other") return { product: "Custom Window — Specialist Consult", substrate: "TBD", lifespanKey: null, specialist: true };
+        if (a.graphic_type === "decorative") return { product: "Decorative Privacy Film (Fasara)", substrate: "3m-fasara", lifespanKey: "Decorative Privacy Film (Fasara)", catalog: true, forced: [] };
+        if (a.location === "vehicle") return { product: "Vehicle Window Decal", substrate: a.coverage === "perforated" ? "3m-8170-perforated-window" : "3m-ij8150-clearview", lifespanKey: "Vehicle Window Decal", regCheck: true };
+        if (a.coverage === "perforated") return { product: "Perforated One-Way Vision", substrate: "3m-8170-perforated-window", lifespanKey: "Perforated One-Way Vision" };
+        return { product: "Clear-View Selective Graphic", substrate: "3m-ij8150-clearview", lifespanKey: "Clear-View Selective Graphic" };
+      },
+    },
+  },
+
+  /* --------------------------------- WALL --------------------------------- */
+  wall_graphic: {
+    label: "Wall Graphic",
+    blurb: "Printed murals and wraps on walls, ceilings, even elevators. Indoor or outdoor.",
+    flow: {
+      questions: {
+        surface: {
+          order: 1, label: "What's the wall made of?",
+          help: "Smooth walls (drywall, painted, panel) take standard film. Rough surfaces like stucco, brick, or block need special film and a site visit first.",
+          unknown: "default", resolvedBy: "survey", defaultValue: "smooth", defaultFlag: "Defaulted to smooth wall — confirm; a rough/textured wall changes the film and install completely",
+          type: "single",
+          options: [
+            { value: "smooth", label: "Smooth (drywall, painted, panel)" },
+            { value: "textured", label: "Rough or textured (stucco, brick, block)", note: "needs a site visit", kb: "3m-ij8624" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        location_io: {
+          order: 2, label: "Indoor or outdoor wall?", upfront: true,
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "indoor", label: "Indoor wall" },
+            { value: "outdoor", label: "Outdoor / exterior wall" },
+          ],
+        },
+        out_perm: {
+          order: 3, label: "Permanent, or just for a while?",
+          showIf: { location_io: ["outdoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "perm", defaultFlag: "Defaulted to permanent — confirm",
+          type: "single",
+          options: [
+            { value: "perm", label: "Permanent (years)", note: "premium cast vinyl", kb: "3m-ij180cv3" },
+            { value: "temp", label: "Short-term (months — e.g. a construction barricade)", note: "standard vinyl", kb: "3m-ij40" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        removable: {
+          order: 3, label: "Does it need to peel off cleanly later?",
+          help: "Leased spaces, rotating campaigns, and pop-ups usually need a film that comes off without damaging the wall.",
+          showIf: { location_io: ["indoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no — confirm; lease or campaign use usually needs the removable film",
+          type: "single",
+          options: [
+            { value: "yes", label: "Yes — has to come off clean (lease / campaign)", note: "removable film", kb: "3m-ij180mc-10ur" },
+            { value: "no", label: "No — it can stay put for good" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        green: {
+          order: 4, label: "Any eco / green-building requirement?",
+          help: "Buildings going for LEED, plus healthcare and schools, often require low-emission, non-PVC material.",
+          showIf: { location_io: ["indoor"], removable: ["no", "unknown"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no — confirm for healthcare, school, or LEED jobs",
+          type: "single",
+          options: [
+            { value: "yes", label: "Yes — needs to be non-PVC / GREENGUARD Gold", note: "Envision non-PVC film", kb: "3m-envision-lx480mc" },
+            { value: "no", label: "No — standard material is fine", note: "standard vinyl", kb: "3m-ij40" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        special_loc: {
+          order: 5, label: "Going somewhere other than a flat wall?", optional: true,
+          help: "Only matters for the unusual spots. Most jobs are a standard wall — skip if so.",
+          showIf: { location_io: ["indoor"] }, unknown: "default", defaultValue: "wall", defaultFlag: "",
+          type: "single",
+          options: [
+            { value: "wall", label: "Standard wall" },
+            { value: "ceiling", label: "Ceiling" },
+            { value: "elevator", label: "Elevator" },
+          ],
+        },
+        dimensions: { order: 6, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "walls/pieces" },
+        install: { order: 7, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single",
+          options: [{ value: "honblue", label: "HONBLUE installs it on-site" }, { value: "customer", label: "Customer puts it up themselves" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.surface === "textured") return { product: "Textured Wall — Site Assessment Required", substrate: "3m-ij8624", lifespanKey: "Textured Wall — Site Assessment Required", assess: true };
+        if (a.location_io === "outdoor") return a.out_perm === "temp"
+          ? { product: "Construction Barricade / Short-Term Outdoor", substrate: "3m-ij40", lifespanKey: "Construction Barricade / Short-Term Outdoor" }
+          : { product: "Premium Architectural Exterior Wall", substrate: "3m-ij180cv3", lifespanKey: "Premium Architectural Exterior Wall" };
+        if (a.removable === "yes") return { product: "Removable Wall Campaign", substrate: "3m-ij180mc-10ur", lifespanKey: "Removable Wall Campaign" };
+        if (a.green === "yes") return { product: "Premium Sustainability Wall (GREENGUARD Gold)", substrate: "3m-envision-lx480mc", lifespanKey: "Premium Sustainability Wall (GREENGUARD Gold)" };
+        return { product: "Standard Interior Wall Mural", substrate: "3m-ij40", lifespanKey: "Standard Interior Wall Mural" };
+      },
+    },
+  },
+
+  /* --------------------------------- FLOOR -------------------------------- */
+  floor_graphic: {
+    label: "Floor Graphic",
+    blurb: "Printed floor decals for stores, events, and wayfinding. Indoor only, and always slip-rated for safety.",
+    flow: {
+      questions: {
+        io: {
+          order: 1, label: "Indoor or outdoor floor?", upfront: true,
+          help: "Standard floor graphics are for indoor floors. Outdoor walkways and festival ground are a specialty job we'll handle separately.",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "indoor", label: "Indoor floor" },
+            { value: "outdoor", label: "Outdoor floor / walkway", note: "specialty — we'll follow up", routeOut: true },
+          ],
+        },
+        green: {
+          order: 2, label: "Any eco / green-building requirement?",
+          help: "Buildings going for LEED, plus healthcare and schools, often require low-emission, non-PVC material.",
+          showIf: { io: ["indoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no — confirm for healthcare, school, or LEED jobs",
+          type: "single",
+          options: [
+            { value: "yes", label: "Yes — needs to be non-PVC / GREENGUARD Gold", note: "Envision non-PVC film", kb: "3m-envision-lx480mc" },
+            { value: "no", label: "No — standard material is fine", note: "standard vinyl", kb: "3m-ij40" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        duration: {
+          order: 3, label: "How long does it need to last?",
+          help: "Heads up: floors take a beating, so even a 'permanent' floor graphic is really about a one-year product. Worth setting that expectation with the customer.",
+          showIf: { io: ["indoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "standard", defaultFlag: "Defaulted to about a year",
+          type: "single",
+          options: [
+            { value: "event", label: "Just for an event (days to a month)", note: "short-term" },
+            { value: "standard", label: "Ongoing (about a year)", note: "standard ~12 mo" },
+            { value: "long", label: "Several years", note: "we'll reset this to ~1 yr", resetExpectation: true },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        riser: {
+          order: 4, label: "Is this for stair risers?", optional: true,
+          help: "Only matters for staircase fronts. Most jobs are a flat floor — skip if so.",
+          showIf: { io: ["indoor"] }, unknown: "default", defaultValue: "floor", defaultFlag: "",
+          type: "single",
+          options: [{ value: "floor", label: "Flat floor" }, { value: "riser", label: "Stair risers (the fronts of steps)" }],
+        },
+        dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "graphics" },
+        install: { order: 6, label: "Who puts it down?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single",
+          options: [{ value: "honblue", label: "HONBLUE installs it on-site" }, { value: "customer", label: "Customer puts it down themselves" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.io === "outdoor") return { product: "Outdoor Floor — Specialist Consult", substrate: "TBD", lifespanKey: null, specialist: true };
+        const base = a.duration === "event" ? "Short-Term Event Floor Graphic" : a.green === "yes" ? "Premium Sustainability Floor Graphic" : "Standard Indoor Floor Graphic";
+        const prod = a.riser === "riser" ? "Staircase Riser Wrap" : base;
+        return {
+          product: prod,
+          substrate: a.green === "yes" ? "3m-envision-lx480mc" : "3m-ij40",
+          lifespanKey: a.riser === "riser" ? "Staircase Riser Wrap" : base,
+          // MANDATORY safety element — forced into every indoor floor composition
+          forced: [{ id: "3m-3645-floor-laminate", reason: "UL slip-resistant laminate — required by code, not optional" }],
+        };
+      },
+    },
+  },
+
+  /* ------------------------------- WALLPAPER ------------------------------ */
+  wallpaper: {
+    label: "Wallpaper / Wallcovering",
+    blurb: "Commercial wallcovering for hotels, healthcare, and offices. Indoor.",
+    flow: {
+      questions: {
+        segment: {
+          order: 1, label: "What kind of space is this for?",
+          help: "We start here because each setting has different rules — fire rating, germ resistance, how much wear it has to take.",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "hospitality", label: "Hotel, restaurant, or hospitality" },
+            { value: "healthcare", label: "Healthcare or medical", note: "needs germ-resistant material", kb: "antimicrobial-wallcovering" },
+            { value: "other", label: "Office, retail, or other commercial" },
+          ],
+        },
+        removable: {
+          order: 2, label: "Permanent, or removable?",
+          help: "Permanent wallcovering is pasted on. Leased spaces, pop-ups, and rentals often need a peel-and-stick type that comes off clean at move-out.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "permanent", defaultFlag: "Defaulted to permanent (pasted on) — confirm",
+          type: "single",
+          options: [
+            { value: "permanent", label: "Permanent (pasted on)", note: "commercial vinyl or non-woven", kb: "type-ii-vinyl" },
+            { value: "removable", label: "Removable (lease, pop-up, rental)", note: "peel-and-stick", kb: "peel-and-stick-wallcovering" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        spec: {
+          order: 3, label: "Any special requirements? (check any that apply)",
+          help: "Most commercial wallcovering already meets fire code. Healthcare usually adds germ resistance; green-building jobs add low-emission.",
+          unknown: "default", defaultValue: [], defaultFlag: "", type: "multi",
+          options: [
+            { value: "fire", label: "Fire-rated (Class A — most commercial interiors)" },
+            { value: "antimicrobial", label: "Germ-resistant (healthcare)", kb: "antimicrobial-wallcovering" },
+            { value: "leed", label: "Low-emission / LEED" },
+            { value: "brand", label: "A specific brand (Wolf-Gordon, Maharam, etc.)" },
+          ],
+        },
+        material: {
+          order: 4, label: "Any material preference?", optional: true,
+          help: "Most jobs use the durable commercial standard. Only pick here if the customer has a specific preference — otherwise skip.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "type2", defaultFlag: "Defaulted to durable commercial vinyl (the standard)",
+          showIf: { removable: ["permanent", "unknown"] }, type: "single",
+          options: [
+            { value: "type2", label: "Durable commercial standard", note: "Type II vinyl", kb: "type-ii-vinyl" },
+            { value: "nonwoven", label: "Breathable / easier to remove", note: "non-woven", kb: "non-woven" },
+            { value: "unknown", label: "No preference", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "rooms/walls" },
+        install: { order: 6, label: "Who hangs it?",
+          help: "Hanging wallcovering is a specialized trade — different crew from vinyl graphic install.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE's wallcovering crew — confirm", type: "single",
+          options: [{ value: "honblue", label: "HONBLUE's wallcovering crew hangs it" }, { value: "customer", label: "Customer / their own installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.removable === "removable") return { product: "Peel-and-Stick (TI / Rental)", substrate: "peel-and-stick-wallcovering", lifespanKey: "Peel-and-Stick (TI / Rental)", wia: true };
+        if (a.segment === "healthcare") return { product: "Healthcare Antimicrobial Wallcovering", substrate: "antimicrobial-wallcovering", lifespanKey: "Healthcare Antimicrobial Wallcovering", wia: true };
+        if (a.segment === "hospitality") return { product: "Hospitality Multi-Room Program", substrate: a.material === "nonwoven" ? "non-woven" : "type-ii-vinyl", lifespanKey: "Hospitality Multi-Room Program", wia: true };
+        return { product: "Custom Commercial Wallcovering", substrate: a.material === "nonwoven" ? "non-woven" : "type-ii-vinyl", lifespanKey: "Custom Commercial Wallcovering", wia: true };
+      },
+    },
+  },
+};
+
+/* ----------------------------------- styles ----------------------------------- */
+const STYLE = `
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+*{box-sizing:border-box;}
+.hb-root{--ink:#15212E;--ink2:#3A4654;--line:#DDD7CC;--line2:#E9E4D9;--paper:#F4F0E7;--paper2:#FBF8F2;--white:#fff;--accent:#C4882B;--accent-d:#9E6C1E;--ok:#2E6E4E;--warn:#B5532A;--stop:#A12B22;font-family:'Archivo',system-ui,sans-serif;color:var(--ink);background:var(--paper);min-height:100vh;margin:0;}
+.hb-mono{font-family:'IBM Plex Mono',ui-monospace,monospace;}
+.hb-wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px;}
+.hb-top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:22px;flex-wrap:wrap;}
+.hb-title{font-weight:700;font-size:19px;letter-spacing:-0.01em;}.hb-title b{color:var(--accent-d);}
+.hb-sub{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink2);}
+.hb-rail{display:flex;margin-bottom:26px;border:1px solid var(--line);background:var(--white);}
+.hb-step{flex:1;padding:11px 14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);border-right:1px solid var(--line);}
+.hb-step:last-child{border-right:none;}.hb-step .n{font-family:'IBM Plex Mono',monospace;font-size:10px;opacity:.6;display:block;}
+.hb-step.active{background:var(--ink);color:var(--paper2);}.hb-step.done{background:var(--paper2);}.hb-step.done .n{color:var(--accent-d);opacity:1;}
+.hb-grid{display:grid;grid-template-columns:1fr 360px;gap:26px;align-items:start;}@media(max-width:840px){.hb-grid{grid-template-columns:1fr;}}
+.hb-card{background:var(--white);border:1px solid var(--line);padding:22px;}
+.hb-h{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink2);margin:0 0 4px;}
+.hb-q{font-size:18px;font-weight:600;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em;}
+.hb-help{font-size:13px;color:var(--ink2);line-height:1.5;margin:0 0 16px;}
+.hb-opts{display:flex;flex-direction:column;gap:8px;}
+.hb-opt{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:13px 15px;border:1px solid var(--line);background:var(--paper2);cursor:pointer;transition:all .12s;text-align:left;width:100%;font-family:inherit;font-size:14px;color:var(--ink);}
+.hb-opt:hover{border-color:var(--ink2);background:var(--white);}
+.hb-opt.sel{border-color:var(--ink);background:var(--ink);color:var(--paper2);box-shadow:0 2px 0 var(--accent);}
+.hb-opt .lab{font-weight:500;line-height:1.35;}
+.hb-opt .note{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;margin-top:3px;opacity:.7;letter-spacing:.02em;}
+.hb-opt.sel .note{opacity:.85;}.hb-opt.unk{border-style:dashed;background:transparent;color:var(--ink2);}
+.hb-opt.routeout .lab{color:var(--warn);}.hb-opt.sel.routeout{background:var(--warn);box-shadow:0 2px 0 var(--stop);}
+.hb-info{flex-shrink:0;width:20px;height:20px;border-radius:50%;border:1px solid currentColor;font-size:11px;font-family:'IBM Plex Mono',monospace;opacity:.55;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;color:inherit;margin-top:1px;}
+.hb-info:hover{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--ink);}
+.hb-iq{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--ink2);color:var(--ink2);font-size:9px;font-family:'IBM Plex Mono',monospace;cursor:pointer;background:transparent;margin-left:6px;vertical-align:middle;padding:0;line-height:1;}
+.hb-iq:hover{background:var(--accent);border-color:var(--accent);color:var(--ink);}
+.hb-pill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;padding:2px 7px;border-radius:2px;margin-left:8px;vertical-align:middle;}
+.hb-pill.stop{background:#F6E4E2;color:var(--stop);}.hb-pill.proxy{background:#E6EDF0;color:#2A5A74;}.hb-pill.def{background:#EFEAD9;color:var(--accent-d);}.hb-pill.range{background:#E4EEE7;color:var(--ok);}
+.hb-proxy{margin-top:16px;border-left:3px solid #2A5A74;background:#F0F4F6;padding:14px 16px;}
+.hb-proxy .pi{font-size:12px;color:#2A5A74;font-weight:600;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em;}
+.hb-proxy .pq{font-size:14px;font-weight:600;margin:14px 0 8px;}.hb-proxy .pq:first-of-type{margin-top:0;}
+.hb-dim{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px;}
+.hb-field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin-bottom:5px;}
+.hb-field input,.hb-field select{width:100%;padding:11px 12px;border:1px solid var(--line);background:var(--paper2);font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ink);}
+.hb-field input:focus,.hb-field select:focus{outline:none;border-color:var(--ink);background:var(--white);}
+.hb-toggle{display:flex;gap:8px;margin-top:14px;}
+.hb-toggle button{flex:1;padding:9px;border:1px solid var(--line);background:var(--paper2);font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;color:var(--ink2);}
+.hb-toggle button.on{background:var(--ink);color:var(--paper2);border-color:var(--ink);}
+.hb-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}@media(max-width:560px){.hb-row,.hb-dim{grid-template-columns:1fr;}}
+.hb-nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;}
+.hb-btn{padding:12px 22px;border:1px solid var(--ink);background:var(--ink);color:var(--paper2);font-family:'IBM Plex Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;font-weight:500;}
+.hb-btn:hover{background:var(--accent-d);border-color:var(--accent-d);}.hb-btn:disabled{opacity:.32;cursor:not-allowed;}
+.hb-btn.ghost{background:transparent;color:var(--ink2);border-color:var(--line);}.hb-btn.ghost:hover{background:var(--paper2);color:var(--ink);border-color:var(--ink2);}
+.hb-prodgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}@media(max-width:560px){.hb-prodgrid{grid-template-columns:1fr;}}
+.hb-prod{border:1px solid var(--line);background:var(--paper2);padding:18px;cursor:pointer;text-align:left;transition:all .12s;}
+.hb-prod:hover{border-color:var(--ink);background:var(--white);box-shadow:0 2px 0 var(--accent);}
+.hb-prod .pn{font-weight:600;font-size:15px;margin-bottom:5px;}.hb-prod .pb{font-size:12.5px;color:var(--ink2);line-height:1.45;}
+.hb-spec{background:var(--ink);color:var(--paper2);position:sticky;top:20px;}
+.hb-spec-h{padding:15px 18px;border-bottom:1px solid #2B3947;font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);}
+.hb-spec-b{padding:16px 18px;}
+.hb-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dotted #2B3947;font-size:12.5px;}
+.hb-line .k{color:#8A98A6;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px;}
+.hb-line .v{text-align:right;font-weight:500;max-width:62%;}.hb-line .v.pending{color:#5E6B79;font-style:italic;font-weight:400;}
+.hb-forced{margin:2px 18px 0;padding:10px 0;border-top:1px solid #2B3947;}
+.hb-forced .fl{display:flex;gap:8px;font-size:11.5px;color:#D8DEE4;align-items:flex-start;padding:4px 0;}
+.hb-forced .lock{color:var(--accent);flex-shrink:0;}
+.hb-flags{padding:14px 18px;border-top:1px solid #2B3947;}
+.hb-flags-h{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#8A98A6;margin-bottom:9px;}
+.hb-flag{display:flex;gap:8px;font-size:11.5px;line-height:1.4;padding:6px 0;color:#D8DEE4;border-bottom:1px dotted #2B3947;}.hb-flag:last-child{border-bottom:none;}
+.hb-flag .dot{flex-shrink:0;width:6px;height:6px;border-radius:50%;margin-top:5px;}
+.dot.def{background:var(--accent);}.dot.proxy{background:#5BA3C9;}.dot.range{background:#5BB98A;}.dot.stop{background:#E07B6E;}.dot.info{background:#8A98A6;}.dot.survey{background:#5BA3C9;}.dot.confirm{background:var(--accent);}
+.hb-resolve{margin-top:18px;border:1px solid var(--warn);background:#FBF1E8;padding:14px 16px;}
+.hb-resolve-h{font-size:13px;font-weight:600;color:#7A3A1C;margin-bottom:10px;}
+.hb-resolve ul{margin:0 0 10px;padding-left:18px;font-size:12px;line-height:1.6;color:#7A3A1C;}
+.hb-resolve .expl{font-size:11.5px;color:#7A3A1C;line-height:1.5;}
+.hb-ov{margin-top:12px;border-top:1px dashed #D9A87E;padding-top:12px;}
+.hb-ov .l{font-size:11.5px;color:#7A3A1C;margin-bottom:8px;line-height:1.5;}
+.hb-ov .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.hb-ov select{padding:8px 10px;border:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--white);}
+.hb-ov-approved{background:#E4EEE7;border:1px solid var(--ok);color:#1E4A35;padding:10px 14px;font-size:12.5px;margin-top:10px;}
+.hb-btn.warn{background:var(--warn);border-color:var(--warn);}.hb-btn.warn:hover{background:#9A4522;border-color:#9A4522;}
+.hb-btn.sm{padding:9px 14px;font-size:11px;}
+/* timeline strip */
+.hb-tl{border:1px solid var(--line);background:var(--white);padding:14px 16px;margin-top:12px;}
+.hb-tl-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.hb-tl-h .t{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink2);}
+.hb-badge{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:3px 9px;font-weight:600;}
+.hb-badge.ok{background:#E4EEE7;color:var(--ok);}
+.hb-badge.light{background:#EFEAD9;color:var(--accent-d);}
+.hb-badge.rush{background:#FBE9DD;color:var(--warn);}
+.hb-badge.heavy{background:#F6E0DA;color:var(--stop);}
+.hb-badge.no{background:var(--stop);color:#fff;}
+.hb-track{display:flex;justify-content:space-between;position:relative;margin:6px 6px 2px;}
+.hb-track:before{content:"";position:absolute;top:5px;left:14%;right:14%;height:2px;background:var(--line);z-index:1;}
+.hb-node{flex:1;text-align:center;position:relative;z-index:2;padding-top:18px;}
+.hb-node:before{content:"";position:absolute;top:0;left:50%;width:11px;height:11px;border-radius:50%;background:var(--ink);border:2px solid var(--white);transform:translateX(-50%);}
+.hb-node.warn:before{background:var(--warn);}
+.hb-node .nl{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);white-space:nowrap;}
+.hb-node .nd{font-weight:600;font-size:13px;margin-top:4px;white-space:nowrap;}
+.hb-cap{margin-top:14px;}
+.hb-cap-l{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-bottom:4px;}
+.hb-cap-bar{height:7px;background:var(--line2);position:relative;overflow:hidden;}
+.hb-cap-fill{height:100%;background:var(--pacific,#3A6A8F);}
+.hb-cap-note{font-size:10px;color:var(--ink2);font-style:italic;margin-top:5px;}
+.hb-rushline{margin-top:12px;padding:10px 12px;font-size:12px;line-height:1.45;border-left:3px solid var(--warn);background:#FBF1E8;color:#7A3A1C;}
+.hb-rushline.no{border-color:var(--stop);background:#F6E4E2;color:#6E211B;}
+/* clone */
+.hb-clone{border:1px solid #2A5A74;background:#EEF4F7;padding:14px 16px;margin-bottom:18px;}
+.hb-clone-h{font-size:13px;font-weight:600;color:#1E4A66;margin-bottom:4px;}
+.hb-clone-s{font-size:12px;color:#2A5A74;margin-bottom:12px;line-height:1.5;}
+.hb-crow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--white);border:1px solid #CFE0E8;margin-bottom:7px;}
+.hb-crow.ok{border-color:var(--ok);background:#F1F8F4;}
+.hb-crow .cf{font-size:12.5px;}.hb-crow .cf b{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);display:block;margin-bottom:2px;}
+.hb-crow .cv{color:var(--ink);}
+.hb-crow .cstat{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.hb-crow .cstat .ackd{color:var(--ok);}
+.hb-lineage{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:#2A5A74;margin-top:3px;}
+/* customer install portal */
+.hb-portal-intro{background:var(--paper2);border-left:3px solid var(--accent);padding:16px 18px;font-size:13.5px;line-height:1.6;color:var(--ink2);}
+.hb-portal-intro b{color:var(--ink);}
+.hb-pfield{margin-bottom:14px;}
+.hb-pfield > label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;}
+.hb-pfield .ph{font-size:12px;color:var(--ink2);margin:0 0 8px;line-height:1.45;}
+.hb-pfield input,.hb-pfield textarea{width:100%;padding:11px 12px;border:1px solid var(--line);background:var(--white);font-family:inherit;font-size:14px;color:var(--ink);}
+.hb-pfield textarea{min-height:80px;resize:vertical;font-family:inherit;}
+.hb-pfield input:focus,.hb-pfield textarea:focus{outline:none;border-color:var(--ink);}
+.hb-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.hb-chip{padding:9px 14px;border:1px solid var(--line);background:var(--white);font-size:13px;cursor:pointer;color:var(--ink2);transition:all .12s;}
+.hb-chip:hover{border-color:var(--ink2);}
+.hb-chip.on{background:var(--ink);color:var(--paper2);border-color:var(--ink);}
+.hb-check{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border:1px solid var(--line);background:var(--white);cursor:pointer;margin-bottom:7px;font-size:13.5px;color:var(--ink);}
+.hb-check:hover{border-color:var(--ink2);}
+.hb-check.on{border-color:var(--ok);background:#F1F8F4;}
+.hb-check .bx{flex-shrink:0;font-family:'IBM Plex Mono',monospace;}
+.hb-portal-submit{background:var(--accent);color:var(--ink);border:none;padding:15px 40px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;}
+.hb-portal-submit:hover{background:var(--accent-d);color:var(--paper2);}
+.hb-portal-submit:disabled{opacity:.4;cursor:not-allowed;}
+/* multi-slot availability calendar */
+.hb-cal{border:1px solid var(--line);background:var(--white);user-select:none;}
+.hb-cal-grid{max-height:340px;overflow-y:auto;}
+.hb-cal-row{display:grid;grid-template-columns:96px repeat(5,1fr);border-bottom:1px solid var(--line2);}
+.hb-cal-row:last-child{border-bottom:none;}
+.hb-cal-row.head{position:sticky;top:0;background:var(--paper2);z-index:2;border-bottom:1px solid var(--line);}
+.hb-cal-row.head .hcell{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);padding:7px 4px;text-align:center;}
+.hb-cal-row.head .hcell.day{text-align:left;padding-left:10px;}
+.hb-cal-row.wknd{background:#FBFAF7;}
+.hb-cal-daylab{font-size:11.5px;color:var(--ink);padding:0 10px;display:flex;align-items:center;font-weight:500;border-right:1px solid var(--line2);}
+.hb-cal-daylab .dow{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink2);text-transform:uppercase;margin-right:5px;}
+.hb-cal-slot{height:34px;border-right:1px solid var(--line2);cursor:pointer;transition:background .08s;display:flex;align-items:center;justify-content:center;}
+.hb-cal-slot:last-child{border-right:none;}
+.hb-cal-slot:hover{background:var(--paper2);}
+.hb-cal-slot.on{background:var(--accent);}
+.hb-cal-slot.on:hover{background:var(--accent-d);}
+.hb-cal-slot.on:after{content:"✓";color:var(--ink);font-size:11px;}
+.hb-cal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid var(--line);background:var(--paper2);font-size:12px;color:var(--ink2);flex-wrap:wrap;}
+/* quick-scope (discovery) */
+.hb-posture{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+.hb-posture button{text-align:left;padding:14px 16px;border:1px solid var(--line);background:var(--white);cursor:pointer;font-family:inherit;}
+.hb-posture button:hover{border-color:var(--ink2);}
+.hb-posture button.on{border-color:var(--ink);background:var(--paper2);box-shadow:inset 0 0 0 1px var(--ink);}
+.hb-posture .pt{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:3px;}
+.hb-posture .pd{font-size:11.5px;color:var(--ink2);line-height:1.45;}
+.hb-scopeitem{border:1px solid var(--line);background:var(--white);padding:12px 14px;margin-bottom:8px;}
+.hb-scopeitem .si-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;}
+.hb-scopeitem .si-h .nm{font-size:13px;font-weight:600;color:var(--ink);}
+.hb-scopeitem .si-m{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);}
+.hb-scopeitem .si-notes{font-size:12px;color:var(--ink2);line-height:1.5;margin-top:6px;font-style:italic;}
+.hb-scopebadge{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-d);border:1px solid var(--accent-d);padding:2px 7px;margin-bottom:10px;}
+/* feedback widget */
+.hb-fb-btn{position:fixed;right:18px;bottom:18px;z-index:50;background:var(--ink);color:var(--paper2);border:none;padding:11px 16px;font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;box-shadow:0 4px 16px rgba(13,35,64,.25);display:flex;align-items:center;gap:8px;}
+.hb-fb-btn:hover{background:var(--accent-d);}
+.hb-fb-btn .ct{background:var(--accent);color:var(--ink);border-radius:9px;padding:1px 7px;font-size:10px;}
+.hb-fb-panel{position:fixed;right:18px;bottom:62px;z-index:50;width:340px;max-width:calc(100vw - 36px);background:var(--white);border:1px solid var(--ink);box-shadow:0 8px 32px rgba(13,35,64,.28);}
+.hb-fb-h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--ink);color:var(--paper2);}
+.hb-fb-h .t{font-size:12px;font-weight:600;}.hb-fb-h .p{font-family:'IBM Plex Mono',monospace;font-size:9.5px;opacity:.75;text-transform:uppercase;letter-spacing:.05em;margin-top:2px;}
+.hb-fb-h .x{background:none;border:none;color:var(--paper2);font-size:18px;cursor:pointer;line-height:1;}
+.hb-fb-b{padding:14px;}
+.hb-fb-type{display:flex;gap:8px;margin-bottom:10px;}
+.hb-fb-type button{flex:1;padding:8px;border:1px solid var(--line);background:var(--white);font-family:inherit;font-size:12px;cursor:pointer;color:var(--ink2);}
+.hb-fb-type button.on{border-color:var(--ink);background:var(--paper2);color:var(--ink);font-weight:600;}
+.hb-fb-b textarea{width:100%;min-height:84px;padding:10px;border:1px solid var(--line);font-family:inherit;font-size:13px;resize:vertical;color:var(--ink);}
+.hb-fb-b textarea:focus{outline:none;border-color:var(--ink);}
+.hb-fb-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--paper2);font-size:11px;color:var(--ink2);}
+.hb-fb-send{background:var(--accent);color:var(--ink);border:none;padding:9px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;cursor:pointer;}
+.hb-fb-send:hover{background:var(--accent-d);color:var(--paper2);}.hb-fb-send:disabled{opacity:.4;cursor:not-allowed;}
+.hb-fb-list{max-height:200px;overflow-y:auto;border-top:1px solid var(--line);}
+.hb-fb-item{padding:9px 14px;border-bottom:1px solid var(--line2);font-size:12px;}
+.hb-fb-item .m{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin-bottom:3px;}
+.hb-fb-item .m.broken{color:var(--stop);}
+.hb-fb-link{background:none;border:none;color:var(--accent-d);font-size:11px;cursor:pointer;text-decoration:underline;padding:0;font-family:inherit;}
+.hb-empty{color:#5E6B79;font-size:11.5px;font-style:italic;}
+.hb-notice{margin-top:14px;padding:12px 14px;font-size:12.5px;line-height:1.5;border-left:3px solid var(--accent);background:#FBF4E8;color:#6E4D17;}
+.hb-notice.stop{border-color:var(--stop);background:#F6E4E2;color:#6E211B;}
+.hb-notice.safety{border-color:var(--ok);background:#E4EEE7;color:#1E4A35;}
+.hb-sku{border:1px solid var(--line);background:var(--white);margin-bottom:14px;}
+.hb-sku-h{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:var(--paper2);border-bottom:1px solid var(--line);}
+.hb-sku-h .nm{font-weight:600;font-size:14px;}.hb-sku-h .ix{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:.1em;}
+.hb-sku-b{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;}@media(max-width:560px){.hb-sku-b{grid-template-columns:1fr;}}
+.hb-kv{font-size:12.5px;display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line2);padding:5px 0;}
+.hb-kv .k{color:var(--ink2);font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;}
+.hb-banner{padding:14px 18px;margin-bottom:18px;border-left:3px solid;font-size:13px;line-height:1.5;}
+.hb-banner.stop{background:#F6E4E2;border-color:var(--stop);color:#6E211B;}.hb-banner.ok{background:#E4EEE7;border-color:var(--ok);color:#1E4A35;}
+.hb-tag{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;padding:2px 6px;background:var(--paper);border:1px solid var(--line);margin-left:6px;color:var(--ink2);}
+.hb-modeswitch{display:flex;margin-bottom:20px;border:1px solid var(--ink);width:fit-content;}
+.hb-modeswitch button{padding:9px 18px;background:var(--white);border:none;border-right:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.07em;cursor:pointer;color:var(--ink2);}
+.hb-modeswitch button:last-child{border-right:none;}.hb-modeswitch button.on{background:var(--ink);color:var(--paper2);}
+.hb-email{background:var(--white);border:1px solid var(--line);max-width:680px;}
+.hb-email-head{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--paper2);font-size:12.5px;}
+.hb-email-head .er{display:flex;gap:10px;padding:2px 0;}.hb-email-head .er .k{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);min-width:54px;}
+.hb-email-body{padding:24px 26px;font-size:14px;line-height:1.6;}
+.hb-sendbar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--paper2);border:1px solid var(--line);padding:14px 18px;margin-bottom:18px;}
+.hb-sent{background:#E4EEE7;border:1px solid var(--ok);color:#1E4A35;padding:12px 16px;font-size:13px;margin-bottom:18px;display:flex;gap:10px;}
+.hb-doc{background:var(--white);border:1px solid var(--line);max-width:720px;box-shadow:0 8px 30px rgba(21,33,46,.06);}
+.hb-doc-band{background:var(--ink);color:var(--paper2);padding:9px 28px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;display:flex;justify-content:space-between;}.hb-doc-band b{color:var(--accent);}
+.hb-doc-head{padding:24px 28px 20px;border-bottom:2px solid var(--ink);}
+.hb-doc-head .pt{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--accent-d);font-family:'IBM Plex Mono',monospace;}
+.hb-doc-head h2{font-size:24px;font-weight:700;margin:6px 0 2px;letter-spacing:-.02em;}.hb-doc-head .meta{font-size:12px;color:var(--ink2);margin-top:8px;}
+.hb-doc-s{padding:20px 28px;border-bottom:1px solid var(--line2);}.hb-doc-s:last-of-type{border-bottom:none;}
+.hb-doc-s h3{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:var(--ink2);margin:0 0 14px;display:flex;align-items:center;gap:8px;}.hb-doc-s h3:before{content:"";width:18px;height:2px;background:var(--accent);}
+.hb-note{background:var(--paper2);border-left:3px solid var(--accent);padding:14px 18px;font-size:13px;line-height:1.55;color:var(--ink2);font-style:italic;}
+.hb-step-block{border:1px solid var(--line);margin-bottom:10px;}
+.hb-step-block .sh{display:flex;gap:12px;align-items:baseline;padding:11px 14px;background:var(--paper2);border-bottom:1px solid var(--line2);}
+.hb-step-block .sn{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;color:var(--ink);background:var(--accent);padding:2px 8px;}
+.hb-step-block .st{font-weight:600;font-size:13.5px;flex:1;}.hb-step-block .so{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);}
+.hb-step-block .sb{padding:12px 14px;}.hb-step-block .sb ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--ink2);}
+.hb-step-block .sl{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent-d);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+.hb-warn{background:#FBF1E8;border-left:3px solid var(--warn);padding:9px 12px;font-size:11.5px;color:#7A3A1C;margin-top:10px;line-height:1.45;}
+.hb-gen{font-size:12.5px;line-height:1.55;color:var(--ink2);margin-bottom:14px;}.hb-gen b{color:var(--ink);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-family:'IBM Plex Mono',monospace;display:block;margin-bottom:3px;}
+.hb-approve{background:var(--ink);color:var(--paper2);padding:22px 28px;text-align:center;}.hb-approve p{font-size:13px;color:#B8C2CC;margin:0 0 16px;line-height:1.5;}
+.hb-approve-btn{background:var(--accent);color:var(--ink);border:none;padding:15px 40px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;}.hb-approve-btn:hover{background:var(--accent-d);color:var(--paper2);}
+.hb-approved{background:var(--ok);color:#fff;padding:24px 28px;text-align:center;}.hb-approved .big{font-size:18px;font-weight:700;margin-bottom:6px;}.hb-approved .sm{font-size:12.5px;opacity:.9;font-family:'IBM Plex Mono',monospace;}
+.hb-disclose{border-top:1px solid var(--line2);}
+.hb-disclose-h{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 28px;background:none;border:none;cursor:pointer;text-align:left;font-family:inherit;}
+.hb-disclose-h:hover{background:var(--paper2);}
+.hb-disclose-h .t{font-size:13px;font-weight:600;color:var(--ink);}
+.hb-disclose-h .t span{display:block;font-size:11.5px;font-weight:400;color:var(--ink2);margin-top:2px;}
+.hb-disclose-h .chev{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink2);flex-shrink:0;}
+.hb-disclose-b{padding:0 28px 22px;}
+.hb-quotetbl{width:100%;border-collapse:collapse;font-size:13px;}.hb-quotetbl td,.hb-quotetbl th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line2);}
+.hb-quotetbl th{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:500;}.hb-quotetbl .pr{font-family:'IBM Plex Mono',monospace;color:var(--ink2);}
+.hb-overlay{position:fixed;inset:0;background:rgba(21,33,46,.55);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50;}
+.hb-modal{background:var(--white);max-width:440px;width:100%;border-top:3px solid var(--accent);box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.hb-modal-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+.hb-modal-h .kbn{font-weight:600;font-size:15px;}.hb-modal-h .kbt{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent-d);display:block;margin-bottom:3px;}
+.hb-modal-x{background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink2);line-height:1;}
+.hb-modal-b{padding:18px 20px;font-size:13.5px;line-height:1.6;color:var(--ink2);}
+.hb-modal-id{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink2);background:var(--paper2);padding:8px 12px;margin-top:14px;border-left:2px solid var(--line);}
+`;
+
+/* --------------------------------- helpers --------------------------------- */
+const STAGES = ["Customer", "Job", "Products", "Review", "Quote"];
+function dimInches(ft, inch) { return (parseFloat(ft) || 0) * 12 + (parseFloat(inch) || 0); }
+function computeSqft(d, qty) {
+  if (!d) return null;
+  const wi = dimInches(d.w_ft, d.w_in), hi = dimInches(d.h_ft, d.h_in);
+  if (!wi || !hi) return null;
+  const q = parseInt(qty) || 1;
+  return Math.round((wi * hi / 144) * q * 10) / 10;
+}
+function fmtFtIn(ft, inch) {
+  const f = parseInt(ft) || 0, n = parseFloat(inch) || 0;
+  if (f && n) return `${f}'${n}"`; if (f) return `${f}'`; if (n) return `${n}"`; return null;
+}
+function dimLabel(d, qty) {
+  if (!d) return null;
+  const q = qty != null ? qty : "";
+  const qtyTxt = q ? `${q} pc` : "";
+  const w = fmtFtIn(d.w_ft, d.w_in), h = fmtFtIn(d.h_ft, d.h_in);
+  if (d.mode === "measured") {
+    const sqft = computeSqft(d, qty);
+    const dim = w && h ? `${w} × ${h}` : "dims pending";
+    return [dim, qtyTxt, sqft != null ? `≈${sqft} sqft` : ""].filter(Boolean).join(" · ");
+  }
+  if (d.mode === "survey") {
+    const sqft = computeSqft(d, qty);
+    const dim = w && h ? `~${w} × ${h}` : "size TBD";
+    return [dim, qtyTxt, sqft != null ? `≈${sqft} sqft` : "", "survey pending"].filter(Boolean).join(" · ");
+  }
+  return null;
+}
+function qtyTotal(a) { return (parseInt(a?._originals) || 0) + (parseInt(a?._copies) || 0); }
+
+/* ---- data-informed defaults ---- */
+// derive who installs from the job-level fulfillment choice (so we don't re-ask per part)
+function deriveInstall(delivery) {
+  if (delivery === "We install on-site") return "honblue";
+  if (delivery === "Will-call (pickup)" || delivery === "Delivery — O'ahu" || delivery === "Neighbor Island") return "customer";
+  return null; // "Not sure yet" or unset → ask per part
+}
+// preliminary guess of indoor/outdoor + wallcovering segment from the customer's industry
+function guessIO(industry) {
+  const interior = ["Professional Services (office)", "Healthcare / Medical", "Education", "Nonprofit / Government"];
+  const exterior = ["Retail / Storefront", "Restaurant / F&B", "Real Estate", "Construction / Trades"];
+  if (interior.includes(industry)) return "in";
+  if (exterior.includes(industry)) return "out";
+  return null;
+}
+function guessSegment(industry) {
+  if (industry === "Hospitality / Hotel" || industry === "Restaurant / F&B") return "hospitality";
+  if (industry === "Healthcare / Medical") return "healthcare";
+  if (!industry || industry === "Agency / Marketing" || industry === "Other") return null;
+  return "other";
+}
+const isAgency = (ind) => ind === "Agency / Marketing";
+// any part in rush territory? (derived; replaces the old manual flag)
+function jobHasRush(products) {
+  return products.some((p) => { const tl = partTimeline(p.product, p.answers); return tl && tl.feasible && tl.tier.pct > 0; });
+}
+function jobHasInfeasible(products) {
+  return products.some((p) => { const tl = partTimeline(p.product, p.answers); return tl && !tl.feasible; });
+}
+
+/* ---- flag taxonomy collapsed to 3 levels ---- */
+// block  = must be resolved (survey / customer confirmation / specialist)
+// assume = a sensible assumption we made; confirm later
+// info   = FYI, no action
+function flagLevel(type) {
+  if (type === "survey" || type === "confirm" || type === "stop") return "block";
+  if (type === "def" || type === "proxy" || type === "range") return "assume";
+  return "info";
+}
+const FLAG_META = {
+  block: { label: "needs resolution", color: "var(--stop)", dot: "stop" },
+  assume: { label: "assumed", color: "var(--accent-d)", dot: "def" },
+  info: { label: "fyi", color: "var(--ink2)", dot: "info" },
+};
+
+/* ---- timeline math (business days; no holidays in the POC) ---- */
+function isWeekend(d) { const g = d.getDay(); return g === 0 || g === 6; }
+function addBiz(date, n) { const d = new Date(date); const step = n >= 0 ? 1 : -1; let c = Math.abs(n); while (c > 0) { d.setDate(d.getDate() + step); if (!isWeekend(d)) c--; } return d; }
+function bizBetween(a, b) { if (b <= a) return 0; const d = new Date(a); let c = 0; while (d < b) { d.setDate(d.getDate() + 1); if (!isWeekend(d)) c++; } return c; }
+function fmtDate(d) { return d ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"; }
+function mockCapacity(due) { // illustrative only — deterministic pseudo "press load" for the due week
+  if (!due) return null; const wk = Math.floor(due.getTime() / (7 * 864e5));
+  return Math.round(45 + Math.abs(Math.sin(wk * 1.7)) * 50); // 45–95%
+}
+function partTimeline(product, answers) {
+  const lt = CONFIG.leadTimes[product]; if (!lt || !answers?._partDue) return null;
+  const due = new Date(answers._partDue + "T00:00:00"); if (isNaN(due)) return null;
+  const survey = answers.dimensions?.mode === "survey";
+  const design = answers._partArtwork === "needs_design";
+  const extra = (survey ? CONFIG.surveyBuffer : 0) + (design ? CONFIG.designBuffer : 0);
+  const needed = lt.proof + lt.production + lt.install + extra;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const available = bizBetween(today, due);
+  const proofBy = addBiz(due, -(lt.production + lt.install));
+  const approveBy = addBiz(due, -needed);
+  const shortfall = needed - available;
+  let tier;
+  if (shortfall <= 0) tier = CONFIG.rushTiers[0];
+  else tier = CONFIG.rushTiers.find((t) => t.maxShortfall > 0 && shortfall <= t.maxShortfall) || CONFIG.rushImpossible;
+  const feasible = tier !== CONFIG.rushImpossible;
+  return { lt, due, needed, available, proofBy, approveBy, shortfall, tier, feasible, survey, design, extra, capacity: mockCapacity(due) };
+}
+
+/* ------------------------------ the component ------------------------------ */
+export default function App() {
+  const [stage, setStage] = useState(0);
+  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true });
+  const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", sameDateAllParts: true, delivery: "", project: "", projectName: "", budget: "" });
+  const [products, setProducts] = useState([]);
+  const [selProd, setSelProd] = useState(null);   // which product family is being specced
+  const [draft, setDraft] = useState(null);        // { answers, flags }
+  const [quoteView, setQuoteView] = useState("rep");
+  const [emailSent, setEmailSent] = useState(false);
+  const [customerApproved, setCustomerApproved] = useState(false);
+  const [kbPopup, setKbPopup] = useState(null);    // material detail modal
+  const [portal, setPortal] = useState({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
+  const [mgrNotified, setMgrNotified] = useState(false);
+  const [mode, setMode] = useState("spec");        // "spec" (full) | "scope" (discovery)
+  const [scopeItems, setScopeItems] = useState([]); // rough captures in scope mode
+  const [scopeDraft, setScopeDraft] = useState(null); // { product, qty, size, io, notes }
+  const [pendingScope, setPendingScope] = useState([]); // scoped items promoted, awaiting full spec
+  const [leadSaved, setLeadSaved] = useState(false);
+  // ---- rep feedback (per-page) ----
+  const [fb, setFb] = useState([]);
+  const [fbOpen, setFbOpen] = useState(false);
+  const [fbText, setFbText] = useState("");
+  const [fbType, setFbType] = useState("suggestion");
+  const [fbSaved, setFbSaved] = useState(false);
+  const [fbList, setFbList] = useState(false);
+  useEffect(() => { try { setFb(JSON.parse(localStorage.getItem("hb_feedback") || "[]")); } catch { /* in-memory only */ } }, []);
+  const pageLabel = useMemo(() => {
+    if (stage === 0) return "Customer";
+    if (stage === 1) return "Job setup";
+    if (stage === 2) return mode === "scope" ? (scopeDraft ? `Scope: ${PRODUCTS[scopeDraft.product].label}` : "Scope capture") : (draft ? `Spec: ${PRODUCTS[selProd]?.label || ""}` : "Products");
+    if (stage === 3) return mode === "scope" ? "Scoped lead" : "Review";
+    if (stage === 4) return `Quote (${quoteView})`;
+    return "App";
+  }, [stage, mode, draft, selProd, scopeDraft, quoteView]);
+  function submitFeedback() {
+    if (!fbText.trim()) return;
+    const entry = { page: pageLabel, type: fbType, text: fbText.trim(), ts: new Date().toISOString() };
+    const next = [entry, ...fb];
+    setFb(next);
+    try { localStorage.setItem("hb_feedback", JSON.stringify(next)); } catch { /* in-memory only */ }
+    if (FEEDBACK_ENDPOINT) { fetch(FEEDBACK_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) }).catch(() => {}); }
+    setFbText(""); setFbSaved(true); setTimeout(() => setFbSaved(false), 1600);
+  }
+  function fbExportText() { return fb.map((e) => `[${e.type}] ${e.page} · ${new Date(e.ts).toLocaleString()}\n${e.text}`).join("\n\n----\n\n"); }
+  function copyFeedback() { try { navigator.clipboard.writeText(fbExportText()); setFbSaved(true); setTimeout(() => setFbSaved(false), 1600); } catch { /* noop */ } }
+  function downloadFeedback() {
+    try {
+      const blob = new Blob([fbExportText()], { type: "text/plain" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "honblue-intake-feedback.txt"; a.click(); URL.revokeObjectURL(a.href);
+    } catch { /* noop */ }
+  }
+  function clearFeedback() { setFb([]); try { localStorage.removeItem("hb_feedback"); } catch { /* noop */ } }
+  const [docOpen, setDocOpen] = useState({}); // customer-quote collapsible sections
+
+  const flow = selProd ? PRODUCTS[selProd].flow : null;
+
+  // the interior/exterior question for this product, if it has one (window: exposure, wall: location_io, floor: io)
+  const exposureQ = useMemo(() => {
+    if (!flow) return null;
+    const e = Object.entries(flow.questions).find(([id, q]) => q.upfront && q.type === "single" && (id === "exposure" || id === "location_io" || id === "io"));
+    return e ? { id: e[0], ...e[1] } : null;
+  }, [flow]);
+
+  // dynamic (product-specific) questions = everything NOT marked upfront
+  const visibleQs = useMemo(() => {
+    if (!draft || !flow) return [];
+    const ans = draft.answers;
+    const installDerived = deriveInstall(job.delivery) !== null;
+    return Object.entries(flow.questions)
+      .filter(([id, q]) => !q.upfront)
+      .filter(([id, q]) => !(id === "install" && installDerived)) // already known from fulfillment choice
+      .filter(([id, q]) => !q.showIf || Object.entries(q.showIf).every(([k, vals]) => vals.includes(ans[k])))
+      .sort((a, b) => a[1].order - b[1].order)
+      .map(([id, q]) => ({ id, ...q }));
+  }, [draft, flow, job.delivery]);
+
+  // is the universal up-front "Basics" block complete?
+  const basicsComplete = useMemo(() => {
+    if (!draft) return false;
+    const a = draft.answers, dm = a.dimensions;
+    const qtyOk = qtyTotal(a) > 0;
+    const measured = dm?.mode === "measured" && dimInches(dm.w_ft, dm.w_in) > 0 && dimInches(dm.h_ft, dm.h_in) > 0;
+    const dimOk = dm?.mode === "survey" || measured;
+    const expOk = !exposureQ || (a[exposureQ.id] !== undefined && a[exposureQ.id] !== "" && a[exposureQ.id] !== "unknown") || a["__proxy_" + exposureQ.id];
+    const filesOk = !!a._partArtwork;
+    return qtyOk && dimOk && expOk && filesOk;
+  }, [draft, exposureQ]);
+
+  const activeIndex = useMemo(() => {
+    if (!draft) return 0;
+    for (let i = 0; i < visibleQs.length; i++) {
+      const q = visibleQs[i], a = draft.answers[q.id];
+      const resolved = a !== undefined && a !== "" && a !== "unknown";
+      const proxyDone = draft.answers["__proxy_" + q.id];
+      const multiDone = q.type === "multi" && draft.answers["__mdone_" + q.id];
+      if (!(resolved || proxyDone || multiDone)) return i;
+    }
+    return visibleQs.length;
+  }, [draft, visibleQs]);
+
+  // ---- quick-scope (discovery) ----
+  function addScopeItem() {
+    if (!scopeDraft?.product) return;
+    setScopeItems((s) => [...s, scopeDraft]);
+    setScopeDraft(null);
+  }
+  // promote one scoped item into the full spec, carrying what we roughly know
+  function promoteScopeItem(item) {
+    const ans = { _partDue: job.targetDate || "", _originals: /^\d+$/.test(String(item.qty || "")) ? String(item.qty) : "", _copies: "0", _partArtwork: "" };
+    const inst = deriveInstall(job.delivery); if (inst) ans.install = inst;
+    if (item.notes) ans._scopeNotes = item.notes;
+    if (item.io === "in" || item.io === "out") {
+      if (item.product === "window_graphic") { ans.exposure = item.io === "in" ? "interior" : "exterior"; }
+      if (item.product === "wall_graphic") { ans.location_io = item.io === "in" ? "indoor" : "outdoor"; }
+    } else {
+      // fall back to the industry guess if no rough io captured
+      const ind = customer.industry;
+      if (!isAgency(ind)) {
+        if (item.product === "wallpaper") { const sg = guessSegment(ind); if (sg) { ans.segment = sg; ans._guess_segment = true; } }
+        if (item.product === "window_graphic") { const io = guessIO(ind); if (io) { ans.exposure = io === "in" ? "interior" : "exterior"; ans._guess_exposure = true; } }
+        if (item.product === "wall_graphic") { const io = guessIO(ind); if (io) { ans.location_io = io === "in" ? "indoor" : "outdoor"; ans._guess_location_io = true; } }
+      }
+    }
+    if (ans._originals && ans._originals !== "1") ans._qtySplit = false;
+    setPendingScope((q) => q.filter((x) => x !== item));
+    setSelProd(item.product); setDraft({ answers: ans, flags: [] });
+  }
+  function moveScopeToSpec() {
+    setMode("spec"); setPendingScope(scopeItems); setScopeItems([]); setScopeDraft(null); setStage(2);
+  }
+
+  function startProduct(key) {
+    const ans = { _partDue: job.targetDate || "", _originals: "", _copies: "0", _partArtwork: "" };
+    // who installs is often already known from the job's fulfillment choice — pre-fill it
+    const inst = deriveInstall(job.delivery);
+    if (inst) ans.install = inst;
+    // preliminary guesses from the customer's industry (skip for agencies — they serve varied clients)
+    const ind = customer.industry;
+    if (!isAgency(ind)) {
+      if (key === "wallpaper") { const s = guessSegment(ind); if (s) { ans.segment = s; ans._guess_segment = true; } }
+      if (key === "window_graphic") { const io = guessIO(ind); if (io) { ans.exposure = io === "in" ? "interior" : "exterior"; ans._guess_exposure = true; } }
+      if (key === "wall_graphic") { const io = guessIO(ind); if (io) { ans.location_io = io === "in" ? "indoor" : "outdoor"; ans._guess_location_io = true; } }
+    }
+    setSelProd(key); setDraft({ answers: ans, flags: [] });
+  }
+
+  // Clone a committed part as a NEW ORIGINAL: carry everything forward; one review-and-confirm.
+  function cloneProduct(idx) {
+    const src = products[idx];
+    const answers = JSON.parse(JSON.stringify(src.answers));
+    setSelProd(src.product);
+    setDraft({
+      answers,
+      flags: src.flags.filter((f) => f.qid !== "_"), // commit-time flags re-derive on commit
+      clone: { fromIdx: idx, fromName: src.comp.product, fromSku: String(idx + 1).padStart(2, "0"), confirmed: false },
+    });
+  }
+
+  function answer(qid, value, q) {
+    setDraft((d) => {
+      const answers = { ...d.answers }; let flags = d.flags.filter((f) => f.qid !== qid);
+      if (value === "unknown") {
+        if (q.unknown === "default") {
+          // Meaningful unknown: store the assumption provisionally and flag it for resolution
+          // (survey or customer confirmation). Non-blocking — the rep keeps moving.
+          answers[qid] = q.defaultValue; answers["__unconf_" + qid] = true;
+          const kind = q.resolvedBy === "survey" ? "survey" : "confirm";
+          const lead = kind === "survey" ? "site survey required to confirm" : "confirm with customer";
+          const label = q.label.replace(/\?$/, "");
+          const asm = q.defaultValue ? ` · assumption: "${q.defaultValue}"` : "";
+          flags.push({ qid, type: kind, text: `${label} — ${lead}${asm}` });
+        } else if (q.unknown === "proxy") { answers[qid] = "unknown"; }
+      } else {
+        answers[qid] = value; delete answers["__unconf_" + qid]; delete answers["__proxy_" + qid]; delete answers["_guess_" + qid];
+        const opt = q.options?.find((o) => o.value === value);
+        if (opt?.resetExpectation) flags.push({ qid, type: "def", text: "Reality check: floor graphics are ~1-year products. Customer expectation reset." });
+        if (opt?.routeOut) flags.push({ qid, type: "stop", text: "Routes to specialist — outside the standard self-spec flow." });
+      }
+      return { ...d, answers, flags };
+    });
+  }
+  function answerMulti(qid, value) {
+    setDraft((d) => {
+      const cur = Array.isArray(d.answers[qid]) ? d.answers[qid] : [];
+      const next = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
+      return { ...d, answers: { ...d.answers, [qid]: next } };
+    });
+  }
+  function setBasic(key, val) { setDraft((d) => ({ ...d, answers: { ...d.answers, [key]: val } })); }
+  function confirmClone() { setDraft((d) => ({ ...d, clone: d.clone ? { ...d.clone, confirmed: true } : d.clone })); }
+  function confirmMulti(qid) {
+    setDraft((d) => ({ ...d, answers: { ...d.answers, [qid]: Array.isArray(d.answers[qid]) ? d.answers[qid] : [], ["__mdone_" + qid]: true } }));
+  }
+  function answerProxy(q, proxyId, value) {
+    setDraft((d) => {
+      const answers = { ...d.answers, ["__px_" + q.id + "_" + proxyId]: value }; let flags = d.flags;
+      const pxAns = {}; q.proxy.questions.forEach((pq) => { const v = answers["__px_" + q.id + "_" + pq.id]; if (v) pxAns[pq.id] = v; });
+      if (Object.keys(pxAns).length === q.proxy.questions.length) {
+        const res = q.proxy.resolve(pxAns); answers[q.id] = res.value; answers["__proxy_" + q.id] = true;
+        flags = flags.filter((f) => f.qid !== q.id).concat({ qid: q.id, type: "proxy", text: res.flag });
+      }
+      return { ...d, answers, flags };
+    });
+  }
+  function setDims(payload) {
+    setDraft((d) => {
+      const answers = { ...d.answers, dimensions: payload };
+      let flags = d.flags.filter((f) => f.qid !== "dimensions");
+      if (payload.mode === "survey") {
+        if (selProd === "wallpaper") flags.push({ qid: "dimensions", type: "survey", text: "Dimensions — SITE SURVEY REQUIRED (wallcovering is precision-critical; a 1–2 in error ruins a panel run)" });
+        else flags.push({ qid: "dimensions", type: "survey", text: "Dimensions — site survey required to capture exact measurements (ballpark for estimate only)" });
+      }
+      return { ...d, answers, flags };
+    });
+  }
+  function skipOptional(qid, q) {
+    setDraft((d) => ({ ...d, answers: { ...d.answers, [qid]: q.defaultValue, ["__skipped_" + qid]: true } }));
+  }
+
+  function commitProduct() {
+    const ans = draft.answers, comp = flow.resolve(ans), allFlags = [...draft.flags];
+    if (comp.specialist) allFlags.push({ qid: "_", type: "stop", text: "Routed to specialist — not auto-priced." });
+    if (comp.assess) allFlags.push({ qid: "_", type: "stop", text: "Textured surface — requires site assessment before quote." });
+    if (comp.regCheck) allFlags.push({ qid: "_", type: "stop", text: "Vehicle window — verify local film regulations." });
+    if (comp.catalog) allFlags.push({ qid: "_", type: "info", text: "Catalog selection (Fasara) — no artwork upload needed; customer picks design SKU." });
+    if (comp.wia) allFlags.push({ qid: "_", type: "info", text: "Wallcovering install (WIA discipline) — distinct from vinyl graphic install." });
+    if (ans._partArtwork === "unknown") allFlags.push({ qid: "_", type: "confirm", text: ans._emailUploader !== false ? "No files yet — secure upload link will be emailed to the customer; production waits on files." : "No files yet, no upload link queued — follow up to collect files before production." });
+    if (ans._partArtwork === "needs_design") allFlags.push({ qid: "_", type: "info", text: "Design help requested — adds design step + time before proof." });
+    const blocking = allFlags.filter((f) => flagLevel(f.type) === "block");
+    const status = (comp.specialist || comp.assess) ? "specialist" : blocking.length === 0 ? "clean" : "pending";
+    const quantity = { originals: parseInt(ans._originals) || 0, copies: parseInt(ans._copies) || 0 };
+    const clonedFrom = draft.clone ? { sku: draft.clone.fromSku, name: draft.clone.fromName } : null;
+    setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork: ans._partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom }]);
+    setDraft(null); setSelProd(null);
+  }
+  function resetAll() {
+    setStage(0); setProducts([]); setDraft(null); setSelProd(null);
+    setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
+    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true });
+    setJob({ targetDate: "", dateMode: "flexible", sameDateAllParts: true, delivery: "", project: "", projectName: "", budget: "" });
+    setQuoteView("rep"); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
+    setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
+  }
+
+  const liveComp = draft && flow ? flow.resolve(draft.answers) : null;
+
+  function openKb(id) { const m = MATERIAL_KB[id]; if (m) setKbPopup({ id, ...m }); }
+  function openInfo(name, body) { setKbPopup({ name, body, generic: true }); }
+  function openPortal() {
+    setPortal((p) => p.seeded ? { ...p } : { ...p, seeded: true, dayOfName: customer.contactName || "", dayOfEmail: customer.email || "", dayOfPhone: customer.phone || "" });
+    setQuoteView("portal");
+  }
+  function setSlots(slots) { setPortal((p) => ({ ...p, slots })); }
+  function togglePortalReady(k) { setPortal((p) => ({ ...p, readiness: { ...p.readiness, [k]: !p.readiness[k] } })); }
+
+  function SpecSidebar() {
+    const ans = draft?.answers || {};
+    const artLabel = CONFIG.artworkOptions.find((a) => a.value === ans._partArtwork)?.label;
+    return (
+      <div className="hb-spec">
+        <div className="hb-spec-h">Live Spec — {selProd ? PRODUCTS[selProd].label : ""}</div>
+        <div className="hb-spec-b">
+          <div className="hb-line"><span className="k">Product</span><span className={"v" + (liveComp?.product ? "" : " pending")}>{liveComp?.product || "pending"}</span></div>
+          <div className="hb-line"><span className="k">Qty</span><span className={"v" + (qtyTotal(ans) > 0 ? "" : " pending")}>{qtyTotal(ans) > 0 ? `${qtyTotal(ans)} (${parseInt(ans._originals) || 0} new / ${parseInt(ans._copies) || 0} reprint)` : "pending"}</span></div>
+          <div className="hb-line"><span className="k">Size</span><span className={"v" + (ans.dimensions?.mode ? "" : " pending")}>{ans.dimensions?.mode ? dimLabel(ans.dimensions, qtyTotal(ans)) : "pending"}</span></div>
+          {exposureQ && <div className="hb-line"><span className="k">In/Out</span><span className={"v" + (ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? "" : " pending")}>{ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? ans[exposureQ.id] : "pending"}</span></div>}
+          <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
+          <div className="hb-line"><span className="k">Files</span><span className={"v" + (artLabel ? "" : " pending")}>{artLabel ? artLabel.split(" ").slice(0, 4).join(" ") : "pending"}</span></div>
+          {visibleQs.filter((q) => q.type !== "dimensions" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
+            let v = ans[q.id]; if (Array.isArray(v)) v = v.length ? v.join(", ") : "none";
+            else { const o = q.options?.find((o) => o.value === ans[q.id]); v = o ? o.label.replace(/\(.*\)/, "").slice(0, 32) : v; }
+            return <div className="hb-line" key={q.id}><span className="k">{q.label.split(/[?(]/)[0].slice(0, 22)}</span><span className="v">{v}</span></div>;
+          })}
+        </div>
+        {liveComp?.forced?.length > 0 && (
+          <div className="hb-forced">
+            {liveComp.forced.map((f, i) => <div className="fl" key={i}><span className="lock">🔒</span><span><b>Always included:</b> {MATERIAL_KB[f.id]?.name || f.id}. {f.reason}</span></div>)}
+          </div>
+        )}
+        <div className="hb-flags">
+          <div className="hb-flags-h">Flags &amp; assumptions ({draft?.flags.length || 0})</div>
+          {(!draft || draft.flags.length === 0) ? <div className="hb-empty">No assumptions yet.</div>
+            : draft.flags.map((f, i) => <div className="hb-flag" key={i}><span className={"dot " + FLAG_META[flagLevel(f.type)].dot} /><span>{f.text}</span></div>)}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hb-root">
+      <style>{STYLE}</style>
+      {kbPopup && (
+        <div className="hb-overlay" onClick={() => setKbPopup(null)}>
+          <div className="hb-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="hb-modal-h"><div><span className="kbt">{kbPopup.generic ? "Good to know" : "Material detail · from KB"}</span><span className="kbn">{kbPopup.name}</span></div><button className="hb-modal-x" onClick={() => setKbPopup(null)}>×</button></div>
+            <div className="hb-modal-b">{kbPopup.body}{!kbPopup.generic && <div className="hb-modal-id">KB id: {kbPopup.id}</div>}</div>
+          </div>
+        </div>
+      )}
+      <div className="hb-wrap">
+        <div className="hb-top">
+          <div><div className="hb-title">HON<b>BLUE</b> · Sales Intake</div><div className="hb-sub">LFG Multi-Product · Prototype v2 · Rep-facing</div></div>
+          <div className="hb-sub hb-mono">deterministic · KB-grounded · no data persisted</div>
+        </div>
+        <div className="hb-rail">{(mode === "scope" ? ["Customer", "Job", "Scope", "Lead", "Quote"] : STAGES).map((s, i) => <div key={s} className={"hb-step " + (i === stage ? "active" : i < stage ? "done" : "")}><span className="n">0{i + 1}</span>{s}</div>)}</div>
+
+        {/* STAGE 1 — CUSTOMER */}
+        {stage === 0 && (
+          <div className="hb-card" style={{ maxWidth: 720 }}>
+            <p className="hb-h">Stage 1 — Customer</p><p className="hb-q">Who is this for?</p>
+            <p className="hb-help">In production this is pulled from SmartSuite for existing accounts (near-zero questions on repeat customers). Shown here for testing.</p>
+            <div className="hb-toggle" style={{ marginBottom: 18 }}>
+              <button className={customer.existing === true ? "on" : ""} onClick={() => setCustomer({ ...customer, existing: true })}>Existing account</button>
+              <button className={customer.existing === false ? "on" : ""} onClick={() => setCustomer({ ...customer, existing: false })}>New customer</button>
+            </div>
+            {customer.existing === true && (
+              <div className="hb-field" style={{ marginBottom: 14 }}>
+                <label>Account (mock lookup)</label>
+                <select value={customer.name} onChange={(e) => { const v = e.target.value; setCustomer({ ...customer, name: v, industry: v.includes("Kona") ? "Restaurant / F&B" : v.includes("Outrigger") ? "Hospitality / Hotel" : v.includes("Queen") ? "Healthcare / Medical" : "Retail / Storefront" }); }}>
+                  <option value="">— select existing account —</option><option>Kona Brewing Co.</option><option>Outrigger Resorts</option><option>Queen's Health Systems</option><option>ABC Stores</option>
+                </select>
+                {customer.name && <p className="hb-help" style={{ marginTop: 10, marginBottom: 0 }}>Pulled: <b>{customer.name}</b> · industry <b>{customer.industry}</b> · prior jobs would load here.</p>}
+              </div>
+            )}
+            {customer.existing === false && (
+              <div>
+                <div className="hb-row">
+                  <div className="hb-field"><label>Company</label><input value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} placeholder="Company name" /></div>
+                  <div className="hb-field"><label>Contact name</label><input value={customer.contactName} onChange={(e) => setCustomer({ ...customer, contactName: e.target.value })} placeholder="First Last" /></div>
+                  <div className="hb-field"><label>Email</label><input value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} placeholder="name@company.com" /></div>
+                  <div className="hb-field"><label>Phone</label><input value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="808-555-0100" /></div>
+                  <div className="hb-field" style={{ gridColumn: "1 / -1" }}><label>Industry</label>
+                    <select value={customer.industry} onChange={(e) => setCustomer({ ...customer, industry: e.target.value })}><option value="">— select —</option>{CONFIG.industries.map((i) => <option key={i}>{i}</option>)}</select>
+                  </div>
+                </div>
+                <label className="hb-opt" style={{ marginTop: 14, cursor: "pointer", background: customer.onboarding ? "var(--white)" : "var(--paper2)", borderColor: customer.onboarding ? "var(--ink)" : "var(--line)" }} onClick={() => setCustomer({ ...customer, onboarding: !customer.onboarding })}>
+                  <span><span className="lab">{customer.onboarding ? "☑" : "☐"} Send new-customer onboarding form</span><span className="note">pre-checked for new accounts — emails the customer our onboarding / account-setup form (terms, billing, contacts)</span></span>
+                </label>
+              </div>
+            )}
+            <div className="hb-nav"><span /><button className="hb-btn" disabled={customer.existing === null || !customer.name} onClick={() => setStage(1)}>Next: Job →</button></div>
+          </div>
+        )}
+
+        {/* STAGE 2 — JOB */}
+        {stage === 1 && (() => {
+          // preliminary feasibility read from the target date (approximate — exact rush is per product)
+          let dateRead = null;
+          if (job.targetDate) {
+            const due = new Date(job.targetDate + "T00:00:00"); const today = new Date(); today.setHours(0, 0, 0, 0);
+            const avail = bizBetween(today, due);
+            let band, color;
+            if (avail >= 14) { band = "Comfortable for all products on a standard timeline."; color = "var(--ok)"; }
+            else if (avail >= 9) { band = "Fine for most products; wallcovering or survey jobs may be tight."; color = "var(--ok)"; }
+            else if (avail >= 5) { band = "Tight — likely a rush for most products."; color = "var(--warn)"; }
+            else if (avail >= 1) { band = "Very tight — rush, and not achievable for some products."; color = "var(--stop)"; }
+            else { band = "Today or past — rush, if achievable at all."; color = "var(--stop)"; }
+            dateRead = { avail, band, color };
+          }
+          return (
+          <div className="hb-card" style={{ maxWidth: 720 }}>
+            <p className="hb-h">Stage 2 — The job</p>
+            <div className="hb-posture">
+              <button className={mode === "spec" ? "on" : ""} onClick={() => setMode("spec")}><div className="pt">Ready to spec it</div><div className="pd">We have the details — sizes, files, quantities. Build the full spec and quote.</div></button>
+              <button className={mode === "scope" ? "on" : ""} onClick={() => setMode("scope")}><div className="pt">Just scoping it out</div><div className="pd">Early call. Capture what they want and rough intent now; fill in the details later.</div></button>
+            </div>
+            <p className="hb-q">A few things about the whole job</p>
+            <p className="hb-help">{mode === "scope" ? "Rough is fine here — anything you don't know yet, leave blank or mark not sure. You're capturing a lead, not committing to a spec." : "This covers the customer's overall request. Each product you add can have its own due date and its own files — most jobs share one date, so we default to that and let you change any part."}</p>
+            <div className="hb-row" style={{ marginBottom: 6 }}>
+              <div className="hb-field"><label>Target date (when they need it)</label><input type="date" value={job.targetDate} onChange={(e) => setJob({ ...job, targetDate: e.target.value })} /></div>
+              <div className="hb-field"><label>How it's getting to them</label><select value={job.delivery} onChange={(e) => setJob({ ...job, delivery: e.target.value })}><option value="">— select —</option>{CONFIG.deliveryOptions.map((d) => <option key={d}>{d}</option>)}</select></div>
+            </div>
+            {dateRead && (
+              <div className="hb-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink2)", margin: "0 0 12px" }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: dateRead.color, flexShrink: 0 }} />
+                <span><b style={{ color: "var(--ink)" }}>{dateRead.avail} working days out.</b> {dateRead.band} <span style={{ opacity: .8 }}>Exact rush is calculated per product as you spec.</span></span>
+              </div>
+            )}
+            {job.targetDate && (
+              <div style={{ marginBottom: 14 }}>
+                <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>Is that date firm?</label>
+                <div className="hb-toggle" style={{ marginTop: 0, maxWidth: 360 }}>
+                  <button className={job.dateMode === "firm" ? "on" : ""} onClick={() => setJob({ ...job, dateMode: "firm" })}>Firm — can't slip</button>
+                  <button className={job.dateMode === "flexible" ? "on" : ""} onClick={() => setJob({ ...job, dateMode: "flexible" })}>Some flexibility</button>
+                </div>
+                <p className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>{job.dateMode === "firm" ? "Treated as a hard deadline — drives rush and feasibility." : "We'll target it but have room to negotiate if production needs it."}</p>
+              </div>
+            )}
+            <label className="hb-opt" style={{ marginBottom: 14, cursor: "pointer", background: job.sameDateAllParts ? "var(--white)" : "var(--paper2)", borderColor: job.sameDateAllParts ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, sameDateAllParts: !job.sameDateAllParts })}>
+              <span><span className="lab">{job.sameDateAllParts ? "☑" : "☐"} Everything's due on the same date</span><span className="note">on by default — most jobs share one date. Turn off if parts have different dates, or just change any single part later.</span></span>
+            </label>
+            <label className="hb-opt" style={{ marginBottom: job.project === "multi" ? 10 : 4, cursor: "pointer", background: job.project === "multi" ? "var(--white)" : "var(--paper2)", borderColor: job.project === "multi" ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, project: job.project === "multi" ? "" : "multi" })}>
+              <span><span className="lab">{job.project === "multi" ? "☑" : "☐"} Part of a bigger project</span><span className="note">e.g. a hotel renovation or multi-phase rollout where this is one job among several. Links this job (and its parts) under a shared project.</span></span>
+            </label>
+            {job.project === "multi" && (
+              <div style={{ border: "1px solid #2A5A74", background: "#EEF4F7", padding: "14px 16px", marginBottom: 4 }}>
+                <div className="hb-field" style={{ marginBottom: 10 }}>
+                  <label>Which project?</label>
+                  <select value={job.projectName} onChange={(e) => setJob({ ...job, projectName: e.target.value })} style={{ background: "var(--white)" }}>
+                    <option value="">— select existing or start new —</option>
+                    {CONFIG.mockProjects.map((p) => <option key={p} value={p}>{p}</option>)}
+                    <option value="__new">+ New project…</option>
+                  </select>
+                </div>
+                {job.projectName === "__new" && <div className="hb-field" style={{ marginBottom: 10 }}><label>New project name</label><input value={job._newProjectName || ""} onChange={(e) => setJob({ ...job, _newProjectName: e.target.value })} placeholder="e.g. Kahala Mall Refresh" /></div>}
+                {job.projectName && job.projectName !== "__new" && (
+                  <div style={{ fontSize: 12, color: "#1E4A66", lineHeight: 1.5 }}>
+                    This job rolls up under <b>{job.projectName}</b>. Every part you spec here is tagged to it, so the project view shows all phases and jobs together for coordination and reporting.
+                    <div className="hb-mono" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".06em", color: "#2A5A74", marginTop: 10, marginBottom: 5 }}>Other jobs already in this project (mock)</div>
+                    <div style={{ fontSize: 11.5 }}>· Phase 1 — Exterior signage <span style={{ opacity: .7 }}>(delivered Mar 2026)</span><br />· Phase 2 — Lobby wallcovering <span style={{ opacity: .7 }}>(in production)</span><br />· <b>This job</b> — adds to the project</div>
+                  </div>
+                )}
+                <div className="hb-help" style={{ fontSize: 11, marginTop: 10, marginBottom: 0 }}>Mock — in production the project list and rollup come from SmartSuite. Flagging the assumption: a "project" here sits <i>above</i> the job (spanning multiple quotes over time), not as phases within this one job.</div>
+              </div>
+            )}
+            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(0)}>← Back</button><button className="hb-btn" disabled={mode === "spec" && !job.delivery} onClick={() => setStage(2)}>{mode === "scope" ? "Next: What do they want? →" : "Next: Products →"}</button></div>
+          </div>
+          );
+        })()}
+
+        {/* STAGE 3 — PRODUCTS */}
+        {stage === 2 && mode === "spec" && (
+          <div className="hb-grid">
+            <div>
+              {products.length > 0 && !draft && (
+                <div style={{ marginBottom: 18 }}>
+                  <p className="hb-h">Products on this job ({products.length})</p>
+                  {products.map((p, i) => (
+                    <div className="hb-sku" key={i}><div className="hb-sku-h"><span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}</span><span className="ix">SKU {String(i + 1).padStart(2, "0")}</span></div>
+                      <div className="hb-sku-b"><div className="hb-kv"><span className="k">qty</span><span>{qtyTotal(p.answers)} ({p.quantity.originals}/{p.quantity.copies})</span></div><div className="hb-kv"><span className="k">size</span><span>{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div></div>
+                      <div style={{ padding: "0 16px 12px" }}><button className="hb-btn ghost sm" onClick={() => cloneProduct(i)}>⎘ Clone this part</button></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!draft && (
+                <div className="hb-card">
+                  <p className="hb-h">Stage 3 — Products {products.length > 0 ? "(add another)" : ""}</p>
+                  <p className="hb-q">{products.length === 0 ? "Which product is the customer asking about?" : "Anything else for this job?"}</p>
+                  {pendingScope.length > 0 && (
+                    <div style={{ border: "1px solid var(--accent-d)", background: "var(--paper2)", padding: "12px 14px", marginBottom: 14 }}>
+                      <div className="hb-mono" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--accent-d)", marginBottom: 8 }}>From scoping — {pendingScope.length} item(s) still to spec</div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{pendingScope.map((it, i) => <button key={i} className="hb-btn ghost sm" onClick={() => promoteScopeItem(it)}>{PRODUCTS[it.product].label}{it.qty ? ` · ~${it.qty}` : ""} →</button>)}</div>
+                      <p className="hb-help" style={{ marginTop: 8, marginBottom: 0, fontSize: 11 }}>Tap one to open its full spec with the rough details pre-filled.</p>
+                    </div>
+                  )}
+                  <p className="hb-help">Each product has its own question flow. Linear with loop-back — spec one fully, then come back to add the next. <b>Tap the (i) on any option for the exact material detail from the knowledge base.</b></p>
+                  <div className="hb-prodgrid">
+                    {Object.entries(PRODUCTS).map(([key, p]) => (
+                      <button key={key} className="hb-prod" onClick={() => startProduct(key)}><div className="pn">{p.label}</div><div className="pb">{p.blurb}</div></button>
+                    ))}
+                  </div>
+                  <div className="hb-nav">
+                    <button className="hb-btn ghost" onClick={() => setStage(1)}>← Back</button>
+                    {products.length > 0 && <button className="hb-btn" onClick={() => setStage(3)}>Done — review job →</button>}
+                  </div>
+                </div>
+              )}
+
+              {draft && flow && (
+                <div className="hb-card">
+                  <p className="hb-h">{PRODUCTS[selProd].label} · Product Spec{draft.clone ? " · Clone" : ""}</p>
+
+                  {draft.clone && (() => {
+                    const a = draft.answers;
+                    const locQ = PRODUCTS[selProd].flow.questions.location;
+                    const rows = [
+                      { label: "Quantity", val: `${qtyTotal(a)} (${parseInt(a._originals) || 0} new / ${parseInt(a._copies) || 0} reprint)` },
+                      { label: "Size", val: dimLabel(a.dimensions, qtyTotal(a)) || "—" },
+                      { label: "Files", val: CONFIG.artworkOptions.find((o) => o.value === a._partArtwork)?.label || "—" },
+                    ];
+                    if (locQ && a.location) rows.push({ label: "Location", val: locQ.options.find((o) => o.value === a.location)?.label || a.location });
+                    return (
+                      <div className="hb-clone">
+                        <div className="hb-clone-h">↳ Cloned from SKU {draft.clone.fromSku} — {draft.clone.fromName}</div>
+                        <div className="hb-clone-s">Everything carried over — this is a <b>new original</b> (its own part), not a reprint. Here's what came across; edit anything below that should differ, then confirm.</div>
+                        {rows.map((r, i) => (
+                          <div className="hb-crow" key={i}><div className="cf"><b>{r.label}</b><span className="cv">{r.val}</span></div></div>
+                        ))}
+                        {draft.clone.confirmed
+                          ? <div className="hb-ov-approved" style={{ marginTop: 8 }}>✓ Reviewed — ready to add as a new part.</div>
+                          : <div style={{ marginTop: 10 }}><button className="hb-btn sm" onClick={confirmClone}>✓ I've reviewed what carried over</button></div>}
+                      </div>
+                    );
+                  })()}
+
+                  {/* ===== UNIVERSAL BASICS BLOCK (same for every product) ===== */}
+                  <div style={{ border: "1px solid var(--line)", background: "var(--paper2)", padding: "16px 16px 18px", marginBottom: 20 }}>
+                    <p className="hb-q" style={{ fontSize: 15, marginBottom: 14 }}>The basics</p>
+
+                    {/* Quantity: one field by default; reprint split is an edge-case expander */}
+                    <div style={{ marginBottom: 16 }}>
+                      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>How many?</label>
+                      {!draft.answers._qtySplit ? (
+                        <>
+                          <div className="hb-field" style={{ maxWidth: 160 }}><input value={draft.answers._originals} onChange={(e) => setBasic("_originals", e.target.value.replace(/[^0-9]/g, ""))} placeholder="1" /></div>
+                          <button className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => setBasic("_qtySplit", true)}>Includes reprints? Split new vs. reprint →</button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="hb-row">
+                            <div className="hb-field"><label>New designs<button className="hb-iq" onClick={() => openInfo("New designs vs. reprints", "New designs = unique files that each need setup and a proof. One part can have several — e.g. a sign with 3 different design layers = 3 new designs. Reprints = more of an existing design (no new setup).")}>i</button></label><input value={draft.answers._originals} onChange={(e) => setBasic("_originals", e.target.value.replace(/[^0-9]/g, ""))} placeholder="1" /></div>
+                            <div className="hb-field"><label>Reprints</label><input value={draft.answers._copies} onChange={(e) => setBasic("_copies", e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" /></div>
+                          </div>
+                          <button className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => { setBasic("_copies", "0"); setBasic("_qtySplit", false); }}>↩ Just one quantity</button>
+                        </>
+                      )}
+                      {qtyTotal(draft.answers) > 0 && <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>Total: <b style={{ color: "var(--ink)" }}>{qtyTotal(draft.answers)} piece(s)</b>{draft.answers._qtySplit ? ` — ${parseInt(draft.answers._originals) || 0} new + ${parseInt(draft.answers._copies) || 0} reprint(s)` : ""}</div>}
+                    </div>
+
+                    {/* Size */}
+                    <div style={{ marginBottom: 16 }}>
+                      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 5 }}>Size</label>
+                      <DimInput value={draft.answers.dimensions} totalQty={qtyTotal(draft.answers)} productKey={selProd} onChange={setDims} />
+                    </div>
+
+                    {/* Interior / exterior — only where it applies */}
+                    {exposureQ && (
+                      <div style={{ marginBottom: 16 }}>
+                        <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>{exposureQ.label}</label>
+                        <div className="hb-opts">
+                          {exposureQ.options.map((o) => {
+                            const sel = draft.answers[exposureQ.id] === o.value || (o.isUnknown && draft.answers[exposureQ.id] === "unknown");
+                            return (
+                              <div key={o.value} className={"hb-opt" + (sel ? " sel" : "") + (o.isUnknown ? " unk" : "") + (o.routeOut ? " routeout" : "")} onClick={() => answer(exposureQ.id, o.value, exposureQ)}>
+                                <span><span className="lab">{o.label}</span>{o.note && <span className="note">{o.note}</span>}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {exposureQ.unknown === "proxy" && draft.answers[exposureQ.id] === "unknown" && !draft.answers["__proxy_" + exposureQ.id] && (
+                          <div className="hb-proxy"><div className="pi">{exposureQ.proxy.intro}</div>
+                            {exposureQ.proxy.questions.map((pq) => (
+                              <div key={pq.id}><div className="pq">{pq.label}</div><div className="hb-opts">
+                                {pq.options.map((po) => { const psel = draft.answers["__px_" + exposureQ.id + "_" + pq.id] === po.value; return <div key={po.value} className={"hb-opt" + (psel ? " sel" : "")} onClick={() => answerProxy(exposureQ, pq.id, po.value)}><span className="lab">{po.label}</span></div>; })}
+                              </div></div>
+                            ))}
+                          </div>
+                        )}
+                        {draft.answers["_guess_" + exposureQ.id] && <div className="hb-mono" style={{ marginTop: 6, fontSize: 11, color: "var(--accent-d)" }}>Pre-filled from {customer.name || "the customer"}'s industry ({customer.industry}) — confirm or change</div>}
+                      </div>
+                    )}
+
+                    {/* Per-part due date — pre-filled from Stage 2 target, editable */}
+                    <div style={{ marginBottom: 16 }}>
+                      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Due date<button className="hb-iq" onClick={() => openInfo("Due date", "Pre-filled from the target date you set for the whole job. Change it here if this particular part is due on a different date.")}>i</button></label>
+                      <div className="hb-field" style={{ maxWidth: 220 }}><input type="date" value={draft.answers._partDue || ""} onChange={(e) => setBasic("_partDue", e.target.value)} /></div>
+                      {draft.answers._partDue && job.targetDate && draft.answers._partDue !== job.targetDate && <div className="hb-mono" style={{ marginTop: 6, fontSize: 11, color: "var(--accent-d)" }}>Different from the job's target date ({job.targetDate})</div>}
+                    </div>
+
+                    {/* Per-part files */}
+                    <div className="hb-field">
+                      <label>Files for this part</label>
+                      <select value={draft.answers._partArtwork} onChange={(e) => setBasic("_partArtwork", e.target.value)}>
+                        <option value="">— select —</option>
+                        {CONFIG.artworkOptions.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+                      </select>
+                    </div>
+                    {/* Rep HAS the files → mock uploader */}
+                    {draft.answers._partArtwork === "print_ready" && (
+                      <div style={{ marginTop: 10, border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
+                        <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span></div>
+                        <div className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</div>
+                      </div>
+                    )}
+                    {/* Rep does NOT have files yet → pre-checked email-a-link */}
+                    {draft.answers._partArtwork === "unknown" && (
+                      <label className="hb-opt" style={{ marginTop: 10, cursor: "pointer", background: draft.answers._emailUploader !== false ? "var(--white)" : "var(--paper2)", borderColor: draft.answers._emailUploader !== false ? "var(--ink)" : "var(--line)" }} onClick={() => setBasic("_emailUploader", draft.answers._emailUploader === false)}>
+                        <span><span className="lab">{draft.answers._emailUploader !== false ? "☑" : "☐"} Email the customer a secure file-upload link</span><span className="note">pre-checked — sends an upload link so the customer can send files directly. Production waits on files either way.</span></span>
+                      </label>
+                    )}
+                  </div>
+                  {/* ===== END BASICS ===== */}
+
+                  {!basicsComplete && <p className="hb-help" style={{ borderTop: "1px dashed var(--line)", paddingTop: 16 }}>Fill in the basics above, then we'll ask the few questions specific to {PRODUCTS[selProd].label.toLowerCase()}.</p>}
+
+                  {basicsComplete && <p className="hb-h" style={{ borderTop: "1px dashed var(--line)", paddingTop: 16 }}>About this {PRODUCTS[selProd].label.toLowerCase()}</p>}
+
+                  {basicsComplete && visibleQs.map((q, i) => {
+                    if (i > activeIndex) return null;
+                    const ans = draft.answers, answered = i < activeIndex;
+                    return (
+                      <div key={q.id} style={{ opacity: answered ? 0.55 : 1, marginBottom: 22, borderBottom: i === activeIndex ? "none" : "1px dotted var(--line2)", paddingBottom: i === activeIndex ? 4 : 0 }}>
+                        <p className="hb-q" style={{ fontSize: 16 }}>{q.label}
+                          {q.optional && <span className="hb-pill" style={{ background: "var(--line2)", color: "var(--ink2)" }}>optional</span>}
+                          {!q.optional && q.unknown === "show_stopper" && <span className="hb-pill stop">required</span>}
+                          {!q.optional && q.unknown === "proxy" && <span className="hb-pill proxy">we can work it out</span>}
+                          {!q.optional && q.unknown === "default" && <span className="hb-pill def">we'll confirm if unsure</span>}
+                          {!q.optional && q.unknown === "range" && <span className="hb-pill range">estimate ok</span>}
+                        </p>
+                        {q.help && !answered && <p className="hb-help">{q.help}</p>}
+                        {draft.answers["_guess_" + q.id] && !answered && <p className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d)", marginTop: -6, marginBottom: 10 }}>Pre-filled from {customer.name || "the customer"}'s industry ({customer.industry}) — confirm or change</p>}
+                        {(q.type === "single") && (
+                          <div className="hb-opts">
+                            {q.options.map((o) => {
+                              const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
+                              return (
+                                <div key={o.value} className={"hb-opt" + (sel ? " sel" : "") + (o.isUnknown ? " unk" : "") + (o.routeOut ? " routeout" : "")} onClick={() => answer(q.id, o.value, q)}>
+                                  <span><span className="lab">{o.label}</span>{o.note && <span className="note">{o.note}</span>}</span>
+                                  {o.kb && <button className="hb-info" onClick={(e) => { e.stopPropagation(); openKb(o.kb); }} title="Material detail">i</button>}
+                                </div>
+                              );
+                            })}
+                            {q.optional && !answered && <div style={{ marginTop: 10 }}><button className="hb-btn ghost sm" onClick={() => skipOptional(q.id, q)}>Skip — not applicable →</button></div>}
+                          </div>
+                        )}
+                        {q.type === "multi" && (
+                          <div className="hb-opts">
+                            {q.options.map((o) => {
+                              const arr = Array.isArray(ans[q.id]) ? ans[q.id] : []; const sel = arr.includes(o.value);
+                              return (
+                                <div key={o.value} className={"hb-opt" + (sel ? " sel" : "")} onClick={() => answerMulti(q.id, o.value)}>
+                                  <span><span className="lab">{sel ? "☑ " : "☐ "}{o.label}</span></span>
+                                  {o.kb && <button className="hb-info" onClick={(e) => { e.stopPropagation(); openKb(o.kb); }} title="Material detail">i</button>}
+                                </div>
+                              );
+                            })}
+                            {!answered && <div style={{ marginTop: 12 }}><button className="hb-btn ghost" onClick={() => confirmMulti(q.id)}>{(Array.isArray(ans[q.id]) && ans[q.id].length) ? `Confirm ${ans[q.id].length} selection(s) →` : "None of these — continue →"}</button></div>}
+                          </div>
+                        )}
+                        {q.unknown === "proxy" && ans[q.id] === "unknown" && !ans["__proxy_" + q.id] && (
+                          <div className="hb-proxy"><div className="pi">{q.proxy.intro}</div>
+                            {q.proxy.questions.map((pq) => (
+                              <div key={pq.id}><div className="pq">{pq.label}</div><div className="hb-opts">
+                                {pq.options.map((po) => { const psel = ans["__px_" + q.id + "_" + pq.id] === po.value; return <div key={po.value} className={"hb-opt" + (psel ? " sel" : "")} onClick={() => answerProxy(q, pq.id, po.value)}><span className="lab">{po.label}</span></div>; })}
+                              </div></div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* special-mechanic notices */}
+                  {liveComp?.specialist && <div className="hb-notice stop">This selection routes to a specialist — captured and flagged for consult rather than auto-priced.</div>}
+                  {liveComp?.assess && <div className="hb-notice">Textured surface needs a site assessment (specialty film + tools). Captured; flagged for assessment before quote.</div>}
+                  {liveComp?.forced?.length > 0 && <div className="hb-notice safety">🔒 Safety standard: this product always includes {MATERIAL_KB[liveComp.forced[0].id]?.name}. {liveComp.forced[0].reason}</div>}
+                  {liveComp?.catalog && <div className="hb-notice">Decorative film is selected from the Fasara catalog — no artwork file needed. Customer picks a design SKU.</div>}
+                  {draft.answers.duration === "long" && selProd === "floor_graphic" && <div className="hb-notice">Heads-up to set with the customer: even long-term floor graphics are ~1-year products due to foot traffic.</div>}
+
+                  {basicsComplete && draft.answers._partDue && <TimelineStrip tl={partTimeline(selProd, draft.answers)} rush={true} />}
+
+                  {(() => {
+                    const blocking = draft.flags.filter((f) => flagLevel(f.type) === "block");
+                    const cloneReviewComplete = !draft.clone || draft.clone.confirmed;
+                    const done = basicsComplete && activeIndex >= visibleQs.length && cloneReviewComplete;
+                    const surveyItems = blocking.filter((f) => f.type === "survey");
+                    const confirmItems = blocking.filter((f) => f.type === "confirm" || f.type === "stop");
+                    return (
+                      <>
+                        {done && blocking.length > 0 && (
+                          <div className="hb-resolve">
+                            <div className="hb-resolve-h">{blocking.length} item(s) to resolve before production — not a blocker now</div>
+                            {surveyItems.length > 0 && <ul><li style={{ listStyle: "none", marginLeft: -18, fontWeight: 600 }}>A site survey will resolve:</li>{surveyItems.map((f, i) => <li key={i}>{f.text}</li>)}</ul>}
+                            {confirmItems.length > 0 && <ul><li style={{ listStyle: "none", marginLeft: -18, fontWeight: 600 }}>Customer confirmation / specialist will resolve:</li>{confirmItems.map((f, i) => <li key={i}>{f.text}</li>)}</ul>}
+                            <div className="expl">Go ahead and add it — these travel with the part as open items and get resolved before production. You can flag a manager to take a look at the end if you want a second set of eyes.</div>
+                          </div>
+                        )}
+                        <div className="hb-nav">
+                          <button className="hb-btn ghost" onClick={() => { setDraft(null); setSelProd(null); }}>✕ Cancel product</button>
+                          <button className="hb-btn" disabled={!done} onClick={commitProduct}>
+                            {!basicsComplete ? "Finish the basics first" : !cloneReviewComplete ? "Confirm the clone above" : activeIndex < visibleQs.length ? `Answer all (${activeIndex}/${visibleQs.length})` : blocking.length === 0 ? "✓ Add this product" : "✓ Add product (open items flagged)"}
+                          </button>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+            {draft ? <SpecSidebar /> : <div className="hb-spec"><div className="hb-spec-h">Live Spec — Build Sheet</div><div className="hb-spec-b"><div className="hb-empty" style={{ color: "#8A98A6" }}>Pick a product to start. Each answer fills the sheet; each unknown attaches a flag; tap (i) for material detail.</div></div></div>}
+          </div>
+        )}
+
+        {stage === 2 && mode === "scope" && (
+          <div style={{ maxWidth: 760 }}>
+            <div className="hb-scopebadge">Scoping mode · rough capture</div>
+            {scopeItems.length > 0 && (
+              <div style={{ marginBottom: 18 }}>
+                <p className="hb-h">What they want ({scopeItems.length})</p>
+                {scopeItems.map((it, i) => (
+                  <div className="hb-scopeitem" key={i}>
+                    <div className="si-h"><span className="nm">{PRODUCTS[it.product].label}</span><button className="hb-btn ghost sm" onClick={() => setScopeItems(scopeItems.filter((_, j) => j !== i))}>Remove</button></div>
+                    <div className="si-m">{it.qty ? `~${it.qty} pc` : "qty TBD"} · {CONFIG.scopeSizes.find((s) => s.value === it.size)?.label || "size TBD"} · {it.io === "in" ? "indoor" : it.io === "out" ? "outdoor" : "in/out TBD"}</div>
+                    {it.notes && <div className="si-notes">"{it.notes}"</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="hb-card">
+              {!scopeDraft ? (
+                <>
+                  <p className="hb-h">{scopeItems.length > 0 ? "Add another" : "What's the customer asking about?"}</p>
+                  <p className="hb-help">Pick what they're interested in — you'll jot a few rough details. No measurements or files needed yet.</p>
+                  <div className="hb-prodgrid">
+                    {Object.entries(PRODUCTS).map(([key, p]) => (
+                      <button key={key} className="hb-prod" onClick={() => setScopeDraft({ product: key, qty: "", size: "", io: "", notes: "" })}><div className="pn">{p.label}</div><div className="pb">{p.blurb}</div></button>
+                    ))}
+                  </div>
+                  <div className="hb-nav">
+                    <button className="hb-btn ghost" onClick={() => setStage(1)}>← Back</button>
+                    {scopeItems.length > 0 && <button className="hb-btn" onClick={() => setStage(3)}>Done — see the lead →</button>}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="hb-h">{PRODUCTS[scopeDraft.product].label} — rough details</p>
+                  <div className="hb-field" style={{ maxWidth: 200, marginBottom: 16 }}><label>About how many? (ballpark)</label><input value={scopeDraft.qty} onChange={(e) => setScopeDraft({ ...scopeDraft, qty: e.target.value })} placeholder="e.g. 3, or 'a dozen'" /></div>
+                  <div style={{ marginBottom: 16 }}>
+                    <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>Rough size</label>
+                    <div className="hb-opts">{CONFIG.scopeSizes.map((s) => <div key={s.value} className={"hb-opt" + (scopeDraft.size === s.value ? " sel" : "")} onClick={() => setScopeDraft({ ...scopeDraft, size: s.value })}><span className="lab">{s.label}</span><span className="note">{s.hint}</span></div>)}</div>
+                  </div>
+                  <div style={{ marginBottom: 16 }}>
+                    <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>Indoor or outdoor?</label>
+                    <div className="hb-toggle" style={{ marginTop: 0, maxWidth: 360 }}>
+                      <button className={scopeDraft.io === "in" ? "on" : ""} onClick={() => setScopeDraft({ ...scopeDraft, io: "in" })}>Indoor</button>
+                      <button className={scopeDraft.io === "out" ? "on" : ""} onClick={() => setScopeDraft({ ...scopeDraft, io: "out" })}>Outdoor</button>
+                      <button className={scopeDraft.io === "" ? "on" : ""} onClick={() => setScopeDraft({ ...scopeDraft, io: "" })}>Not sure</button>
+                    </div>
+                  </div>
+                  <div className="hb-pfield" style={{ marginBottom: 4 }}><label>What are they trying to do? (notes)</label><textarea value={scopeDraft.notes} onChange={(e) => setScopeDraft({ ...scopeDraft, notes: e.target.value })} placeholder="e.g. wants to brand the storefront glass before a soft opening next month; saw a competitor's frosted logo and liked it…" /></div>
+                  <div className="hb-nav">
+                    <button className="hb-btn ghost" onClick={() => setScopeDraft(null)}>✕ Cancel</button>
+                    <button className="hb-btn" onClick={addScopeItem}>✓ Add to scope</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 4 — REVIEW */}
+        {stage === 3 && mode === "spec" && (
+          <div style={{ maxWidth: 820 }}>
+            <ReviewBanner products={products} />
+            <p className="hb-h">Job summary — {customer.name || "New customer"}{customer.industry ? ` · ${customer.industry}` : ""}</p>
+            {job.project === "multi" && (job.projectName && job.projectName !== "__new" ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of project: {job.projectName}</div> : job.projectName === "__new" && job._newProjectName ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of new project: {job._newProjectName}</div> : null)}
+            <div className="hb-sku" style={{ background: "var(--paper2)" }}><div className="hb-sku-b" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+              <div className="hb-kv"><span className="k">target date</span><span>{job.targetDate || "—"}{job.targetDate ? job.dateMode === "firm" ? " · firm" : " · flexible" : ""}{jobHasRush(products) ? " ⚑ rush" : ""}{jobHasInfeasible(products) ? " ⚠" : ""}</span></div>
+              <div className="hb-kv"><span className="k">delivery</span><span>{job.delivery || "—"}</span></div>
+              <div className="hb-kv"><span className="k">dates</span><span>{job.sameDateAllParts ? "same for all parts" : "per part"}</span></div>
+            </div></div>
+            <p className="hb-h" style={{ marginTop: 22 }}>Products ({products.length})</p>
+            {products.map((p, i) => (
+              <div className="hb-sku" key={i}>
+                <div className="hb-sku-h"><span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}</span><span className="ix">SKU {String(i + 1).padStart(2, "0")}</span></div>
+                <div className="hb-sku-b">
+                  <div className="hb-kv"><span className="k">substrate</span><span>{MATERIAL_KB[p.comp.substrate]?.name || p.comp.substrate}</span></div>
+                  <div className="hb-kv"><span className="k">qty</span><span>{qtyTotal(p.answers)} ({p.quantity.originals} new / {p.quantity.copies} reprint)</span></div>
+                  <div className="hb-kv"><span className="k">size</span><span>{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div>
+                  <div className="hb-kv"><span className="k">due</span><span>{p.partDue ? `${p.partDue}${p.dueInherited ? " (job)" : " (this part)"}` : "—"}</span></div>
+                  <div className="hb-kv"><span className="k">files</span><span>{CONFIG.artworkOptions.find((a) => a.value === p.partArtwork)?.label.split(" ").slice(0, 4).join(" ") || "—"}</span></div>
+                  {p.comp.forced?.map((f, j) => <div className="hb-kv" key={j}><span className="k">+ required</span><span>{MATERIAL_KB[f.id]?.name}</span></div>)}
+                  <div className="hb-kv"><span className="k">install</span><span>{p.answers.install || "—"}</span></div>
+                </div>
+                {p.flags.length > 0 && <div style={{ padding: "10px 16px 14px", borderTop: "1px solid var(--line2)" }}>{p.flags.map((f, j) => { const lv = FLAG_META[flagLevel(f.type)]; return <div key={j} style={{ display: "flex", gap: 8, fontSize: 11.5, padding: "4px 0", color: "var(--ink2)" }}><span style={{ flexShrink: 0, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", minWidth: 78, color: lv.color }}>{lv.label}</span><span>{f.text}</span></div>; })}</div>}
+                <div style={{ padding: "0 16px 14px", display: "flex", gap: 10, alignItems: "center" }}><button className="hb-btn ghost sm" onClick={() => { cloneProduct(i); setStage(2); }}>⎘ Clone this part</button></div>
+                <div style={{ padding: "0 16px 14px" }}><TimelineStrip tl={partTimeline(p.product, p.answers)} rush={false} /></div>
+              </div>
+            ))}
+            {products.some((p) => p.status === "pending" || p.status === "specialist") && (
+              <div style={{ border: "1px solid var(--line)", background: "var(--paper2)", padding: "13px 16px", margin: "16px 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                <div style={{ fontSize: 12.5, color: "var(--ink2)" }}>{mgrNotified ? <span style={{ color: "var(--ok)" }}>✓ A manager was emailed to review the open items on this job.</span> : <>Some parts have open items (survey, customer confirmation, or specialist). Want a manager to take a look? <span className="hb-mono" style={{ fontSize: 10.5, opacity: .8 }}>Optional — doesn't hold up the quote.</span></>}</div>
+                {!mgrNotified && <button className="hb-btn ghost sm" onClick={() => setMgrNotified(true)}>✉ Flag a manager to review</button>}
+              </div>
+            )}
+            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(2)}>← Back to products</button><button className="hb-btn" disabled={products.length === 0} onClick={() => setStage(4)}>Generate quote →</button></div>
+          </div>
+        )}
+
+        {/* STAGE 4 (scope) — SCOPED LEAD */}
+        {stage === 3 && mode === "scope" && (
+          <div style={{ maxWidth: 760 }}>
+            <div className="hb-scopebadge">Scoped lead · not yet a quote</div>
+            <p className="hb-h">Scoped lead — {customer.name || "New customer"}{customer.industry ? ` · ${customer.industry}` : ""}</p>
+            <div className="hb-sku" style={{ background: "var(--paper2)", marginBottom: 18 }}><div className="hb-sku-b" style={{ gridTemplateColumns: "1fr 1fr" }}>
+              <div className="hb-kv"><span className="k">target</span><span>{job.targetDate || "rough / TBD"}{job.targetDate ? job.dateMode === "firm" ? " · firm" : " · flexible" : ""}</span></div>
+              <div className="hb-kv"><span className="k">fulfillment</span><span>{job.delivery || "TBD"}</span></div>
+            </div></div>
+            <p className="hb-h">What they want ({scopeItems.length})</p>
+            {scopeItems.length === 0 ? <p className="hb-help">Nothing captured yet — go back and add what they're asking about.</p> : scopeItems.map((it, i) => (
+              <div className="hb-scopeitem" key={i}>
+                <div className="si-h"><span className="nm">{PRODUCTS[it.product].label}</span><span className="si-m">{it.qty ? `~${it.qty} pc` : "qty TBD"}</span></div>
+                <div className="si-m">{CONFIG.scopeSizes.find((s) => s.value === it.size)?.label || "size TBD"} · {it.io === "in" ? "indoor" : it.io === "out" ? "outdoor" : "in/out TBD"}</div>
+                {it.notes && <div className="si-notes">"{it.notes}"</div>}
+              </div>
+            ))}
+            <div className="hb-resolve" style={{ borderColor: "var(--accent-d)", background: "var(--paper2)" }}>
+              <div className="hb-resolve-h" style={{ color: "var(--accent-d)" }}>This is a lead, not a quote</div>
+              <div className="expl" style={{ color: "var(--ink2)" }}>Nothing here is priced or committed. Each item still needs a full spec — real measurements (or a site survey), files, and the product questions — before it can be quoted. Save it to follow up, or move straight into the full spec now while the details are fresh.</div>
+            </div>
+            <div className="hb-nav" style={{ flexWrap: "wrap", gap: 10 }}>
+              <button className="hb-btn ghost" onClick={() => setStage(2)}>← Add more</button>
+              <button className="hb-btn ghost" onClick={() => setLeadSaved(true)} disabled={leadSaved}>{leadSaved ? "✓ Lead saved" : "✉ Save / email this lead"}</button>
+              <button className="hb-btn" disabled={scopeItems.length === 0} onClick={moveScopeToSpec}>Move to full spec →</button>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 5 — QUOTE */}
+        {stage === 4 && (
+          <div>
+            <div className="hb-modeswitch">
+              <button className={quoteView === "rep" ? "on" : ""} onClick={() => setQuoteView("rep")}>Rep view</button>
+              <button className={quoteView === "email" ? "on" : ""} onClick={() => setQuoteView("email")}>Email preview</button>
+              <button className={quoteView === "customer" ? "on" : ""} onClick={() => setQuoteView("customer")}>Customer quote</button>
+              <button className={quoteView === "portal" ? "on" : ""} onClick={openPortal}>Install portal</button>
+            </div>
+            {quoteView === "rep" && (
+              <div style={{ maxWidth: 720 }}>
+                <p className="hb-h">Stage 5 — Quote &amp; approval</p><p className="hb-q">Send the proposal for approval</p>
+                <p className="hb-help">The quote bundles the intake summary with product-specific terms. Customer approval authorizes production (Step 1 of the roadmap).</p>
+                {!emailSent ? (
+                  <div className="hb-sendbar"><div style={{ fontSize: 13 }}><div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", marginBottom: 4 }}>Ready to send to</div><b>{customer.contactName || customer.name || "customer"}</b> · {products.length} product(s) · {products.reduce((n, p) => n + p.flags.length, 0)} flag(s)</div><button className="hb-btn" onClick={() => setEmailSent(true)}>✉ Send quote</button></div>
+                ) : <div className="hb-sent"><span>✓</span><span>Quote sent to <b>{customer.contactName || customer.name || "customer"}</b>. {customerApproved ? "Approved — production authorized." : "Awaiting approval (switch to Customer quote to simulate)."}</span></div>}
+                <p className="hb-help">In production: n8n sends via the email platform, logs the send to the SmartSuite opportunity, and the approval writes back to flip the SKU(s) to commercial-approved. Note: only Window Graphics T&Cs are customer-approved; the other products use KB-derived interim terms pending legal review.</p>
+                <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(3)}>← Back to review</button><button className="hb-btn ghost" onClick={resetAll}>Start new intake ↺</button></div>
+              </div>
+            )}
+            {quoteView === "email" && (
+              <div className="hb-email">
+                <div className="hb-email-head"><div className="er"><span className="k">From</span><span>HONBLUE &lt;quotes@honblue.com&gt;</span></div><div className="er"><span className="k">To</span><span>{customer.email || (customer.name ? customer.name.toLowerCase().replace(/[^a-z]/g,"")+"@example.com" : "customer@example.com")}</span></div><div className="er"><span className="k">Subject</span><span>Your HONBLUE Proposal — approval requested</span></div></div>
+                <div className="hb-email-body"><p style={{ marginTop: 0 }}>Aloha{customer.name ? ` ${customer.name}` : ""},</p>
+                  <p>Thank you for the opportunity. Your proposal is ready for review — {products.length} product{products.length > 1 ? "s" : ""}{job.targetDate ? `, targeting your date of ${job.targetDate}` : ""}.</p>
+                  <p><b>Approving your proposal authorizes us to begin</b> — production can't start until we receive approval, so reviewing soon protects your timeline.</p>
+                  <p style={{ background: "var(--paper2)", border: "1px solid var(--line)", padding: "14px 16px", fontSize: 13 }}><b style={{ display: "block", fontFamily: "IBM Plex Mono, monospace", fontSize: 11, textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>Review &amp; approve →</b>The full proposal includes your project summary, our roadmap, product-specific terms, care, and general terms.</p>
+                  <p>Questions? Reply here or call 808.531.4611.</p><p style={{ marginBottom: 0 }}>Mahalo,<br />The HONBLUE Team</p></div>
+              </div>
+            )}
+            {quoteView === "customer" && (
+              <div className="hb-doc">
+                <div className="hb-doc-band"><span>HON<b>BLUE</b> · The Preferred Print Partner for Hawaii's Businesses</span><span>honblue.com · 808.531.4611</span></div>
+                <div className="hb-doc-head"><div className="pt">Project Proposal</div><h2>{customer.name || "Your Project"}</h2><div className="meta">{customer.industry ? customer.industry + " · " : ""}{products.length} product(s){job.targetDate ? ` · Target: ${job.targetDate}` : ""}{jobHasRush(products) ? " · RUSH" : ""}</div></div>
+                <div className="hb-doc-s"><div className="hb-note">Thank you for choosing HONBLUE. For nearly 60 years we've built our reputation on doing right by Hawaii's businesses — and that starts with making sure everyone is on the same page before a single panel is printed. By approving this proposal, you agree to the terms below and authorize us to begin.</div></div>
+                <div className="hb-doc-s"><h3>Your Project</h3>
+                  <table className="hb-quotetbl"><thead><tr><th>Product</th><th>Material</th><th>Size</th><th>Due</th><th>Expected life (Hawaii)</th></tr></thead><tbody>
+                    {products.map((p, i) => { const t = CONFIG.productTerms[p.product]; const life = t?.lifespanByComp[p.comp.lifespanKey] || "Varies by material & exposure"; return (
+                      <tr key={i}><td><b>{p.comp.product}</b><div style={{ fontSize: 10, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", textTransform: "uppercase", letterSpacing: ".05em", marginTop: 2 }}>{p.label}</div></td><td className="pr">{MATERIAL_KB[p.comp.substrate]?.name || "TBD"}{p.comp.forced ? " + slip-laminate" : ""}</td><td className="pr">{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</td><td className="pr">{p.partDue || "—"}</td><td className="pr">{life}</td></tr>
+                    ); })}
+                  </tbody></table>
+                  <p className="hb-help" style={{ marginTop: 12, marginBottom: 0 }}>Pricing provided separately by your representative. Lifespans are typical Hawaii ranges — UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.</p>
+                </div>
+                <div className="hb-doc-s"><h3>Your Key Dates</h3>
+                  {(() => {
+                    const tls = products.map((p) => ({ p, tl: partTimeline(p.product, p.answers) })).filter((x) => x.tl);
+                    if (tls.length === 0) return <p className="hb-help" style={{ margin: 0 }}>Dates will be confirmed once timing is finalized.</p>;
+                    const anyRush = tls.some((x) => x.tl.feasible && x.tl.tier.pct > 0);
+                    const anyNo = tls.some((x) => !x.tl.feasible);
+                    return (<>
+                      <table className="hb-quotetbl"><thead><tr><th>Product</th><th>Approve by</th><th>Proof sign-off by</th><th>Install / deliver</th></tr></thead><tbody>
+                        {tls.map((x, i) => { const today = new Date(); today.setHours(0, 0, 0, 0); const aw = x.tl.approveBy <= today; return (
+                          <tr key={i}><td><b>{x.p.comp.product}</b></td><td className="pr">{aw ? "as soon as possible" : fmtDate(x.tl.approveBy)}</td><td className="pr">{fmtDate(x.tl.proofBy)}</td><td className="pr">{fmtDate(x.tl.due)}</td></tr>
+                        ); })}
+                      </tbody></table>
+                      <p className="hb-help" style={{ marginTop: 10, marginBottom: anyRush || anyNo ? 10 : 0 }}>Hitting your install date depends on approving the proposal and signing off the proof by the dates above. Each business day a proof sits unapproved pushes the finish date out by one.</p>
+                      {anyRush && <div className="hb-warn" style={{ marginTop: 0 }}>⚠ One or more items are on a <b>rush timeline</b> to hit your date. A rush fee applies (your representative will confirm the amount). Approving sooner can sometimes avoid it.</div>}
+                      {anyNo && <div className="hb-warn" style={{ marginTop: 8, borderColor: "var(--stop)", background: "#F6E4E2", color: "#6E211B" }}>⚠ One or more items <b>can't be produced in time</b> for the requested date even with rush. Your representative will reach out to find a workable date.</div>}
+                    </>);
+                  })()}
+                </div>
+                {(() => {
+                  const tog = (k) => setDocOpen((o) => ({ ...o, [k]: !o[k] }));
+                  const SECTIONS = [
+                    { k: "roadmap", t: "How your project will run", sub: "The 5 steps from approval to install, and what we each need to do", body: (
+                      <>{CONFIG.roadmap.map((s) => (
+                        <div className="hb-step-block" key={s.step}><div className="sh"><span className="sn">{s.step}</span><span className="st">{s.title}</span><span className="so">Owner: {s.owner}</span></div><div className="sb"><div className="sl">{s.lead}</div><ul>{s.points.map((pt, j) => <li key={j}>{pt}</li>)}</ul>{s.warn && <div className="hb-warn">{s.warn}</div>}</div></div>
+                      ))}</>
+                    ) },
+                    { k: "care", t: `Caring for your ${products.length === 1 ? products[0].label.toLowerCase() : "graphics"}`, sub: "How to get the longest life out of what we make", body: (
+                      <><ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: "var(--ink2)" }}>{(CONFIG.productTerms[products[0]?.product]?.care || []).map((c, i) => <li key={i}>{c}</li>)}</ul>
+                      {products.length > 1 && <p className="hb-help" style={{ marginTop: 10 }}>Care shown for {products[0].label}; per-item care is in the full terms.</p>}</>
+                    ) },
+                    { k: "terms", t: "Terms & Conditions", sub: "Payment, changes, proofs, warranty — the full terms you're accepting", body: (
+                      <>{CONFIG.general.map((g, i) => <div className="hb-gen" key={i}><b>{g.h}</b>{g.b}</div>)}</>
+                    ) },
+                  ];
+                  return SECTIONS.map((s) => (
+                    <div className="hb-disclose" key={s.k}>
+                      <button className="hb-disclose-h" onClick={() => tog(s.k)}><span className="t">{s.t}<span>{s.sub}</span></span><span className="chev">{docOpen[s.k] ? "▲ hide" : "▼ read"}</span></button>
+                      {docOpen[s.k] && <div className="hb-disclose-b">{s.body}</div>}
+                    </div>
+                  ));
+                })()}
+                {!customerApproved ? (
+                  <div className="hb-approve"><p>The full Terms &amp; Conditions are in the section above and included in your emailed proposal. Approving this proposal means you accept those Terms and authorize HONBLUE to begin.</p><button className="hb-approve-btn" onClick={() => { setCustomerApproved(true); if (!emailSent) setEmailSent(true); }}>✓ Approve proposal</button></div>
+                ) : <div className="hb-approved"><div className="big">✓ Proposal approved</div><div className="sm">Production authorized · {new Date().toLocaleDateString()} · acceptance recorded</div></div>}
+              </div>
+            )}
+            {quoteView === "portal" && (() => {
+              const weInstall = job.delivery === "We install on-site" || products.some((p) => p.answers.install === "honblue");
+              const isPickup = job.delivery === "Will-call (pickup)";
+              const surveyNeeded = products.some((p) => p.flags.some((f) => f.type === "survey"));
+              const showCal = weInstall || surveyNeeded; // a visit needs scheduling
+              const verb = isPickup ? "ready for pickup" : weInstall ? "installed" : "delivered";
+              const names = products.map((p) => p.comp.product).join(", ");
+              const isFirm = job.dateMode === "firm" && job.targetDate;
+              const canSubmit = portal.dayOfName && portal.dayOfPhone && (isPickup || (showCal ? portal.slots.length > 0 : portal.deliveryDate));
+              const READY = [["access", "The area will be clear and we can get to the wall/floor/glass"], ["surfaces", "Surfaces will be clean and dry"], ["power", "There's a power outlet nearby if we need one"], ["parking", "Parking or a place to unload is sorted out"]];
+              return (
+                <div className="hb-doc">
+                  <div className="hb-doc-band"><span>HON<b>BLUE</b> · Install &amp; Delivery Details</span><span>honblue.com · 808.531.4611</span></div>
+                  <div className="hb-doc-head"><div className="pt">Let's get you scheduled</div><h2>{customer.name || "Your Project"}</h2><div className="meta">A few logistics so we can plan your {isPickup ? "pickup" : weInstall ? "install" : "delivery"}</div></div>
+
+                  {portal.submitted ? (
+                    <div className="hb-approved"><div className="big">✓ Thanks — sent to HONBLUE</div><div className="sm">Your scheduling team will confirm a date · {new Date().toLocaleDateString()}</div></div>
+                  ) : (
+                    <>
+                      <div className="hb-doc-s"><div className="hb-portal-intro">Aloha{customer.contactName ? ` ${customer.contactName.split(" ")[0]}` : ""}, here's what we're putting together for you: <b>{products.length} item{products.length > 1 ? "s" : ""}</b>{names ? ` — ${names}` : ""}. We're aiming to have everything <b>{verb}{job.targetDate ? ` by ${job.targetDate}` : ""}</b>{isFirm ? " — we've got that down as a firm date" : ""}. Just a couple of things below and we'll lock in your {weInstall ? "install" : "date"}.</div></div>
+
+                      {showCal && (
+                        <div className="hb-doc-s"><h3>{weInstall ? "When can we come to install?" : "When can we come to measure?"}</h3>
+                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick the 2-hour windows that work for you — offer as many as you can across different days. The more you give us, the sooner we can lock in a visit. Drag across slots to select a bunch at once.</p>
+                          <SlotCalendar value={portal.slots} onChange={setSlots} />
+                        </div>
+                      )}
+
+                      {!showCal && !isPickup && (
+                        <div className="hb-doc-s"><h3>When should we deliver?</h3>
+                          <div className="hb-pfield" style={{ marginBottom: 0 }}><label>Preferred delivery date</label><p className="ph">We'll confirm a delivery time with your contact below.</p><input type="date" value={portal.deliveryDate} onChange={(e) => setPortal({ ...portal, deliveryDate: e.target.value })} style={{ maxWidth: 220 }} /></div>
+                        </div>
+                      )}
+
+                      {isPickup && (
+                        <div className="hb-doc-s"><h3>Pickup</h3>
+                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 0 }}>We'll email your contact below the moment your order is ready at our Sumner Street location — no need to pick a time now.</p>
+                        </div>
+                      )}
+
+                      {weInstall && (
+                        <div className="hb-doc-s"><h3>Getting in on the day</h3>
+                          <div className="hb-pfield"><label>How does our crew get to the space?</label><p className="ph">Just the basics that help us show up ready — where to park or unload, where to check in, and any gate, door, or elevator codes.</p><textarea value={portal.entry} onChange={(e) => setPortal({ ...portal, entry: e.target.value })} placeholder="e.g. Park out front, check in at the lobby desk, the space is on the 2nd floor…" /></div>
+                        </div>
+                      )}
+
+                      <div className="hb-doc-s"><h3>{weInstall ? "Day-of contact" : "Who should we contact?"}</h3>
+                        <p className="hb-help" style={{ marginTop: -6 }}>{weInstall ? "Who should our installer be able to reach that day?" : isPickup ? "Who's picking up, or who should we tell when it's ready?" : "Who should we reach about the delivery?"} {portal.seeded && (customer.contactName || customer.phone) ? "(pre-filled from your account — edit if it's someone else)" : ""}</p>
+                        <div className="hb-row">
+                          <div className="hb-pfield" style={{ marginBottom: 0 }}><label>Name</label><input value={portal.dayOfName} onChange={(e) => setPortal({ ...portal, dayOfName: e.target.value })} placeholder="First Last" /></div>
+                          <div className="hb-pfield" style={{ marginBottom: 0 }}><label>Phone</label><input value={portal.dayOfPhone} onChange={(e) => setPortal({ ...portal, dayOfPhone: e.target.value })} placeholder="808-555-0100" /></div>
+                          <div className="hb-pfield" style={{ marginBottom: 0, gridColumn: "1 / -1" }}><label>Email</label><input value={portal.dayOfEmail} onChange={(e) => setPortal({ ...portal, dayOfEmail: e.target.value })} placeholder="name@company.com" /></div>
+                        </div>
+                      </div>
+
+                      {weInstall && (
+                        <div className="hb-doc-s"><h3>Will the space be ready?</h3>
+                          <p className="hb-help" style={{ marginTop: -6 }}>A quick check of what'll be ready when we arrive — it saves a wasted trip.</p>
+                          {READY.map(([k, label]) => <div key={k} className={"hb-check" + (portal.readiness[k] ? " on" : "")} onClick={() => togglePortalReady(k)}><span className="bx">{portal.readiness[k] ? "☑" : "☐"}</span><span>{label}</span></div>)}
+                        </div>
+                      )}
+
+                      <div className="hb-approve" style={{ background: "var(--paper2)", color: "var(--ink2)" }}>
+                        <p style={{ color: "var(--ink2)" }}>{canSubmit ? "Looks good — send these details to your HONBLUE scheduling team." : isPickup ? "Add a contact name and phone to send." : showCal ? "Offer at least one time window and add a contact name and phone to send." : "Add a delivery date and a contact name and phone to send."}</p>
+                        <button className="hb-portal-submit" disabled={!canSubmit} onClick={() => setPortal({ ...portal, submitted: true })}>Send to HONBLUE →</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+      </div>
+
+      {/* per-page rep feedback widget */}
+      {fbOpen && (
+        <div className="hb-fb-panel">
+          <div className="hb-fb-h"><div><div className="t">Feedback</div><div className="p">on: {pageLabel}</div></div><button className="x" onClick={() => setFbOpen(false)}>×</button></div>
+          <div className="hb-fb-b">
+            <div className="hb-fb-type">
+              <button className={fbType === "suggestion" ? "on" : ""} onClick={() => setFbType("suggestion")}>💡 Suggestion</button>
+              <button className={fbType === "broken" ? "on" : ""} onClick={() => setFbType("broken")}>⚠ Something's wrong</button>
+            </div>
+            <textarea value={fbText} onChange={(e) => setFbText(e.target.value)} placeholder={fbType === "broken" ? "What's broken or confusing on this page?" : "What would you change or add here?"} />
+          </div>
+          <div className="hb-fb-foot">
+            <span>{fbSaved ? <b style={{ color: "var(--ok)" }}>✓ saved</b> : <button className="hb-fb-link" onClick={() => setFbList(!fbList)}>{fb.length} captured{fb.length ? (fbList ? " · hide" : " · view") : ""}</button>}</span>
+            <button className="hb-fb-send" disabled={!fbText.trim()} onClick={submitFeedback}>Send →</button>
+          </div>
+          {fbList && fb.length > 0 && (
+            <>
+              <div className="hb-fb-list">{fb.map((e, i) => <div className="hb-fb-item" key={i}><div className={"m" + (e.type === "broken" ? " broken" : "")}>{e.type === "broken" ? "⚠ wrong" : "💡 idea"} · {e.page}</div>{e.text}</div>)}</div>
+              <div className="hb-fb-foot"><button className="hb-fb-link" onClick={copyFeedback}>Copy all</button><button className="hb-fb-link" onClick={downloadFeedback}>Download .txt</button><button className="hb-fb-link" style={{ color: "var(--stop)" }} onClick={clearFeedback}>Clear</button></div>
+            </>
+          )}
+        </div>
+      )}
+      <button className="hb-fb-btn" onClick={() => setFbOpen(!fbOpen)}>✎ Feedback{fb.length > 0 && <span className="ct">{fb.length}</span>}</button>
+    </div>
+  );
+}
+
+function SlotCalendar({ value, onChange }) {
+  const [drag, setDrag] = useState(null); // "add" | "remove" | null
+  useEffect(() => { const up = () => setDrag(null); window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
+  const SLOTS = [["08:00", "8–10"], ["10:00", "10–12"], ["12:00", "12–2"], ["14:00", "2–4"], ["16:00", "4–6"]];
+  const days = useMemo(() => {
+    const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
+    while (out.length < 18) { const dow = d.getDay(); if (dow !== 0) out.push(new Date(d)); d.setDate(d.getDate() + 1); } // skip Sundays, ~3 weeks
+    return out;
+  }, []);
+  const sel = new Set(value);
+  const keyOf = (dt, s) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}|${s}`;
+  const apply = (k, mode) => {
+    const has = sel.has(k);
+    if (mode === "add" && !has) onChange([...value, k]);
+    else if (mode === "remove" && has) onChange(value.filter((x) => x !== k));
+  };
+  const down = (k) => { const mode = sel.has(k) ? "remove" : "add"; setDrag(mode); apply(k, mode); };
+  const enter = (k) => { if (drag) apply(k, drag); };
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const daysWithSel = new Set(value.map((k) => k.split("|")[0])).size;
+  return (
+    <div className="hb-cal">
+      <div className="hb-cal-grid">
+        <div className="hb-cal-row head">
+          <div className="hcell day">Day</div>
+          {SLOTS.map(([v, lab]) => <div className="hcell" key={v}>{lab}</div>)}
+        </div>
+        {days.map((dt) => {
+          const wknd = dt.getDay() === 6;
+          return (
+            <div className={"hb-cal-row" + (wknd ? " wknd" : "")} key={dt.toISOString()}>
+              <div className="hb-cal-daylab"><span className="dow">{DOW[dt.getDay()]}</span>{dt.getMonth() + 1}/{dt.getDate()}</div>
+              {SLOTS.map(([v]) => { const k = keyOf(dt, v); return (
+                <div key={v} className={"hb-cal-slot" + (sel.has(k) ? " on" : "")} onPointerDown={(e) => { e.preventDefault(); down(k); }} onPointerEnter={() => enter(k)} />
+              ); })}
+            </div>
+          );
+        })}
+      </div>
+      <div className="hb-cal-foot">
+        <span>{value.length === 0 ? "Tap or drag across slots to offer times." : <><b style={{ color: "var(--ink)" }}>{value.length} window{value.length > 1 ? "s" : ""}</b> offered across {daysWithSel} day{daysWithSel > 1 ? "s" : ""}.</>}</span>
+        {value.length > 0 && <button className="hb-btn ghost sm" onClick={() => onChange([])}>Clear all</button>}
+      </div>
+    </div>
+  );
+}
+
+function DimInput({ value, totalQty, productKey, onChange }) {
+  const v = value || {};
+  const mode = v.mode || null;
+  const set = (patch) => onChange({ ...v, ...patch });
+  const sqft = computeSqft(v, totalQty);
+  const precision = productKey === "wallpaper";
+  const num = (s) => s.replace(/[^0-9.]/g, "");
+  return (
+    <div>
+      <div className="hb-toggle" style={{ marginTop: 0 }}>
+        <button className={mode === "measured" ? "on" : ""} onClick={() => set({ mode: "measured" })}>I have exact measurements</button>
+        <button className={mode === "survey" ? "on" : ""} onClick={() => set({ mode: "survey" })}>Site survey needed</button>
+      </div>
+
+      {(mode === "measured" || mode === "survey") && (
+        <div style={{ marginTop: 12 }}>
+          {mode === "survey" && (
+            <div className={"hb-notice" + (precision ? " stop" : "")} style={{ marginTop: 0, marginBottom: 12 }}>
+              {precision
+                ? <><b>Wallcovering is precision-critical.</b> A 1–2 inch error can ruin a panel run, so final dimensions must come from a HONBLUE site survey. Enter rough measurements below for the preliminary quote only.</>
+                : <>A HONBLUE site survey will confirm exact dimensions before production. Enter rough measurements below for the preliminary estimate.</>}
+            </div>
+          )}
+          <div className="hb-row">
+            <div className="hb-field">
+              <label>{mode === "survey" ? "Rough width" : "Width"}</label>
+              <div style={{ display: "flex", gap: 6 }}>
+                <div style={{ flex: 1, position: "relative" }}><input value={v.w_ft || ""} onChange={(e) => set({ w_ft: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>ft</span></div>
+                <div style={{ flex: 1, position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
+              </div>
+            </div>
+            <div className="hb-field">
+              <label>{mode === "survey" ? "Rough height" : "Height"}</label>
+              <div style={{ display: "flex", gap: 6 }}>
+                <div style={{ flex: 1, position: "relative" }}><input value={v.h_ft || ""} onChange={(e) => set({ h_ft: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>ft</span></div>
+                <div style={{ flex: 1, position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 10, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
+              </div>
+            </div>
+          </div>
+          <div className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>Enter feet and inches — e.g. 6&nbsp;ft 8&nbsp;in. Leave a box blank for zero.</div>
+          {sqft != null && <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>≈ <b style={{ color: "var(--ink)" }}>{sqft} sqft</b> total ({totalQty || 1} × {fmtFtIn(v.w_ft, v.w_in)} × {fmtFtIn(v.h_ft, v.h_in)}){mode === "survey" ? " — rough estimate, confirmed on survey" : " — basis for material + pricing"}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TimelineStrip({ tl, rush }) {
+  if (!tl) return null;
+  const badgeClass = !tl.feasible ? "no" : tl.tier.pct === 0 ? "ok" : tl.tier.pct <= 15 ? "light" : tl.tier.pct <= 30 ? "rush" : "heavy";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const approveWarn = tl.approveBy <= today;
+  return (
+    <div className="hb-tl">
+      <div className="hb-tl-h">
+        <span className="t">Timeline — can we hit the date?</span>
+        <span className={"hb-badge " + badgeClass}>{tl.feasible ? tl.tier.label : "Not achievable"}{tl.feasible && tl.tier.pct > 0 ? ` · +${tl.tier.pct}%` : ""}</span>
+      </div>
+      <div className="hb-track">
+        <div className={"hb-node" + (approveWarn ? " warn" : "")}><span className="nl">Approve by</span><span className="nd">{approveWarn ? "ASAP" : fmtDate(tl.approveBy)}</span></div>
+        <div className="hb-node"><span className="nl">Proof OK by</span><span className="nd">{fmtDate(tl.proofBy)}</span></div>
+        <div className="hb-node"><span className="nl">Install / deliver</span><span className="nd">{fmtDate(tl.due)}</span></div>
+      </div>
+      {rush && (
+        <div className="hb-cap">
+          <div className="hb-cap-l"><span>Press load that week (illustrative)</span><span>{tl.capacity}%</span></div>
+          <div className="hb-cap-bar"><div className="hb-cap-fill" style={{ width: tl.capacity + "%", background: tl.capacity > 85 ? "var(--warn)" : "#3A6A8F" }} /></div>
+          <div className="hb-cap-note">Mock capacity signal — a real check would read live shop load from scheduling. Shown to illustrate what's possible.</div>
+        </div>
+      )}
+      {!tl.feasible && <div className="hb-rushline no"><b>This date isn't achievable</b> even with rush — needs about {tl.needed} working days{tl.extra ? ` (includes ${tl.survey ? "survey" : ""}${tl.survey && tl.design ? " + " : ""}${tl.design ? "design" : ""} time)` : ""}, only {tl.available} available. Suggest moving the date or splitting the job.</div>}
+      {tl.feasible && tl.tier.pct > 0 && <div className="hb-rushline"><b>{tl.tier.label} (+{tl.tier.pct}%):</b> the timeline is {tl.shortfall} working day(s) tighter than standard. Rush fee applies to hit this date. (Tiers are illustrative — real rush rules live in the pricing system.)</div>}
+    </div>
+  );
+}
+
+function ReviewBanner({ products }) {
+  const stoppers = products.filter((p) => p.comp.specialist || p.comp.assess).length;
+  const pending = products.filter((p) => p.status === "pending").length;
+  const totalFlags = products.reduce((n, p) => n + p.flags.length, 0);
+  if (products.length === 0) return <div className="hb-banner stop">No products specced yet — go back and add at least one.</div>;
+  if (stoppers > 0) return <div className="hb-banner stop"><b>{stoppers} product(s) need specialist/assessment</b> before pricing.{pending > 0 ? ` ${pending} more with open items to resolve.` : ""} {totalFlags} total flag(s).</div>;
+  if (pending > 0) return <div className="hb-banner stop"><b>{pending} product(s) have open items</b> (site survey / customer confirmation) to resolve before production. Safe to send a preliminary quote; final pricing follows resolution. {totalFlags} flag(s).</div>;
+  return <div className="hb-banner ok"><b>Spec complete.</b> {products.length} product(s), {totalFlags} flag(s)/assumption(s) to confirm before quote. Ready to route to estimating or pricing.</div>;
+}
