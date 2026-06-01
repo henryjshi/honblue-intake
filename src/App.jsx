@@ -2365,8 +2365,8 @@ function SlotCalendar({ value, onChange }) {
     const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
     while (out.length < 18) {
       const dow = d.getDay();
-      // include Sundays only when after-hours/weekend mode is on
-      if (afterHours || dow !== 0) out.push(new Date(d));
+      // include weekend days (Sat + Sun) only when after-hours/weekend mode is on
+      if (afterHours || (dow !== 0 && dow !== 6)) out.push(new Date(d));
       d.setDate(d.getDate() + 1);
     }
     return out;
