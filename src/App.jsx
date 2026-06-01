@@ -45,6 +45,53 @@ const MATERIAL_KB = {
   "peel-and-stick-wallcovering": { name: "Peel-and-stick wallcovering", body: "Removable, self-adhesive wallcovering for tenant improvements, pop-ups, and rental properties. Designed for clean removal at end of lease — no paste, no professional removal." },
 };
 
+/* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
+// In production: hydrated from HubSpot via a server-side fetch on account selection.
+// Shape mirrors what a real CRM card + AR-aging pull would surface to the rep.
+const MOCK_HUBSPOT = {
+  "Kona Brewing Co.": {
+    industry: "Restaurant / F&B",
+    contact: { name: "Sara Tanaka", title: "Marketing Director", email: "sara.tanaka@konabrewing.com", phone: "808-394-5662" },
+    owner: "Jay Iwamoto", lifecycle: "Customer", lastActivity: "2026-05-18", customerSince: 2019, paymentTerms: "Net 30",
+    balance: { total: 0, current: 0, d30: 0, d60: 0, d90: 0 }, creditHold: false,
+    recentJobs: [
+      { date: "2026-04-22", what: "Storefront window decals — Kailua location", amount: 2840 },
+      { date: "2025-11-08", what: "Floor graphics — taproom re-brand", amount: 1620 },
+    ],
+  },
+  "Outrigger Resorts": {
+    industry: "Hospitality / Hotel",
+    contact: { name: "Marcus Aiona", title: "Facilities Manager", email: "maiona@outrigger.com", phone: "808-921-6014" },
+    owner: "Dani Chun", lifecycle: "Customer", lastActivity: "2026-05-29", customerSince: 2014, paymentTerms: "Net 45",
+    balance: { total: 4280, current: 4280, d30: 0, d60: 0, d90: 0 }, creditHold: false,
+    recentJobs: [
+      { date: "2026-05-12", what: "Waikiki Beachcomber wallcovering refresh — 24 rooms", amount: 38400 },
+      { date: "2026-02-04", what: "Lobby window film — Outrigger Reef", amount: 6850 },
+      { date: "2025-09-18", what: "Conference signage program", amount: 2420 },
+    ],
+  },
+  "Queen's Health Systems": {
+    industry: "Healthcare / Medical",
+    contact: { name: "Dr. Liana Pacheco", title: "Facilities Coordinator", email: "lpacheco@queens.org", phone: "808-547-4321" },
+    owner: "Jay Iwamoto", lifecycle: "Customer", lastActivity: "2026-04-30", customerSince: 2017, paymentTerms: "Net 60",
+    balance: { total: 12450, current: 6200, d30: 4100, d60: 2150, d90: 0 }, creditHold: false,
+    recentJobs: [
+      { date: "2026-03-15", what: "Antimicrobial wallcovering — exam rooms (Punchbowl)", amount: 14200 },
+      { date: "2025-12-02", what: "Wayfinding floor decals", amount: 3680 },
+    ],
+  },
+  "ABC Stores": {
+    industry: "Retail / Storefront",
+    contact: { name: "Kawika Yamamoto", title: "Operations Manager", email: "kyamamoto@abcstores.com", phone: "808-591-2550" },
+    owner: "Dani Chun", lifecycle: "Customer", lastActivity: "2026-03-12", customerSince: 2011, paymentTerms: "Net 30",
+    balance: { total: 8920, current: 0, d30: 1240, d60: 3200, d90: 4480 }, creditHold: true,
+    recentJobs: [
+      { date: "2026-01-20", what: "Storefront window graphics — Waikiki Bch Walk", amount: 4480 },
+      { date: "2025-08-11", what: "Multi-location decal campaign", amount: 14600 },
+    ],
+  },
+};
+
 /* --------------------------------- shared CONFIG -------------------------------- */
 const CONFIG = {
   // ---- Timeline / lead-time model (business days) — illustrative defaults for the POC ----
@@ -1136,12 +1183,26 @@ export default function App() {
               <button className={customer.existing === false ? "on" : ""} onClick={() => setCustomer({ ...customer, existing: false })}>New customer</button>
             </div>
             {customer.existing === true && (
-              <div className="hb-field" style={{ marginBottom: 14 }}>
-                <label>Account (mock lookup)</label>
-                <select value={customer.name} onChange={(e) => { const v = e.target.value; setCustomer({ ...customer, name: v, industry: v.includes("Kona") ? "Restaurant / F&B" : v.includes("Outrigger") ? "Hospitality / Hotel" : v.includes("Queen") ? "Healthcare / Medical" : "Retail / Storefront" }); }}>
-                  <option value="">— select existing account —</option><option>Kona Brewing Co.</option><option>Outrigger Resorts</option><option>Queen's Health Systems</option><option>ABC Stores</option>
-                </select>
-                {customer.name && <p className="hb-help" style={{ marginTop: 10, marginBottom: 0 }}>Pulled: <b>{customer.name}</b> · industry <b>{customer.industry}</b> · prior jobs would load here.</p>}
+              <div style={{ marginBottom: 14 }}>
+                <div className="hb-field">
+                  <label>Account (mock lookup)</label>
+                  <select value={customer.name} onChange={(e) => {
+                    const v = e.target.value;
+                    const c = MOCK_HUBSPOT[v];
+                    setCustomer({
+                      ...customer,
+                      name: v,
+                      industry: c?.industry || "",
+                      contactName: c?.contact.name || "",
+                      email: c?.contact.email || "",
+                      phone: c?.contact.phone || "",
+                    });
+                  }}>
+                    <option value="">— select existing account —</option>
+                    {Object.keys(MOCK_HUBSPOT).map((n) => <option key={n}>{n}</option>)}
+                  </select>
+                </div>
+                {customer.name && <CRMCard name={customer.name} />}
               </div>
             )}
             {customer.existing === false && (
@@ -1905,6 +1966,63 @@ function DimInput({ value, totalQty, productKey, onChange }) {
               {sqft != null && <> · <b style={{ color: "var(--ink)" }}>{sqft} sqft</b> total ({totalQty || 1} pc{(totalQty || 1) > 1 ? "s" : ""}){mode === "survey" ? " — rough, confirmed on survey" : ""}</>}
             </div>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CRMCard({ name }) {
+  const c = MOCK_HUBSPOT[name];
+  if (!c) return null;
+  const bal = c.balance.total;
+  const has90 = c.balance.d90 > 0;
+  const has60 = c.balance.d60 > 0;
+  const balStop = has90 || c.creditHold;
+  const buckets = [
+    c.balance.current > 0 && `current $${c.balance.current.toLocaleString()}`,
+    c.balance.d30 > 0 && `30d $${c.balance.d30.toLocaleString()}`,
+    c.balance.d60 > 0 && `60d $${c.balance.d60.toLocaleString()}`,
+    c.balance.d90 > 0 && `90+ $${c.balance.d90.toLocaleString()}`,
+  ].filter(Boolean).join(" · ");
+  return (
+    <div className="hb-sku" style={{ marginTop: 12 }}>
+      <div className="hb-sku-h">
+        <span className="nm">{name}<span className="hb-tag">HubSpot</span></span>
+        <span className="ix">{c.industry}</span>
+      </div>
+      <div className="hb-sku-b">
+        <div className="hb-kv"><span className="k">contact</span><span>{c.contact.name} · {c.contact.title}</span></div>
+        <div className="hb-kv"><span className="k">owner</span><span>{c.owner}</span></div>
+        <div className="hb-kv"><span className="k">email</span><span>{c.contact.email}</span></div>
+        <div className="hb-kv"><span className="k">phone</span><span>{c.contact.phone}</span></div>
+        <div className="hb-kv"><span className="k">customer since</span><span>{c.customerSince}</span></div>
+        <div className="hb-kv"><span className="k">terms</span><span>{c.paymentTerms}</span></div>
+        <div className="hb-kv"><span className="k">last activity</span><span>{c.lastActivity}</span></div>
+        <div className="hb-kv"><span className="k">lifecycle</span><span>{c.lifecycle}</span></div>
+      </div>
+      {bal > 0 && (
+        <div className={"hb-notice" + (balStop ? " stop" : "")} style={{ margin: "0 16px 14px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>
+                {has90 ? "⚠ Past-due balance" : "Open balance"}: ${bal.toLocaleString()}
+                {c.creditHold && <span style={{ marginLeft: 10, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".08em", padding: "2px 6px", background: "var(--stop)", color: "var(--paper2)" }}>CREDIT HOLD</span>}
+              </div>
+              <div className="hb-mono" style={{ fontSize: 10.5, marginTop: 4, opacity: .85 }}>{buckets}</div>
+            </div>
+          </div>
+        </div>
+      )}
+      {c.recentJobs?.length > 0 && (
+        <div style={{ borderTop: "1px solid var(--line2)", padding: "10px 16px 14px" }}>
+          <div className="hb-mono" style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Recent jobs</div>
+          {c.recentJobs.map((j, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12, padding: "3px 0", color: "var(--ink2)" }}>
+              <span><span className="hb-mono" style={{ fontSize: 10.5, marginRight: 8 }}>{j.date}</span>{j.what}</span>
+              <span className="hb-mono" style={{ flexShrink: 0 }}>${j.amount.toLocaleString()}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
