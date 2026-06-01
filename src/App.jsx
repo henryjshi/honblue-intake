@@ -810,6 +810,38 @@ const STYLE = `
 .hb-gen{font-size:12.5px;line-height:1.55;color:var(--ink2);margin-bottom:14px;}.hb-gen b{color:var(--ink);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-family:'IBM Plex Mono',monospace;display:block;margin-bottom:3px;}
 .hb-approve{background:var(--ink);color:var(--paper2);padding:22px 28px;text-align:center;}.hb-approve p{font-size:13px;color:#B8C2CC;margin:0 0 16px;line-height:1.5;}
 .hb-approve-btn{background:var(--accent);color:var(--ink);border:none;padding:15px 40px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;}.hb-approve-btn:hover{background:var(--accent-d);color:var(--paper2);}
+.hb-approve-btn:disabled{background:#3A4654;color:#8A98A6;cursor:not-allowed;}
+.hb-approve-btn:disabled:hover{background:#3A4654;color:#8A98A6;}
+.hb-approve-lock{margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#8A98A6;line-height:1.5;}
+/* per-line item cards in the customer quote */
+.hb-qitem{border:1px solid var(--line);background:var(--white);margin-bottom:14px;transition:all .15s;}
+.hb-qitem.approved{border-color:var(--ok);background:#F4FAF6;}
+.hb-qitem.hold{opacity:.55;background:var(--paper2);}
+.hb-qitem-h{padding:13px 16px;border-bottom:1px solid var(--line2);display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.hb-qitem-h .nm{font-weight:600;font-size:14px;}
+.hb-qitem-h .tag{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);padding:2px 6px;border:1px solid var(--line);background:var(--paper);}
+.hb-qitem-b{padding:12px 16px;font-size:12.5px;color:var(--ink2);line-height:1.55;}
+.hb-qitem-b div{padding:3px 0;display:flex;gap:10px;}
+.hb-qitem-b .k{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);min-width:96px;flex-shrink:0;padding-top:1px;}
+.hb-qitem-b .v{color:var(--ink);font-weight:500;}
+.hb-qitem-actions{display:flex;gap:8px;padding:11px 16px;background:var(--paper2);border-top:1px solid var(--line2);flex-wrap:wrap;}
+.hb-qitem-actions button{flex:1 1 0;min-width:0;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border:1px solid var(--line);background:var(--white);cursor:pointer;color:var(--ink2);transition:all .12s;}
+.hb-qitem-actions button:hover{border-color:var(--ink);color:var(--ink);}
+.hb-qitem-actions button.approve.on{background:var(--ok);color:#fff;border-color:var(--ok);}
+.hb-qitem-actions button.comment.on{background:var(--accent);color:var(--ink);border-color:var(--accent);}
+.hb-qitem-actions button.hold.on{background:var(--ink2);color:#fff;border-color:var(--ink2);}
+.hb-qitem-status{display:inline-block;padding:2px 7px;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-left:auto;}
+.hb-qitem-status.approved{background:var(--ok);color:#fff;}
+.hb-qitem-status.hold{background:var(--ink2);color:#fff;}
+.hb-qitem-comment{padding:11px 16px;background:#FFFDF2;border-top:1px solid #ECE6D2;}
+.hb-qitem-comment .lbl{display:block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-d);margin-bottom:6px;}
+.hb-qitem-comment textarea{width:100%;min-height:60px;padding:8px 10px;font-family:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--white);color:var(--ink);resize:vertical;box-sizing:border-box;}
+/* operational acknowledgements above master approve */
+.hb-opsacks{padding:18px 28px;background:var(--paper2);border-top:1px solid var(--line);}
+.hb-opsacks-h{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink);font-weight:600;margin-bottom:10px;}
+.hb-opsacks label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:12.5px;line-height:1.45;color:var(--ink);}
+.hb-opsacks label + label{border-top:1px dotted var(--line2);}
+.hb-opsacks input[type=checkbox]{flex-shrink:0;margin-top:2px;width:14px;height:14px;cursor:pointer;accent-color:var(--ok);}
 .hb-approved{background:var(--ok);color:#fff;padding:24px 28px;text-align:center;}.hb-approved .big{font-size:18px;font-weight:700;margin-bottom:6px;}.hb-approved .sm{font-size:12.5px;opacity:.9;font-family:'IBM Plex Mono',monospace;}
 .hb-disclose{border-top:1px solid var(--line2);}
 .hb-disclose-h{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 28px;background:none;border:none;cursor:pointer;text-align:left;font-family:inherit;}
@@ -968,6 +1000,11 @@ export default function App() {
   const [quoteView, setQuoteView] = useState("rep");
   const [emailSent, setEmailSent] = useState(false);
   const [customerApproved, setCustomerApproved] = useState(false);
+  const [itemActions, setItemActions] = useState({});  // { [idx]: { status: "pending"|"approved"|"hold", comment, commentOpen } }
+  const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false });
+  function updateItemAction(idx, patch) {
+    setItemActions((m) => ({ ...m, [idx]: { status: "pending", comment: "", commentOpen: false, ...m[idx], ...patch } }));
+  }
   const [kbPopup, setKbPopup] = useState(null);    // material detail modal
   const [portal, setPortal] = useState({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   const [mgrNotified, setMgrNotified] = useState(false);
@@ -1250,6 +1287,7 @@ export default function App() {
     setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true });
     setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "" });
     setQuoteView("rep"); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
+    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false });
     setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   }
 
@@ -2094,11 +2132,38 @@ export default function App() {
                 <div className="hb-doc-head"><div className="pt">Project Proposal</div><h2>{customer.name || "Your Project"}</h2><div className="meta">{customer.industry ? customer.industry + " · " : ""}{products.length} product(s){job.targetDate ? ` · Target: ${job.targetDate}` : ""}{jobHasRush(products) ? " · RUSH" : ""}</div></div>
                 <div className="hb-doc-s"><div className="hb-note">Thank you for choosing HONBLUE. For nearly 60 years we've built our reputation on doing right by Hawaii's businesses — and that starts with making sure everyone is on the same page before a single panel is printed. By approving this proposal, you agree to the terms below and authorize us to begin.</div></div>
                 <div className="hb-doc-s"><h3>Your Project</h3>
-                  <table className="hb-quotetbl"><thead><tr><th>Product</th><th>Material</th><th>Size</th><th>Due</th><th>Expected life (Hawaii)</th></tr></thead><tbody>
-                    {products.map((p, i) => { const t = CONFIG.productTerms[p.product]; const life = t?.lifespanByComp[p.comp.lifespanKey] || "Varies by material & exposure"; return (
-                      <tr key={i}><td><b>{p.comp.product}</b><div style={{ fontSize: 10, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", textTransform: "uppercase", letterSpacing: ".05em", marginTop: 2 }}>{p.label}</div></td><td className="pr">{MATERIAL_KB[p.comp.substrate]?.name || "TBD"}{p.comp.forced ? " + slip-laminate" : ""}</td><td className="pr">{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</td><td className="pr">{p.partDue || "—"}</td><td className="pr">{life}</td></tr>
-                    ); })}
-                  </tbody></table>
+                  {products.map((p, i) => {
+                    const a = itemActions[i] || { status: "pending", comment: "", commentOpen: false };
+                    const t = CONFIG.productTerms[p.product];
+                    const life = t?.lifespanByComp[p.comp.lifespanKey] || "Varies by material & exposure";
+                    return (
+                      <div key={i} className={"hb-qitem " + a.status}>
+                        <div className="hb-qitem-h">
+                          <span className="nm">{p.comp.product}</span>
+                          <span className="tag">{p.label}</span>
+                          {a.status === "approved" && <span className="hb-qitem-status approved">✓ Approved</span>}
+                          {a.status === "hold" && <span className="hb-qitem-status hold">On hold</span>}
+                        </div>
+                        <div className="hb-qitem-b">
+                          <div><span className="k">material</span><span className="v">{MATERIAL_KB[p.comp.substrate]?.name || "TBD"}{p.comp.forced ? " + slip-laminate" : ""}</span></div>
+                          <div><span className="k">size</span><span className="v">{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div>
+                          <div><span className="k">due</span><span className="v">{p.partDue || "—"}</span></div>
+                          <div><span className="k">expected life</span><span className="v">{life}</span></div>
+                        </div>
+                        {a.commentOpen && (
+                          <div className="hb-qitem-comment">
+                            <span className="lbl">Your change request or notes</span>
+                            <textarea value={a.comment} onChange={(e) => updateItemAction(i, { comment: e.target.value })} placeholder="e.g. Can we make the storefront decal slightly larger? Or use a different color on the perforated film?" />
+                          </div>
+                        )}
+                        <div className="hb-qitem-actions">
+                          <button type="button" className={"approve" + (a.status === "approved" ? " on" : "")} onClick={() => updateItemAction(i, { status: a.status === "approved" ? "pending" : "approved", commentOpen: false })}>{a.status === "approved" ? "✓ Approved" : "✓ Approve Part"}</button>
+                          <button type="button" className={"comment" + (a.commentOpen ? " on" : "")} onClick={() => updateItemAction(i, { commentOpen: !a.commentOpen })}>💬 {a.commentOpen ? "Close Comment" : "Add Comment / Change"}</button>
+                          <button type="button" className={"hold" + (a.status === "hold" ? " on" : "")} onClick={() => updateItemAction(i, { status: a.status === "hold" ? "pending" : "hold", commentOpen: false })}>{a.status === "hold" ? "✕ On Hold" : "✕ Hold This Part"}</button>
+                        </div>
+                      </div>
+                    );
+                  })}
                   <p className="hb-help" style={{ marginTop: 12, marginBottom: 0 }}>Pricing provided separately by your representative. Lifespans are typical Hawaii ranges — UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.</p>
                 </div>
                 <div className="hb-doc-s"><h3>Your Key Dates</h3>
@@ -2142,9 +2207,43 @@ export default function App() {
                     </div>
                   ));
                 })()}
-                {!customerApproved ? (
-                  <div className="hb-approve"><p>The full Terms &amp; Conditions are in the section above and included in your emailed proposal. Approving this proposal means you accept those Terms and authorize HONBLUE to begin.</p><button className="hb-approve-btn" onClick={() => { setCustomerApproved(true); if (!emailSent) setEmailSent(true); }}>✓ Approve proposal</button></div>
-                ) : <div className="hb-approved"><div className="big">✓ Proposal approved</div><div className="sm">Production authorized · {new Date().toLocaleDateString()} · acceptance recorded</div></div>}
+                {!customerApproved ? (() => {
+                  const isQuoteReadyForSignOff = products.length > 0 && products.every((_, i) => {
+                    const a = itemActions[i] || { status: "pending", commentOpen: false };
+                    return (a.status === "approved" || a.status === "hold") && !a.commentOpen;
+                  });
+                  const allOpsAcked = operationalAcks.site && operationalAcks.dryRun && operationalAcks.terms;
+                  const canSubmitMaster = isQuoteReadyForSignOff && allOpsAcked;
+                  const lockMsg = !isQuoteReadyForSignOff
+                    ? "Please approve or flag each job part above to unlock final quote submission."
+                    : !allOpsAcked
+                      ? "Please confirm the operational acknowledgements above to unlock submission."
+                      : "";
+                  return (
+                    <>
+                      <div className="hb-opsacks">
+                        <div className="hb-opsacks-h">Operational acknowledgements — required</div>
+                        <label>
+                          <input type="checkbox" checked={operationalAcks.site} onChange={() => setOperationalAcks((o) => ({ ...o, site: !o.site }))} />
+                          <span>I verify that site conditions will match the cleanliness, dryness, and clearance standards required for installation.</span>
+                        </label>
+                        <label>
+                          <input type="checkbox" checked={operationalAcks.dryRun} onChange={() => setOperationalAcks((o) => ({ ...o, dryRun: !o.dryRun }))} />
+                          <span>I accept the $250 dry-run penalty and re-routing terms if the installation team cannot gain seamless access to the space.</span>
+                        </label>
+                        <label>
+                          <input type="checkbox" checked={operationalAcks.terms} onChange={() => setOperationalAcks((o) => ({ ...o, terms: !o.terms }))} />
+                          <span>I accept the overall pricing totals and acknowledge the general terms and conditions.</span>
+                        </label>
+                      </div>
+                      <div className="hb-approve">
+                        <p>The full Terms &amp; Conditions are in the section above and included in your emailed proposal. Approving this proposal means you accept those Terms and authorize HONBLUE to begin.</p>
+                        <button className="hb-approve-btn" disabled={!canSubmitMaster} onClick={() => { setCustomerApproved(true); if (!emailSent) setEmailSent(true); }}>✓ Approve proposal</button>
+                        {!canSubmitMaster && <div className="hb-approve-lock">{lockMsg}</div>}
+                      </div>
+                    </>
+                  );
+                })() : <div className="hb-approved"><div className="big">✓ Proposal approved</div><div className="sm">Production authorized · {new Date().toLocaleDateString()} · acceptance recorded{(() => { const heldCount = products.filter((_, i) => itemActions[i]?.status === "hold").length; return heldCount > 0 ? ` · ${heldCount} part${heldCount > 1 ? "s" : ""} on hold for follow-up` : ""; })()}</div></div>}
               </div>
             )}
             {quoteView === "portal" && (() => {
