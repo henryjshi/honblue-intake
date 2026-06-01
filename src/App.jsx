@@ -727,6 +727,16 @@ const STYLE = `
 .hb-sku-b{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;}@media(max-width:560px){.hb-sku-b{grid-template-columns:1fr;}}
 .hb-kv{font-size:12.5px;display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line2);padding:5px 0;}
 .hb-kv .k{color:var(--ink2);font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;}
+/* Self-survey acknowledgment panel — gates the dimension inputs until rep confirms with client */
+.hb-acks{margin-bottom:12px;padding:13px 15px;border-left:3px solid var(--stop);background:#F6E4E2;color:#6E211B;}
+.hb-acks-h{display:flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;margin-bottom:10px;}
+.hb-acks-h .ic{font-size:14px;line-height:1;}
+.hb-acks label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:12px;line-height:1.45;color:#6E211B;}
+.hb-acks label + label{border-top:1px dotted #E5C0BA;}
+.hb-acks label input[type=checkbox]{flex-shrink:0;margin-top:2px;accent-color:var(--stop);width:14px;height:14px;cursor:pointer;}
+.hb-acks .req{display:block;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#7B302C;font-style:italic;}
+.hb-acks .ok{display:block;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ok);font-weight:600;}
+.hb-field input:disabled{background:var(--paper);color:var(--ink2);cursor:not-allowed;opacity:.5;}
 .hb-banner{padding:14px 18px;margin-bottom:18px;border-left:3px solid;font-size:13px;line-height:1.5;}
 .hb-banner.stop{background:#F6E4E2;border-color:var(--stop);color:#6E211B;}.hb-banner.ok{background:#E4EEE7;border-color:var(--ok);color:#1E4A35;}
 /* per-product flag banners — replace plain text rows with subtle inline alerts */
@@ -1009,7 +1019,8 @@ export default function App() {
     const a = draft.answers, dm = a.dimensions;
     const qtyOk = qtyTotal(a) > 0;
     const measured = dm?.mode === "measured" && dimInches(dm.w_ft, dm.w_in) > 0 && dimInches(dm.h_ft, dm.h_in) > 0;
-    const dimOk = dm?.mode === "survey" || measured;
+    const acksOk = dm?.mode !== "measured" || (dm.acks?.fit && dm.acks?.adhesion && dm.acks?.access);
+    const dimOk = (dm?.mode === "survey" || measured) && acksOk;
     const expOk = !exposureQ || (a[exposureQ.id] !== undefined && a[exposureQ.id] !== "" && a[exposureQ.id] !== "unknown") || a["__proxy_" + exposureQ.id];
     const filesOk = !!a._partArtwork;
     return qtyOk && dimOk && expOk && filesOk;
@@ -2214,7 +2225,12 @@ function DimInput({ value, totalQty, productKey, onChange }) {
         <button className={mode === "survey" ? "on" : ""} onClick={() => set({ mode: "survey" })}>Site survey needed</button>
       </div>
 
-      {(mode === "measured" || mode === "survey") && (
+      {(mode === "measured" || mode === "survey") && (() => {
+        const acks = v.acks || {};
+        const allAcked = !!(acks.fit && acks.adhesion && acks.access);
+        const setAck = (k) => set({ acks: { ...acks, [k]: !acks[k] } });
+        const inputsLocked = mode === "measured" && !allAcked;
+        return (
         <div style={{ marginTop: 12 }}>
           {mode === "survey" && (
             <div className={"hb-notice" + (precision ? " stop" : "")} style={{ marginTop: 0, marginBottom: 12 }}>
@@ -2223,14 +2239,34 @@ function DimInput({ value, totalQty, productKey, onChange }) {
                 : <>A HONBLUE site survey will confirm exact dimensions before production. Enter rough measurements below for the preliminary estimate.</>}
             </div>
           )}
+          {mode === "measured" && (
+            <div className="hb-acks">
+              <div className="hb-acks-h"><span className="ic">⚠</span>Important Notice — Self-survey responsibility</div>
+              <label>
+                <input type="checkbox" checked={!!acks.fit} onChange={() => setAck("fit")} />
+                <span>I acknowledge that large-format architectural graphics are custom-manufactured to exact dimensions. If graphics do not fit due to self-measurement variances, I accept responsibility for any necessary reprint and re-installation labor costs.</span>
+              </label>
+              <label>
+                <input type="checkbox" checked={!!acks.adhesion} onChange={() => setAck("adhesion")} />
+                <span>I assume responsibility for identifying the correct wall surface/substrate. I recognize that choosing materials without a professional site assessment may impact optimal film adhesion and void standard performance warranties.</span>
+              </label>
+              <label>
+                <input type="checkbox" checked={!!acks.access} onChange={() => setAck("access")} />
+                <span>I verify that the installation area is structurally sound, free of unnoted obstructions (outlets, baseboards, fire strobes), and ready for graphic application.</span>
+              </label>
+              {allAcked
+                ? <span className="ok">✓ All three confirmed — dimensions unlocked.</span>
+                : <span className="req">Check all three boxes to enable dimension entry and product submission.</span>}
+            </div>
+          )}
           <div className="hb-row">
             <div className="hb-field">
               <label>{mode === "survey" ? "Rough width" : "Width"}</label>
-              <div style={{ position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
+              <div style={{ position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} disabled={inputsLocked} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
             </div>
             <div className="hb-field">
               <label>{mode === "survey" ? "Rough height" : "Height"}</label>
-              <div style={{ position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
+              <div style={{ position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} disabled={inputsLocked} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
             </div>
           </div>
           {(v.w_in || v.h_in) && (
@@ -2240,7 +2276,8 @@ function DimInput({ value, totalQty, productKey, onChange }) {
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
