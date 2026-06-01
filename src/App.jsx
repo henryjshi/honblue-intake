@@ -478,8 +478,12 @@ const STYLE = `
 .hb-opt.routeout .lab{color:var(--warn);}.hb-opt.sel.routeout{background:var(--warn);box-shadow:0 2px 0 var(--stop);}
 .hb-info{flex-shrink:0;width:20px;height:20px;border-radius:50%;border:1px solid currentColor;font-size:11px;font-family:'IBM Plex Mono',monospace;opacity:.55;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;color:inherit;margin-top:1px;}
 .hb-info:hover{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--ink);}
-.hb-iq{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--ink2);color:var(--ink2);font-size:9px;font-family:'IBM Plex Mono',monospace;cursor:pointer;background:transparent;margin-left:6px;vertical-align:middle;padding:0;line-height:1;}
+.hb-iq{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--ink2);color:var(--ink2);font-size:9px;font-family:'IBM Plex Mono',monospace;cursor:help;background:transparent;margin-left:6px;vertical-align:middle;padding:0;line-height:1;}
 .hb-iq:hover{background:var(--accent);border-color:var(--accent);color:var(--ink);}
+.hb-iq-wrap{position:relative;display:inline-flex;vertical-align:middle;}
+.hb-iq-pop{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:240px;padding:10px 12px;background:var(--ink);color:var(--paper2);font-size:11.5px;line-height:1.45;font-weight:400;text-align:left;letter-spacing:0;text-transform:none;font-family:'Archivo',system-ui,sans-serif;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .12s;z-index:50;white-space:normal;font-style:normal;}
+.hb-iq-wrap:hover .hb-iq-pop,.hb-iq-wrap:focus-within .hb-iq-pop{opacity:1;}
+.hb-iq-pop::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--ink);}
 .hb-pill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;padding:2px 7px;border-radius:2px;margin-left:8px;vertical-align:middle;}
 .hb-pill.stop{background:#F6E4E2;color:var(--stop);}.hb-pill.proxy{background:#E6EDF0;color:#2A5A74;}.hb-pill.def{background:#EFEAD9;color:var(--accent-d);}.hb-pill.range{background:#E4EEE7;color:var(--ok);}
 .hb-proxy{margin-top:16px;border-left:3px solid #2A5A74;background:#F0F4F6;padding:14px 16px;}
@@ -1109,8 +1113,7 @@ export default function App() {
         {/* STAGE 1 — CUSTOMER */}
         {stage === 0 && (
           <div className="hb-card" style={{ maxWidth: 720 }}>
-            <p className="hb-h">Stage 1 — Customer</p><p className="hb-q">Who is this for?</p>
-            <p className="hb-help">In production this is pulled from SmartSuite for existing accounts (near-zero questions on repeat customers). Shown here for testing.</p>
+            <p className="hb-h">Stage 1 — Customer</p><p className="hb-q">Who is this for?<HoverHelp>In production this is pulled from SmartSuite for existing accounts (near-zero questions on repeat customers). Shown here for testing.</HoverHelp></p>
             <div className="hb-toggle" style={{ marginBottom: 18 }}>
               <button className={customer.existing === true ? "on" : ""} onClick={() => setCustomer({ ...customer, existing: true })}>Existing account</button>
               <button className={customer.existing === false ? "on" : ""} onClick={() => setCustomer({ ...customer, existing: false })}>New customer</button>
@@ -1136,7 +1139,7 @@ export default function App() {
                   </div>
                 </div>
                 <label className="hb-opt" style={{ marginTop: 14, cursor: "pointer", background: customer.onboarding ? "var(--white)" : "var(--paper2)", borderColor: customer.onboarding ? "var(--ink)" : "var(--line)" }} onClick={() => setCustomer({ ...customer, onboarding: !customer.onboarding })}>
-                  <span><span className="lab">{customer.onboarding ? "☑" : "☐"} Send new-customer onboarding form</span><span className="note">pre-checked for new accounts — emails the customer our onboarding / account-setup form (terms, billing, contacts)</span></span>
+                  <span><span className="lab">{customer.onboarding ? "☑" : "☐"} Send new-customer onboarding form <HoverHelp>Pre-checked for new accounts — emails the customer our onboarding / account-setup form (terms, billing, contacts).</HoverHelp></span></span>
                 </label>
               </div>
             )}
@@ -1166,8 +1169,7 @@ export default function App() {
               <button className={mode === "spec" ? "on" : ""} onClick={() => setMode("spec")}><div className="pt">Ready to spec it</div><div className="pd">We have the details — sizes, files, quantities. Build the full spec and quote.</div></button>
               <button className={mode === "scope" ? "on" : ""} onClick={() => setMode("scope")}><div className="pt">Just scoping it out</div><div className="pd">Early call. Capture what they want and rough intent now; fill in the details later.</div></button>
             </div>
-            <p className="hb-q">A few things about the whole job</p>
-            <p className="hb-help">{mode === "scope" ? "Rough is fine here — anything you don't know yet, leave blank or mark not sure. You're capturing a lead, not committing to a spec." : "This covers the customer's overall request. Each product you add can have its own due date and its own files — most jobs share one date, so we default to that and let you change any part."}</p>
+            <p className="hb-q">A few things about the whole job<HoverHelp>{mode === "scope" ? "Rough is fine here — anything you don't know yet, leave blank or mark not sure. You're capturing a lead, not committing to a spec." : "This covers the customer's overall request. Each product you add can have its own due date and its own files — most jobs share one date, so we default to that and let you change any part."}</HoverHelp></p>
             <div className="hb-row" style={{ marginBottom: 6 }}>
               <div className="hb-field"><label>Target date (when they need it)</label><input type="date" value={job.targetDate} onChange={(e) => setJob({ ...job, targetDate: e.target.value })} /></div>
               <div className="hb-field"><label>How it's getting to them</label><select value={job.delivery} onChange={(e) => setJob({ ...job, delivery: e.target.value })}><option value="">— select —</option>{CONFIG.deliveryOptions.map((d) => <option key={d}>{d}</option>)}</select></div>
@@ -1189,10 +1191,10 @@ export default function App() {
               </div>
             )}
             <label className="hb-opt" style={{ marginBottom: 14, cursor: "pointer", background: job.sameDateAllParts ? "var(--white)" : "var(--paper2)", borderColor: job.sameDateAllParts ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, sameDateAllParts: !job.sameDateAllParts })}>
-              <span><span className="lab">{job.sameDateAllParts ? "☑" : "☐"} Everything's due on the same date</span><span className="note">on by default — most jobs share one date. Turn off if parts have different dates, or just change any single part later.</span></span>
+              <span><span className="lab">{job.sameDateAllParts ? "☑" : "☐"} Everything's due on the same date <HoverHelp>On by default — most jobs share one date. Turn off if parts have different dates, or just change any single part later.</HoverHelp></span></span>
             </label>
             <label className="hb-opt" style={{ marginBottom: job.project === "multi" ? 10 : 4, cursor: "pointer", background: job.project === "multi" ? "var(--white)" : "var(--paper2)", borderColor: job.project === "multi" ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, project: job.project === "multi" ? "" : "multi" })}>
-              <span><span className="lab">{job.project === "multi" ? "☑" : "☐"} Part of a bigger project</span><span className="note">e.g. a hotel renovation or multi-phase rollout where this is one job among several. Links this job (and its parts) under a shared project.</span></span>
+              <span><span className="lab">{job.project === "multi" ? "☑" : "☐"} Part of a bigger project <HoverHelp>e.g. a hotel renovation or multi-phase rollout where this is one job among several — links this job (and its parts) under a shared project. Mock: in production the project list and rollup come from SmartSuite. Note: a "project" here sits above the job (spanning multiple quotes over time), not as phases within this one job.</HoverHelp></span></span>
             </label>
             {job.project === "multi" && (
               <div style={{ border: "1px solid #2A5A74", background: "#EEF4F7", padding: "14px 16px", marginBottom: 4 }}>
@@ -1212,7 +1214,6 @@ export default function App() {
                     <div style={{ fontSize: 11.5 }}>· Phase 1 — Exterior signage <span style={{ opacity: .7 }}>(delivered Mar 2026)</span><br />· Phase 2 — Lobby wallcovering <span style={{ opacity: .7 }}>(in production)</span><br />· <b>This job</b> — adds to the project</div>
                   </div>
                 )}
-                <div className="hb-help" style={{ fontSize: 11, marginTop: 10, marginBottom: 0 }}>Mock — in production the project list and rollup come from SmartSuite. Flagging the assumption: a "project" here sits <i>above</i> the job (spanning multiple quotes over time), not as phases within this one job.</div>
               </div>
             )}
             <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(0)}>← Back</button><button className="hb-btn" disabled={mode === "spec" && !job.delivery} onClick={() => setStage(2)}>{mode === "scope" ? "Next: What do they want? →" : "Next: Products →"}</button></div>
@@ -1239,7 +1240,7 @@ export default function App() {
               {!draft && (
                 <div className="hb-card">
                   <p className="hb-h">Stage 3 — Products {products.length > 0 ? "(add another)" : ""}</p>
-                  <p className="hb-q">{products.length === 0 ? "Which product is the customer asking about?" : "Anything else for this job?"}</p>
+                  <p className="hb-q">{products.length === 0 ? "Which product is the customer asking about?" : "Anything else for this job?"}<HoverHelp>Each product has its own question flow. Linear with loop-back — spec one fully, then come back to add the next. Tap the (i) on any option for the exact material detail from the knowledge base.</HoverHelp></p>
                   {pendingScope.length > 0 && (
                     <div style={{ border: "1px solid var(--accent-d)", background: "var(--paper2)", padding: "12px 14px", marginBottom: 14 }}>
                       <div className="hb-mono" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--accent-d)", marginBottom: 8 }}>From scoping — {pendingScope.length} item(s) still to spec</div>
@@ -1247,7 +1248,6 @@ export default function App() {
                       <p className="hb-help" style={{ marginTop: 8, marginBottom: 0, fontSize: 11 }}>Tap one to open its full spec with the rough details pre-filled.</p>
                     </div>
                   )}
-                  <p className="hb-help">Each product has its own question flow. Linear with loop-back — spec one fully, then come back to add the next. <b>Tap the (i) on any option for the exact material detail from the knowledge base.</b></p>
                   <div className="hb-prodgrid">
                     {Object.entries(PRODUCTS).map(([key, p]) => (
                       <button key={key} className="hb-prod" onClick={() => startProduct(key)}><div className="pn">{p.label}</div><div className="pb">{p.blurb}</div></button>
@@ -1362,14 +1362,13 @@ export default function App() {
                     {/* Rep HAS the files → mock uploader */}
                     {draft.answers._partArtwork === "print_ready" && (
                       <div style={{ marginTop: 10, border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
-                        <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span></div>
-                        <div className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</div>
+                        <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span><HoverHelp>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</HoverHelp></div>
                       </div>
                     )}
                     {/* Rep does NOT have files yet → pre-checked email-a-link */}
                     {draft.answers._partArtwork === "unknown" && (
                       <label className="hb-opt" style={{ marginTop: 10, cursor: "pointer", background: draft.answers._emailUploader !== false ? "var(--white)" : "var(--paper2)", borderColor: draft.answers._emailUploader !== false ? "var(--ink)" : "var(--line)" }} onClick={() => setBasic("_emailUploader", draft.answers._emailUploader === false)}>
-                        <span><span className="lab">{draft.answers._emailUploader !== false ? "☑" : "☐"} Email the customer a secure file-upload link</span><span className="note">pre-checked — sends an upload link so the customer can send files directly. Production waits on files either way.</span></span>
+                        <span><span className="lab">{draft.answers._emailUploader !== false ? "☑" : "☐"} Email the customer a secure file-upload link <HoverHelp>Pre-checked — sends an upload link so the customer can send files directly. Production waits on files either way.</HoverHelp></span></span>
                       </label>
                     )}
                   </div>
@@ -1493,8 +1492,7 @@ export default function App() {
             <div className="hb-card">
               {!scopeDraft ? (
                 <>
-                  <p className="hb-h">{scopeItems.length > 0 ? "Add another" : "What's the customer asking about?"}</p>
-                  <p className="hb-help">Pick what they're interested in — you'll jot a few rough details. No measurements or files needed yet.</p>
+                  <p className="hb-h">{scopeItems.length > 0 ? "Add another" : "What's the customer asking about?"}<HoverHelp>Pick what they're interested in — you'll jot a few rough details. No measurements or files needed yet.</HoverHelp></p>
                   <div className="hb-prodgrid">
                     {Object.entries(PRODUCTS).map(([key, p]) => (
                       <button key={key} className="hb-prod" onClick={() => setScopeDraft({ product: key, qty: "", size: "", io: "", notes: "" })}><div className="pn">{p.label}</div><div className="pb">{p.blurb}</div></button>
@@ -1611,12 +1609,10 @@ export default function App() {
             </div>
             {quoteView === "rep" && (
               <div style={{ maxWidth: 720 }}>
-                <p className="hb-h">Stage 5 — Quote &amp; approval</p><p className="hb-q">Send the proposal for approval</p>
-                <p className="hb-help">The quote bundles the intake summary with product-specific terms. Customer approval authorizes production (Step 1 of the roadmap).</p>
+                <p className="hb-h">Stage 5 — Quote &amp; approval</p><p className="hb-q">Send the proposal for approval<HoverHelp>The quote bundles the intake summary with product-specific terms. Customer approval authorizes production (Step 1 of the roadmap). In production: n8n sends via the email platform, logs the send to the SmartSuite opportunity, and the approval writes back to flip the SKU(s) to commercial-approved. Note: only Window Graphics T&Cs are customer-approved; other products use KB-derived interim terms pending legal review.</HoverHelp></p>
                 {!emailSent ? (
                   <div className="hb-sendbar"><div style={{ fontSize: 13 }}><div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", marginBottom: 4 }}>Ready to send to</div><b>{customer.contactName || customer.name || "customer"}</b> · {products.length} product(s) · {products.reduce((n, p) => n + p.flags.length, 0)} flag(s)</div><button className="hb-btn" onClick={() => setEmailSent(true)}>✉ Send quote</button></div>
                 ) : <div className="hb-sent"><span>✓</span><span>Quote sent to <b>{customer.contactName || customer.name || "customer"}</b>. {customerApproved ? "Approved — production authorized." : "Awaiting approval (switch to Customer quote to simulate)."}</span></div>}
-                <p className="hb-help">In production: n8n sends via the email platform, logs the send to the SmartSuite opportunity, and the approval writes back to flip the SKU(s) to commercial-approved. Note: only Window Graphics T&Cs are customer-approved; the other products use KB-derived interim terms pending legal review.</p>
                 <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(3)}>← Back to review</button><button className="hb-btn ghost" onClick={resetAll}>Start new intake ↺</button></div>
               </div>
             )}
@@ -1886,6 +1882,15 @@ function DimInput({ value, totalQty, productKey, onChange }) {
   );
 }
 
+function HoverHelp({ children }) {
+  return (
+    <span className="hb-iq-wrap" onClick={(e) => e.stopPropagation()}>
+      <button type="button" className="hb-iq" tabIndex={0} aria-label="More info">i</button>
+      <span className="hb-iq-pop">{children}</span>
+    </span>
+  );
+}
+
 function TimelineStrip({ tl, rush }) {
   if (!tl) return null;
   const badgeClass = !tl.feasible ? "no" : tl.tier.pct === 0 ? "ok" : tl.tier.pct <= 15 ? "light" : tl.tier.pct <= 30 ? "rush" : "heavy";
@@ -1904,9 +1909,8 @@ function TimelineStrip({ tl, rush }) {
       </div>
       {rush && (
         <div className="hb-cap">
-          <div className="hb-cap-l"><span>Press load that week (illustrative)</span><span>{tl.capacity}%</span></div>
+          <div className="hb-cap-l"><span>Press load that week<HoverHelp>Mock capacity signal — a real check would read live shop load from scheduling. Shown to illustrate what's possible.</HoverHelp></span><span>{tl.capacity}%</span></div>
           <div className="hb-cap-bar"><div className="hb-cap-fill" style={{ width: tl.capacity + "%", background: tl.capacity > 85 ? "var(--warn)" : "#3A6A8F" }} /></div>
-          <div className="hb-cap-note">Mock capacity signal — a real check would read live shop load from scheduling. Shown to illustrate what's possible.</div>
         </div>
       )}
       {!tl.feasible && <div className="hb-rushline no"><b>This date isn't achievable</b> even with rush — needs about {tl.needed} working days{tl.extra ? ` (includes ${tl.survey ? "survey" : ""}${tl.survey && tl.design ? " + " : ""}${tl.design ? "design" : ""} time)` : ""}, only {tl.available} available. Suggest moving the date or splitting the job.</div>}
