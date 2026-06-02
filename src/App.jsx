@@ -2429,7 +2429,8 @@ const STYLE = `
 .hb-prodhub-tile .matched{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--accent-d);text-transform:none;letter-spacing:0;font-weight:400;margin-top:3px;background:#FBF4E8;padding:1px 5px;border-radius:2px;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .hb-prodhub-tile .matched b{font-weight:600;color:var(--ink);}
 /* Custom / specialist-consult escape hatch */
-.hb-prodhub-tile.custom{border-style:dashed;border-color:var(--accent-d);background:#FBF4E8;grid-column:1 / -1;}
+.hb-prodhub-tile.custom{border-style:dashed;border-color:var(--accent-d);background:#FBF4E8;}
+.hb-prodhub-tile.custom.solo-row{width:100%;margin-bottom:12px;padding:13px 14px;}
 .hb-prodhub-tile.custom:hover{border-color:var(--accent);background:#F6E9CD;box-shadow:0 2px 0 var(--accent);}
 .hb-prodhub-tile.custom .lab{color:var(--accent-d);font-weight:600;}
 .hb-prodhub-tile.custom .lab small{display:block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:400;color:var(--ink2);margin-top:2px;text-transform:uppercase;letter-spacing:.06em;}
@@ -3533,6 +3534,12 @@ export default function App() {
                             </button>
                           ))}
                         </div>
+                        {/* Custom / specialist consult — escape hatch (always visible above the grid) */}
+                        <button type="button" className="hb-prodhub-tile custom solo-row" onClick={startCustomProduct}>
+                          <span className="icn">✨</span>
+                          <span className="lab">+ Custom / Specialist Consult<small>doesn't fit any of the above? flag for specialist scoping</small></span>
+                          <span className="pop">For bespoke, complex, or one-off projects (e.g., a 9-story Day/Night Koi tower wrap). Flags for a specialist to scope and quote — covers the ~10% that the standard products won't.</span>
+                        </button>
                         {visible.length === 0 ? (
                           <div className="hb-prodhub-empty">
                             No matches. <button type="button" onClick={() => { setProductSearch(""); setProductCategory("All"); }}>Clear filters</button>
@@ -3555,12 +3562,6 @@ export default function App() {
                                   </button>
                                 );
                               })}
-                              {/* Escape hatch — for projects that don't fit any standard product */}
-                              <button type="button" className="hb-prodhub-tile custom" onClick={startCustomProduct}>
-                                <span className="icn">✨</span>
-                                <span className="lab">+ Custom / Specialist Consult<small>doesn't fit any of the above? flag for specialist scoping</small></span>
-                                <span className="pop">For bespoke, complex, or one-off projects (e.g., a 9-story Day/Night Koi tower wrap). Flags for a specialist to scope and quote — covers the ~10% that the standard products won't.</span>
-                              </button>
                             </div>
                             {visible.length === 1 && q && <div className="hb-prodhub-enter">↵ Enter to open {PRODUCTS[visible[0]].label}</div>}
                           </>
