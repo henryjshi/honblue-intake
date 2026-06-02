@@ -43,6 +43,25 @@ const MATERIAL_KB = {
   "non-woven": { name: "Non-woven wallcovering", body: "Dimensionally stable, breathable, easier clean removal than vinyl. Paste-applied. A common modern commercial choice." },
   "antimicrobial-wallcovering": { name: "Antimicrobial wallcovering", body: "Wallcovering with an antimicrobial surface for healthcare and infection-control environments. Specified for patient rooms, exam rooms, clinical corridors." },
   "peel-and-stick-wallcovering": { name: "Peel-and-stick wallcovering", body: "Removable, self-adhesive wallcovering for tenant improvements, pop-ups, and rental properties. Designed for clean removal at end of lease — no paste, no professional removal." },
+  // ----- A-Frame Sign -----
+  "plasticade-a-frame": { name: "Plasticade A-Frame hardware (Signicade / Simpo II)", body: "Reusable sidewalk A-frame: Signicade Deluxe (24×36), Signicade MDX (18×24), or Simpo II (22×28 with Sign Rider). Tool-less Quick-Change slot lets the customer swap blanks per promotion. Outdoor placement requires sand ballast — Hawaii trade winds need max recommended weight." },
+  "corrugated-polypropylene": { name: "Corrugated polypropylene (Coroplast 4mm)", body: "The standard sidewalk A-frame and yard-sign blank — 1–2 year outdoor life. Lightweight, weather-resistant, low-cost. Quick-Change rotation friendly; customer can refresh blanks per promotion cycle." },
+  "foam-board": { name: "Foam board (3/16\" white)", body: "Lightweight rigid board for indoor sign blanks, POP, and event displays. Not suitable for outdoor — moisture warps it. Standard interior A-frame, retail counter, conference signage." },
+  "aluminum-sheet": { name: "Aluminum sheet (0.040\")", body: "Premium long-life rigid blank — multi-year service vs. Coroplast's 1–2 years. Used when the customer wants a permanent A-frame, ADA-adjacent identifier, or any rigid sign where corrosion-resistant longevity matters. Hawaii salt-air friendly." },
+  // ----- Acoustic Panel -----
+  "polysorb-acoustic-panel": { name: "Polysorb PET-fiber acoustic panel", body: "PET-fiber acoustic panel — 1/2\" smooth face (NRC 0.45, Class D) or 1\" ironed face (NRC 0.85, Class A). Class A fire rating on both. Catalog of solid colors; print-receptive face supports graphic-wrap option for branded environments. Tested per ISO 354 / ASTM C423." },
+  // ----- ADA Signage -----
+  "cast-acrylic-ada": { name: "Cast acrylic (1/8\" for ADA)", body: "Cast acrylic substrate for premium ADA signage with photopolymer raised characters and Braille. Hospital / institutional spec — multi-decade indoor service. Compliance-critical: contrast ratio, character height, mounting height all verified per ADA standard." },
+  "pvc-sheet-ada": { name: "PVC sheet (for entry-tier ADA)", body: "Lower-cost PVC substrate for entry-tier ADA signage with raster (engraved) Braille. Budget-constrained or low-volume programs. Still ADA-compliant but lower premium aesthetic vs. photopolymer-on-acrylic." },
+  // ----- Backlit Signage -----
+  "channel-letter-can": { name: "Channel letter cabinet (fabricated)", body: "Fabricated metal/acrylic channel letter can — outsourced to specialty channel letter shop or fabricated in-house. Forward-lit (translucent face glows) or reverse-channel halo-lit (opaque face, halo behind). Requires licensed electrician for permanent power; permit typically required." },
+  "3m-3635-blockout": { name: "3M 3635-220 Blockout film", body: "Opaque light-blocking vinyl used as the back layer in light boxes and channel letter constructions to prevent unwanted light leakage. Part of the 3M 3635 Light Management family." },
+  "3m-3635-diffuser": { name: "3M 3635-30 Diffuser film", body: "Translucent diffuser vinyl used in light boxes and channel letters to even out LED illumination across the face. Part of the 3M 3635 family." },
+  "3m-3635-daynight": { name: "3M 3635 Day/Night film", body: "Specialty translucent vinyl that displays different graphics in ambient daylight vs. backlit night conditions. Premium light-management product for storefronts and high-touch architectural signage." },
+  "backlit-acrylic": { name: "Backlit acrylic panel (1/4\"–1/2\")", body: "Clear or translucent acrylic for edge-lit signs and light box faces. Edge-lit construction uses LED strips at panel edges; very slim profile, premium architectural look. For light boxes, face is typically printed with a translucent vinyl front." },
+  // ----- Banner Fabric (SEG) -----
+  "seg-fabric": { name: "SEG dye-sublimation fabric", body: "Polyester knit fabric with sewn silicone-edge gasket. Dye-sub printed — vibrant, fabric-look, no visible mounting hardware. Designed for repeated install/remove cycles in a matching aluminum-extrusion SEG frame. Standard tradeshow backwall + architectural fabric panel substrate." },
+  "seg-frame-aluminum": { name: "SEG aluminum-extrusion frame", body: "Aluminum-extrusion frame system with silicone-edge slot (4.5mm standard) that holds SEG fabric in tension. Tradeshow systems are customer-portable; architectural systems are wall-mounted. Frame is a long-life capital purchase; fabric panel rotates with brand refresh." },
 };
 
 /* substrate override options per product — what the rep can swap to in Review */
@@ -51,6 +70,11 @@ const SUBSTRATE_OPTIONS = {
   wall_graphic: ["3m-ij40", "3m-ij180cv3", "3m-ij180mc-10ur", "3m-envision-lx480mc", "3m-ij8624"],
   floor_graphic: ["3m-ij40", "3m-envision-lx480mc"],
   wallpaper: ["type-ii-vinyl", "non-woven", "antimicrobial-wallcovering", "peel-and-stick-wallcovering"],
+  a_frame_sign: ["corrugated-polypropylene", "foam-board", "aluminum-sheet"],
+  acoustic_panel: ["polysorb-acoustic-panel"],
+  ada_signage: ["cast-acrylic-ada", "pvc-sheet-ada"],
+  backlit_signage: ["channel-letter-can", "3m-3635-blockout", "3m-3635-diffuser", "3m-3635-daynight", "backlit-acrylic"],
+  banner_fabric: ["seg-fabric"],
 };
 
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
@@ -110,6 +134,11 @@ const CONFIG = {
     wall_graphic: { proof: 3, production: 5, install: 2 },
     floor_graphic: { proof: 2, production: 4, install: 1 },
     wallpaper: { proof: 4, production: 7, install: 3 }, // wallcovering runs longer + survey
+    a_frame_sign: { proof: 2, production: 3, install: 1 },
+    acoustic_panel: { proof: 3, production: 7, install: 2 },
+    ada_signage: { proof: 4, production: 8, install: 2 },
+    backlit_signage: { proof: 5, production: 14, install: 3 }, // electrical + permit + LED specialty
+    banner_fabric: { proof: 4, production: 10, install: 2 }, // dye-sub often outsourced
   },
   surveyBuffer: 3, // extra business days when a site survey is needed before production
   designBuffer: 4, // extra when HONBLUE is creating the artwork (needs_design)
@@ -175,6 +204,57 @@ const CONFIG = {
         "Healthcare Antimicrobial Wallcovering": "Per infection-control protocol", "Peel-and-Stick (TI / Rental)": "Lease-duration; clean removal",
       },
       care: ["Clean per substrate guidance — most Type II vinyl wipes down with mild soap.", "Confirm humidity suitability for open-air Hawaii interiors at spec.", "Class A fire rating verified per substrate at quote.", "Professional removal recommended for paste-applied wallcovering."],
+      tcStatus: "kb-derived",
+    },
+    a_frame_sign: {
+      lifespanByComp: {
+        "Restaurant Sidewalk A-Frame": "Coroplast blank 1–2 yrs outdoor; hardware multi-year",
+        "Compact A-Frame": "Indoor foam blank 2–3 yrs; hardware multi-year",
+        "Real Estate Open House A-Frame": "Per-cycle blank refresh; hardware multi-year",
+        "Premium Long-Life A-Frame": "Aluminum blank 5+ yrs; hardware multi-year",
+      },
+      care: ["Wipe blank with mild soap and water; avoid pressure washing.", "Use sand ballast at the recommended weight for outdoor placement — Hawaii trade winds need max ballast.", "Bring indoors during storms and high-wind events.", "Store rotating blanks flat, out of direct sunlight, between deployments."],
+      tcStatus: "kb-derived",
+    },
+    acoustic_panel: {
+      lifespanByComp: {
+        "Raw Polysorb Acoustic Panel": "Indoor 10+ yrs typical",
+        "Graphic-Wrapped Acoustic Panel": "Indoor 7–10 yrs (graphic-face dependent)",
+        "Ceiling Acoustic Baffle": "Indoor 10+ yrs",
+        "Acoustic Consultant Tuned Project": "Per-spec — confirmed by consultant at design",
+      },
+      care: ["Vacuum with brush attachment; avoid wet cleaning of the fiber face.", "Dust occasionally with a soft dry cloth.", "Avoid moisture and steam — affects acoustic performance over time.", "In open-air Hawaii interiors, ventilate per project spec to protect PET fiber life."],
+      tcStatus: "kb-derived",
+    },
+    ada_signage: {
+      lifespanByComp: {
+        "Standard ADA Room Identification": "Indoor permanent — 10+ yrs",
+        "Entry-Tier ADA Signage": "Indoor 5–7 yrs",
+        "Full-Building ADA Program": "Indoor permanent — 10+ yrs",
+      },
+      care: ["Clean with soft cloth and mild soap — avoid abrasive cleaners that dull Braille tactile relief.", "Avoid solvents that damage photopolymer raised characters.", "If signage is moved or replaced, re-verify ADA mounting height (compliance is non-negotiable).", "Replace any sign with damaged Braille or character relief promptly."],
+      tcStatus: "kb-derived",
+    },
+    backlit_signage: {
+      lifespanByComp: {
+        "Forward-Lit Channel Letters": "Exterior 7–10 yrs (LEDs 3–5 yrs)",
+        "Halo-Lit Reverse Channel": "Exterior 7–10 yrs (LEDs 3–5 yrs)",
+        "Light Box / Cabinet Sign": "Exterior 7–10 yrs · Interior 10+ yrs",
+        "Backlit Window Graphic": "Interior 5–7 yrs",
+        "Edge-Lit Acrylic Panel": "Interior 10+ yrs",
+        "Specialty Day/Night Backlit": "Per-spec — specialist consult",
+      },
+      care: ["LED modules typically carry a 3–5 year separate warranty — check the sign-specific spec sheet.", "Avoid pressure washing — water intrusion damages electrical components.", "Annual visual inspection: water seal integrity, fastener corrosion (Hawaii salt-air).", "Replace failed LEDs proactively — uneven illumination is brand-damaging."],
+      tcStatus: "kb-derived",
+    },
+    banner_fabric: {
+      lifespanByComp: {
+        "Tradeshow SEG Backwall (fabric + frame)": "Multi-event reusable — 5+ yrs with care",
+        "Tradeshow SEG Reskin (fabric only)": "Multi-event reusable — 5+ yrs",
+        "Architectural SEG Panel (fabric + frame)": "Indoor 7–10 yrs",
+        "Architectural SEG Reskin": "Indoor 7–10 yrs",
+      },
+      care: ["SEG fabric is washable; spot-clean with mild soap.", "Fold and store in a fabric bag between events; avoid sharp creases.", "Avoid steam and direct sunlight during storage.", "Reinsert into the frame gently to avoid stretching the silicone-edge gasket."],
       tcStatus: "kb-derived",
     },
   },
@@ -499,6 +579,269 @@ const PRODUCTS = {
         if (a.segment === "healthcare") return { product: "Healthcare Antimicrobial Wallcovering", substrate: "antimicrobial-wallcovering", lifespanKey: "Healthcare Antimicrobial Wallcovering", wia: true };
         if (a.segment === "hospitality") return { product: "Hospitality Multi-Room Program", substrate: a.material === "nonwoven" ? "non-woven" : "type-ii-vinyl", lifespanKey: "Hospitality Multi-Room Program", wia: true };
         return { product: "Custom Commercial Wallcovering", substrate: a.material === "nonwoven" ? "non-woven" : "type-ii-vinyl", lifespanKey: "Custom Commercial Wallcovering", wia: true };
+      },
+    },
+  },
+
+  /* -------------------------------- A-FRAME SIGN -------------------------------- */
+  a_frame_sign: {
+    label: "A-Frame Sign",
+    blurb: "Sidewalk sandwich-board signage. Reusable Plasticade frame + custom-printed blank. Rotates per promotion.",
+    flow: {
+      questions: {
+        frame: {
+          order: 1, label: "Which A-frame system?",
+          help: "Pick by use case. Signicade Deluxe is the restaurant/retail standard. MDX is compact for counters and cafés. Simpo II takes a Sign Rider — real-estate open-house go-to.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "signicade_deluxe", defaultFlag: "Defaulted to Signicade Deluxe (most common) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "signicade_deluxe", label: "Signicade Deluxe", note: "24×36 — restaurant / retail standard" },
+            { value: "signicade_mdx", label: "Signicade MDX", note: "18×24 — compact / counter" },
+            { value: "simpo_ii", label: "Simpo II (Sign Rider)", note: "22×28 — real estate" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        blank: {
+          order: 2, label: "How long does the blank need to last?",
+          help: "Coroplast is the rotating-promo workhorse (1–2 yr outdoor). Foam is for indoor only. Aluminum is the long-life premium choice.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "coroplast", defaultFlag: "Defaulted to Coroplast (1–2 yr rotating promo) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "coroplast", label: "Rotating promo (1–2 yrs)", note: "Coroplast 4mm", kb: "corrugated-polypropylene" },
+            { value: "foam", label: "Indoor only", note: "foam board 3/16\"", kb: "foam-board" },
+            { value: "aluminum", label: "Permanent (multi-year)", note: "aluminum 0.040\"", kb: "aluminum-sheet" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        placement: {
+          order: 3, label: "Indoor or outdoor placement?", upfront: true,
+          unknown: "default", resolvedBy: "confirm", defaultValue: "outdoor", defaultFlag: "Defaulted to outdoor — confirm; outdoor needs ballast at max for Hawaii trade winds",
+          type: "single", pill: true,
+          options: [
+            { value: "outdoor", label: "Outdoor" },
+            { value: "indoor", label: "Indoor" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "A-frames" },
+        install: { order: 5, label: "Who sets it up on-site?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most A-frames are will-call pickup",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer pickup" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.frame === "signicade_mdx") return { product: "Compact A-Frame", substrate: a.blank === "aluminum" ? "aluminum-sheet" : a.blank === "foam" ? "foam-board" : "corrugated-polypropylene", lifespanKey: "Compact A-Frame", forced: [{ id: "plasticade-a-frame", reason: "Plasticade Signicade MDX hardware bundled with blank" }] };
+        if (a.frame === "simpo_ii") return { product: "Real Estate Open House A-Frame", substrate: "corrugated-polypropylene", lifespanKey: "Real Estate Open House A-Frame", forced: [{ id: "plasticade-a-frame", reason: "Plasticade Simpo II (Sign Rider compatible) hardware bundled with blank" }] };
+        if (a.blank === "aluminum") return { product: "Premium Long-Life A-Frame", substrate: "aluminum-sheet", lifespanKey: "Premium Long-Life A-Frame", forced: [{ id: "plasticade-a-frame", reason: "Plasticade hardware bundled with aluminum blank" }] };
+        return { product: "Restaurant Sidewalk A-Frame", substrate: a.blank === "foam" ? "foam-board" : "corrugated-polypropylene", lifespanKey: "Restaurant Sidewalk A-Frame", forced: [{ id: "plasticade-a-frame", reason: "Plasticade Signicade Deluxe hardware bundled with blank" }] };
+      },
+    },
+  },
+
+  /* -------------------------------- ACOUSTIC PANEL -------------------------------- */
+  acoustic_panel: {
+    label: "Acoustic Panel",
+    blurb: "PET-fiber sound-treatment panels for offices, hospitality, healthcare. Catalog colors or branded graphic-wrap.",
+    flow: {
+      questions: {
+        purpose: {
+          order: 1, label: "Acoustic spec or branded environment?",
+          help: "Sound treatment = pick from catalog colors (raw Polysorb). Branded = printed/graphic-wrapped face combining acoustic treatment with brand presence.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "acoustic", defaultFlag: "Defaulted to acoustic spec — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "acoustic", label: "Sound treatment", note: "raw Polysorb catalog color", kb: "polysorb-acoustic-panel" },
+            { value: "branded", label: "Branded environment", note: "graphic-wrapped face" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        mount: {
+          order: 2, label: "Wall-mounted or ceiling-suspended?",
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "wall", label: "Wall-mounted" },
+            { value: "ceiling", label: "Ceiling baffle / hanging" },
+          ],
+        },
+        thickness: {
+          order: 3, label: "Performance tier?",
+          help: "1/2\" gives basic comfort (NRC 0.45, Class D). 1\" is the open-office / conference standard (NRC 0.85, Class A).",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "one", defaultFlag: "Defaulted to 1\" (NRC 0.85, Class A) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "half", label: "1/2\" panel", note: "NRC 0.45 · Class D" },
+            { value: "one", label: "1\" panel", note: "NRC 0.85 · Class A" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        tuned: {
+          order: 4, label: "Acoustic-consultant-tuned project?",
+          help: "If a consultant is involved with documented RT60/STI/speech-privacy targets, this becomes a specialist project — Hz-band substrate selection matters.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to general comfort — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "no", label: "General comfort" },
+            { value: "yes", label: "Consultant-tuned project" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
+        install: { order: 6, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.tuned === "yes") return { product: "Acoustic Consultant Tuned Project", substrate: "polysorb-acoustic-panel", lifespanKey: "Acoustic Consultant Tuned Project", specialist: true };
+        if (a.mount === "ceiling") return { product: "Ceiling Acoustic Baffle", substrate: "polysorb-acoustic-panel", lifespanKey: "Ceiling Acoustic Baffle" };
+        if (a.purpose === "branded") return { product: "Graphic-Wrapped Acoustic Panel", substrate: "polysorb-acoustic-panel", lifespanKey: "Graphic-Wrapped Acoustic Panel" };
+        return { product: "Raw Polysorb Acoustic Panel", substrate: "polysorb-acoustic-panel", lifespanKey: "Raw Polysorb Acoustic Panel" };
+      },
+    },
+  },
+
+  /* -------------------------------- ADA SIGNAGE -------------------------------- */
+  ada_signage: {
+    label: "ADA Signage",
+    blurb: "Compliance-driven room ID, wayfinding, accessible-route signs. Photopolymer or raster Braille. Mounting-height critical.",
+    flow: {
+      questions: {
+        tier: {
+          order: 1, label: "Premium or entry-tier?",
+          help: "Premium = photopolymer raised characters + Braille on cast acrylic (hospital / institutional). Entry-tier = raster (engraved) Braille on PVC (budget-constrained or low-volume).",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "premium", defaultFlag: "Defaulted to premium photopolymer — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "premium", label: "Premium photopolymer", note: "cast acrylic — hospital / institutional", kb: "cast-acrylic-ada" },
+            { value: "entry", label: "Entry-tier raster", note: "PVC — budget", kb: "pvc-sheet-ada" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        scale: {
+          order: 2, label: "Project scale?",
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "small", label: "Single sign or <10" },
+            { value: "mid", label: "10–50 signs" },
+            { value: "large", label: "Full-building (50+)", note: "specialist program coordination", routeOut: false },
+          ],
+        },
+        outdoor: {
+          order: 3, label: "Indoor or outdoor accessible-route?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "indoor", defaultFlag: "Defaulted to indoor — confirm; outdoor ADA needs jurisdiction check",
+          type: "single", pill: true,
+          options: [
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor accessible-route", note: "specialty — confirm jurisdiction" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
+        install: { order: 5, label: "Who installs?",
+          help: "ADA install is compliance-critical — mounting height is verified per ADA spec. HONBLUE strongly preferred.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — ADA mounting height compliance",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.scale === "large") return { product: "Full-Building ADA Program", substrate: a.tier === "entry" ? "pvc-sheet-ada" : "cast-acrylic-ada", lifespanKey: "Full-Building ADA Program", specialist: true };
+        if (a.tier === "entry") return { product: "Entry-Tier ADA Signage", substrate: "pvc-sheet-ada", lifespanKey: "Entry-Tier ADA Signage" };
+        return { product: "Standard ADA Room Identification", substrate: "cast-acrylic-ada", lifespanKey: "Standard ADA Room Identification" };
+      },
+    },
+  },
+
+  /* -------------------------------- BACKLIT SIGNAGE -------------------------------- */
+  backlit_signage: {
+    label: "Backlit Signage",
+    blurb: "Illuminated signage — channel letters, light boxes, halo-lit, edge-lit. Specialty fabrication + electrical + permit work.",
+    flow: {
+      questions: {
+        type: {
+          order: 1, label: "Which kind of illumination?",
+          help: "Each construction type has different fabrication + electrical scope. Specialty day/night multi-layer is a one-off; routes to specialist.",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "channel_forward", label: "Forward-lit channel letters", note: "translucent face glows" },
+            { value: "channel_halo", label: "Halo-lit reverse channel", note: "opaque face, halo behind" },
+            { value: "light_box", label: "Light box / cabinet", note: "illuminated cabinet, printed face" },
+            { value: "backlit_window", label: "Backlit window graphic", note: "film against backlit glass" },
+            { value: "edge_lit", label: "Edge-lit acrylic", note: "slim architectural premium" },
+            { value: "specialty", label: "Multi-layer day/night specialty", note: "one-off — specialist consult", routeOut: true },
+          ],
+        },
+        placement: {
+          order: 2, label: "Indoor or outdoor?", upfront: true,
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "outdoor", label: "Outdoor (storefront / building)" },
+            { value: "indoor", label: "Indoor (lobby / garage)" },
+          ],
+        },
+        electrical: {
+          order: 3, label: "Electrical scope?",
+          help: "Permanent backlit needs a licensed electrician for power connection. Customer / GC can arrange separately, or HONBLUE coordinates.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE coordinating electrical — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "customer", label: "Customer / GC arranges" },
+            { value: "honblue", label: "HONBLUE coordinates" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
+        install: { order: 5, label: "Install scope?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — backlit install is specialty work",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.type === "specialty") return { product: "Specialty Day/Night Backlit", substrate: "TBD", lifespanKey: "Specialty Day/Night Backlit", specialist: true };
+        if (a.type === "channel_forward") return { product: "Forward-Lit Channel Letters", substrate: "channel-letter-can", lifespanKey: "Forward-Lit Channel Letters", specialist: true };
+        if (a.type === "channel_halo") return { product: "Halo-Lit Reverse Channel", substrate: "channel-letter-can", lifespanKey: "Halo-Lit Reverse Channel", specialist: true };
+        if (a.type === "light_box") return { product: "Light Box / Cabinet Sign", substrate: "3m-3635-diffuser", lifespanKey: "Light Box / Cabinet Sign", specialist: true };
+        if (a.type === "backlit_window") return { product: "Backlit Window Graphic", substrate: "3m-3635-daynight", lifespanKey: "Backlit Window Graphic" };
+        return { product: "Edge-Lit Acrylic Panel", substrate: "backlit-acrylic", lifespanKey: "Edge-Lit Acrylic Panel", specialist: true };
+      },
+    },
+  },
+
+  /* -------------------------------- BANNER FABRIC (SEG) -------------------------------- */
+  banner_fabric: {
+    label: "Banner — Fabric (SEG)",
+    blurb: "Dye-sub fabric panels in aluminum-extrusion frames. Tradeshow backwalls + architectural brand environments.",
+    flow: {
+      questions: {
+        use: {
+          order: 1, label: "Tradeshow display or architectural install?",
+          help: "Tradeshow = customer-portable system the customer transports event-to-event. Architectural = HONBLUE wall-mounts a fixed frame for a brand environment.",
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "tradeshow", label: "Tradeshow / event" },
+            { value: "architectural", label: "Architectural install" },
+          ],
+        },
+        frame: {
+          order: 2, label: "Customer already has the SEG frame?",
+          help: "Reskin = fabric only (refresh content in existing frame). Bundle = new fabric + matching aluminum-extrusion frame system.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "need_frame", defaultFlag: "Defaulted to fabric+frame bundle — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "have_frame", label: "Yes — fabric only (reskin)" },
+            { value: "need_frame", label: "No — need fabric + frame" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
+        install: { order: 4, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Tradeshow defaults to customer-installed (portable system)",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        const needFrame = a.frame !== "have_frame";
+        const forced = needFrame ? [{ id: "seg-frame-aluminum", reason: "Matching SEG aluminum-extrusion frame bundled with fabric" }] : [];
+        if (a.use === "tradeshow" && !needFrame) return { product: "Tradeshow SEG Reskin (fabric only)", substrate: "seg-fabric", lifespanKey: "Tradeshow SEG Reskin (fabric only)" };
+        if (a.use === "tradeshow") return { product: "Tradeshow SEG Backwall (fabric + frame)", substrate: "seg-fabric", lifespanKey: "Tradeshow SEG Backwall (fabric + frame)", forced };
+        if (!needFrame) return { product: "Architectural SEG Reskin", substrate: "seg-fabric", lifespanKey: "Architectural SEG Reskin" };
+        return { product: "Architectural SEG Panel (fabric + frame)", substrate: "seg-fabric", lifespanKey: "Architectural SEG Panel (fabric + frame)", forced };
       },
     },
   },
@@ -1037,6 +1380,10 @@ export default function App() {
     setFb(next);
     try { localStorage.setItem("hb_feedback", JSON.stringify(next)); } catch { /* in-memory only */ }
     if (FEEDBACK_ENDPOINT) { fetch(FEEDBACK_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) }).catch(() => {}); }
+    // Open the rep's default mail client with the feedback pre-filled to henry@honblue.com
+    const subject = `HONBLUE Intake Feedback — ${fbType === "broken" ? "Something's wrong" : "Suggestion"} on ${pageLabel}`;
+    const body = `Type: ${fbType}\nPage: ${pageLabel}\nTime: ${new Date(entry.ts).toLocaleString()}\n\n${entry.text}`;
+    window.location.href = `mailto:henry@honblue.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setFbText(""); setFbSaved(true); setTimeout(() => setFbSaved(false), 1600);
   }
   function fbExportText() { return fb.map((e) => `[${e.type}] ${e.page} · ${new Date(e.ts).toLocaleString()}\n${e.text}`).join("\n\n----\n\n"); }
@@ -2324,7 +2671,7 @@ export default function App() {
       {/* per-page rep feedback widget */}
       {fbOpen && (
         <div className="hb-fb-panel">
-          <div className="hb-fb-h"><div><div className="t">Feedback</div><div className="p">on: {pageLabel}</div></div><button className="x" onClick={() => setFbOpen(false)}>×</button></div>
+          <div className="hb-fb-h"><div><div className="t">Feedback</div><div className="p">on: {pageLabel} · sends to henry@honblue.com</div></div><button className="x" onClick={() => setFbOpen(false)}>×</button></div>
           <div className="hb-fb-b">
             <div className="hb-fb-type">
               <button className={fbType === "suggestion" ? "on" : ""} onClick={() => setFbType("suggestion")}>💡 Suggestion</button>
