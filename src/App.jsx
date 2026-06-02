@@ -78,6 +78,12 @@ const MATERIAL_KB = {
   "hb-dry-erase-vinyl": { name: "HB Dry Erase vinyl (FDC 4 mil)", body: "Promotional-grade dry-erase vinyl — cost-effective tier for retail, café, classroom, interactive POP environments. 4 mil printed vinyl with dry-erase surface. Lower premium than Walltalkers but appropriate for shorter-cycle or budget-constrained applications." },
   "seal-write-laminate": { name: "SEAL Write dry-erase conversion laminate", body: "Clear over-laminate that converts an existing printed wall graphic into a dry-erase surface. Used when the customer wants both branded graphic AND dry-erase functionality on the same wall — applied as a finishing layer over a standard printed wall mural." },
   "jessup-matador-floor-mat": { name: "Jessup Matador floor mat (40 mil fine-texture vinyl)", body: "Reverse-printed 40 mil fine-texture vinyl floor mat (Jessup item 6511). Lays flat without adhesive — no floor residue at event end. Reusable across multiple deployments. Optional clear non-slip backer (item 6015) adds placement security for high-traffic booths. Standard tradeshow floor-mat substrate." },
+  // ----- Magnetic, rigid-board family (kiosk / magnetic / POP / menu / rigid-board) -----
+  "magnetic-vinyl": { name: "Magnetic vinyl (printed flexible magnet sheet)", body: "Flexible magnetic substrate with print-receptive face. Used for vehicle-door removable branding, promotional fridge magnets, magnetic POS / shelf talkers, asset tags. Indoor multi-year; vehicle outdoor 1–3 yrs (UV-limited). Cleanly removable — no adhesive residue." },
+  "acrylic-sheet": { name: "Acrylic sheet (clear / colored cast)", body: "Cast acrylic sheet for premium clarity, depth, and durability — typically 1/8\" to 1/2\" thick. Used in rigid-board printing, menu boards, premium POP, edge-lit faces. CNC-routed, flame-polished, drilled for mounting hardware. 10+ year indoor service life; cast acrylic does not yellow." },
+  "polycarbonate": { name: "Polycarbonate sheet", body: "Impact-resistant rigid sheet substrate — used where breakage risk matters (high-traffic POP, industrial signage, glazing-adjacent). More durable than acrylic to impact; slightly less clear. Direct-flatbed printable." },
+  "honeycomb-paperboard": { name: "Falconboard / honeycomb paperboard", body: "Eco-positioned rigid board substrate — recyclable, paper-based core with print-receptive face. Used for sustainability-spec POP, event displays, and short-to-medium-term rigid printing where eco messaging matters. Indoor only — moisture-sensitive." },
+  "wood-substrate": { name: "Wood panel substrate", body: "Premium natural-material rigid panel (typically baltic birch ply, MDF, or finished wood face). Used for high-end retail, hospitality, premium architectural rigid signage where natural-material aesthetic matters. Direct flatbed printable; CNC routable." },
 };
 
 /* substrate override options per product — what the rep can swap to in Review */
@@ -101,6 +107,11 @@ const SUBSTRATE_OPTIONS = {
   event_floor_mat: ["jessup-matador-floor-mat"],
   flat_sign: ["acm", "pvc-sheet-6mm", "cast-acrylic-letters", "corrugated-polypropylene"],
   fleet_wrap: ["3m-ij180cv3", "3m-envision-lx480mc", "3m-ij180mc-10ur"],
+  kiosk_wrap: ["3m-ij180cv3", "3m-ij180mc-10ur"],
+  magnetic_sign: ["magnetic-vinyl"],
+  pop_retail: ["corrugated-polypropylene", "foam-board", "honeycomb-paperboard", "pvc-sheet-6mm"],
+  pos_menu_signage: ["pvc-sheet-6mm", "acrylic-sheet", "corrugated-polypropylene"],
+  rigid_board_print: ["corrugated-polypropylene", "foam-board", "honeycomb-paperboard", "pvc-sheet-6mm", "acm", "acrylic-sheet", "polycarbonate", "aluminum-sheet", "wood-substrate"],
 };
 
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
@@ -175,6 +186,11 @@ const CONFIG = {
     event_floor_mat: { proof: 2, production: 5, install: 0 },
     flat_sign: { proof: 3, production: 6, install: 2 },
     fleet_wrap: { proof: 4, production: 7, install: 3 },
+    kiosk_wrap: { proof: 4, production: 7, install: 3 },
+    magnetic_sign: { proof: 2, production: 3, install: 0 },
+    pop_retail: { proof: 3, production: 5, install: 1 },
+    pos_menu_signage: { proof: 3, production: 5, install: 1 },
+    rigid_board_print: { proof: 2, production: 4, install: 1 },
   },
   surveyBuffer: 3, // extra business days when a site survey is needed before production
   designBuffer: 4, // extra when HONBLUE is creating the artwork (needs_design)
@@ -390,6 +406,56 @@ const CONFIG = {
       care: ["Hand-wash only — avoid pressure washing and automated brush car washes.", "Use pH-neutral car wash soap; rinse thoroughly to remove salt.", "Park in shade when possible — Hawaii UV is the dominant wear factor.", "Inspect edges every 6 months; reseal as needed (especially marine-adjacent fleets)."],
       tcStatus: "customer-approved",
     },
+    kiosk_wrap: {
+      lifespanByComp: {
+        "Standard Kiosk Wrap": "Indoor 7+ yrs · Outdoor Hawaii 4–5 yrs",
+        "ATM Wrap": "Outdoor Hawaii 4–5 yrs with full lamination",
+        "Short-Term Promotional Kiosk Wrap": "1–3 yrs designed for clean removal",
+        "Equipment Wrap": "Indoor 5+ yrs (matches kiosk standard)",
+      },
+      care: ["Clean with soft cloth and mild soap; avoid solvents and ammonia cleaners.", "ATM and outdoor kiosks: inspect edges quarterly for lift; reseal as needed.", "Coordinate with kiosk owner / bank for service-window install access.", "Touch-wear is the main durability concern — laminate extends visible service life."],
+      tcStatus: "kb-derived",
+    },
+    magnetic_sign: {
+      lifespanByComp: {
+        "Vehicle Magnetic Sign": "Outdoor 1–3 yrs (UV-limited; removable for cleaning)",
+        "Promotional Magnet": "Indoor multi-year",
+        "Magnetic POS Sign": "Indoor multi-year; replace per campaign",
+        "Custom Magnetic Sign": "Per use context",
+      },
+      care: ["Remove vehicle magnets weekly to wipe down both sides — trapped moisture and dirt cause both paint damage and adhesion loss.", "Avoid surfaces with curves, body lines, or trim — magnets release on uneven surfaces.", "Indoor magnets: store flat or curl side out; avoid creasing.", "Clean with mild soap; rinse and dry thoroughly before reapplying."],
+      tcStatus: "kb-derived",
+    },
+    pop_retail: {
+      lifespanByComp: {
+        "Standard POP Signage": "Campaign duration (1–12 weeks)",
+        "Endcap Display Wrap": "Campaign to seasonal (weeks to months)",
+        "Premium In-Store Brand Activation": "Per-campaign (multi-component activation)",
+        "Multi-Location Chain POP Program": "Campaign duration · multi-location coordinated",
+      },
+      care: ["Most POP is campaign-disposable — replace at campaign end.", "For reusable endcaps with rigid components: store flat, out of sunlight.", "Multi-location programs: coordinate refresh shipments with chain operations.", "Premium activation: per-element care varies — check the project spec."],
+      tcStatus: "kb-derived",
+    },
+    pos_menu_signage: {
+      lifespanByComp: {
+        "Wall Menu Board": "Multi-year (rigid panel; printed face refresh per menu change)",
+        "Tabletop POS Signage": "Per-campaign (weeks to seasonal)",
+        "Translite / Backlit Menu Board": "5–7 yrs (illuminated; see Backlit Signage for full electrical scope)",
+        "Cooler / Case Decal": "1–2 yrs (refrigerated condensation accelerates wear)",
+      },
+      care: ["Wipe with soft cloth and mild soap; avoid grease cutters that damage face film.", "Menu changes: replace the printed face; the substrate carries longer.", "Cooler decals: inspect quarterly for edge lift caused by condensation cycling.", "Translite/backlit menus: see Backlit Signage care (LED warranty separate)."],
+      tcStatus: "kb-derived",
+    },
+    rigid_board_print: {
+      lifespanByComp: {
+        "Rigid Board — Economy (Coroplast / Foam)": "Indoor short-term · Outdoor Coroplast 6–18 months",
+        "Rigid Board — Standard (PVC / Falconboard)": "Indoor 10+ yrs (PVC) · Falconboard 1–3 yrs (eco)",
+        "Rigid Board — Premium Acrylic / Wood": "Indoor 10+ yrs (premium aesthetic)",
+        "Rigid Board — Outdoor Permanent (ACM / Aluminum)": "Outdoor 10+ yrs substrate · graphic surface 5–7 yrs Hawaii",
+      },
+      care: ["Clean with soft cloth and mild soap; avoid solvents on PVC, foam, and Falconboard.", "Wood substrate: protect from moisture; finish per spec.", "Acrylic: avoid abrasive cleaners that scratch the surface.", "Outdoor ACM / aluminum: annual fastener inspection for Hawaii salt-air corrosion."],
+      tcStatus: "kb-derived",
+    },
   },
 
   // shared roadmap + general terms (window draft is the basis; universal enough to apply across products)
@@ -431,6 +497,11 @@ const PRODUCT_META = {
   event_floor_mat: { icon: "🟦", category: "Wall & Glass", keywords: ["floor mat", "tradeshow", "booth", "event", "matador", "jessup", "reusable", "non-slip", "event floor mat", "reusable floor mat", "repositionable floor mat", "portable floor mat", "tradeshow floor mat", "exhibition floor mat", "counter mat", "counter-top mat", "mouse pad", "branded mouse pad", "car dealer floor mat", "showroom floor mat", "movie theater counter mat", "museum floor mat", "educational facility floor mat", "no-adhesive floor mat", "no-glue floor mat", "jessup matador", "matador mat", "40 mil floor mat", "reverse-print floor mat", "reverse print mat", "heavy gauge floor graphic", "custom printed mat", "branded floor graphic mat", "retail rotation floor mat"] },
   flat_sign: { icon: "🪪", category: "Rigid Signs", keywords: ["flat sign", "rigid", "acm", "pvc", "dibond", "wayfinding", "exterior", "interior", "fire rated", "fr core", "rigid sign", "rigid panel sign", "building identification sign", "interior commercial sign", "yard sign", "construction sign"] },
   fleet_wrap: { icon: "🚚", category: "Banners & Wraps", keywords: ["fleet", "vehicle", "wrap", "mcs", "3m", "ij180", "envision", "removable", "marine", "pdaa", "certified install", "car wrap", "vehicle wrap", "full vehicle wrap", "full wrap", "fleet graphics", "vehicle graphics", "vinyl wrap", "truck wrap", "bus wrap", "van wrap"] },
+  kiosk_wrap: { icon: "🏧", category: "Banners & Wraps", keywords: ["kiosk", "atm", "wrap", "ij180", "equipment", "compound-curve", "atm wrap", "information kiosk wrap", "kiosk graphics", "kiosk vinyl", "equipment wrap", "sweeper bot wrap", "telecom kiosk wrap", "retail kiosk wrap", "branded kiosk"] },
+  magnetic_sign: { icon: "🧲", category: "Rigid Signs", keywords: ["magnetic", "magnet", "removable", "vehicle door", "fridge", "promotional", "magnetic sign", "branded magnet", "promotional magnet", "business card magnet", "refrigerator magnet", "fridge magnet", "locker magnet", "magnetic decal", "magnetic id", "magnetic asset tag", "magnetic banner", "magnetic display", "removable magnetic sign", "magnetic name tag", "magnetic shelf talker", "magnetic pos sign", "magnetic identification sign", "magnetic safety sign", "magnetic instructional sign", "branded fridge magnet", "real estate magnet", "real estate business card magnet", "service business magnet", "household services magnet", "emergency contact magnet", "sports team magnet", "school team magnet"] },
+  pop_retail: { icon: "🛒", category: "Rigid Signs", keywords: ["pop", "point of purchase", "retail", "endcap", "shelf talker", "aisle", "campaign", "in-store", "pop signage", "point-of-purchase", "point-of-purchase display", "retail graphics", "retail signage", "endcap display", "aisle sign", "hang tag", "hang tag signage", "retail display", "in-store signage", "promotional retail signage", "sandwich-board sign", "a-frame sign"] },
+  pos_menu_signage: { icon: "🍽️", category: "Rigid Signs", keywords: ["menu", "menu board", "pos", "restaurant", "beverage", "cooler", "translite", "menu signage", "beverage menu", "table tent", "table-tent card", "bar menu", "drink menu", "cocktail menu", "distributor pos", "liquor pos", "bottle glorifier", "shelf strip", "case card", "back-bar sign", "cooler door cling", "hyble menumaker program", "chain-restaurant menu program", "qsr menu board", "translite menu"] },
+  rigid_board_print: { icon: "🟪", category: "Rigid Signs", keywords: ["rigid", "board", "flatbed", "pvc", "acm", "acrylic", "falconboard", "coroplast", "foam", "wood", "polycarbonate", "aluminum", "sintra", "celtec", "dibond", "rigid board print", "rigid board sign", "rigid board", "rigid boards", "rigid display board", "rigid panel", "rigid sign", "printed board", "printed boards", "print on board", "print on rigid", "direct print rigid", "direct print on rigid", "direct-to-rigid print", "direct print sign", "rigid display", "pvc sign", "pvc board", "pvc panel", "pvc print", "sintra board", "sintra sign", "sintra panel", "sintra print", "celtec", "celtec board", "print on pvc", "print on sintra", "3mm pvc sign"] },
 };
 
 /* ============================================================================
@@ -1489,6 +1560,257 @@ const PRODUCTS = {
         if (a.removability === "yes") return { product: "Short-Term Promotional Fleet Wrap", substrate: "3m-ij180mc-10ur", lifespanKey: "Short-Term Promotional Fleet Wrap", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate for MCS warranty path" }] };
         if (a.marine === "yes") return { product: "Marine-Adjacent Fleet Wrap", substrate: "3m-ij180cv3", lifespanKey: "Marine-Adjacent Fleet Wrap", forced: [{ id: "3m-overlaminate", reason: "Enhanced edge-sealing on standard MCS recipe" }] };
         return { product: "Standard Full Vehicle Wrap", substrate: "3m-ij180cv3", lifespanKey: "Standard Full Vehicle Wrap", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate for MCS warranty path" }] };
+      },
+    },
+  },
+
+  /* -------------------------------- KIOSK WRAP -------------------------------- */
+  kiosk_wrap: {
+    label: "Kiosk Wrap",
+    blurb: "Kiosks, ATMs, equipment — compound-curve vinyl wrap install. Vehicle-wrap skill set.",
+    flow: {
+      questions: {
+        duration: {
+          order: 1, label: "Permanent identification or rotating promotional?",
+          help: "Permanent uses standard 3M IJ180Cv3 cast vinyl. Rotating campaigns use ultra-removable IJ180mC-10UR for clean removal at end of season.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "permanent", defaultFlag: "Defaulted to permanent — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "permanent", label: "Permanent (multi-year)" },
+            { value: "rotating", label: "Rotating (quarterly / seasonal)", note: "ultra-removable" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        placement: {
+          order: 2, label: "Indoor or outdoor?", upfront: true,
+          unknown: "default", resolvedBy: "confirm", defaultValue: "indoor", defaultFlag: "Defaulted to indoor — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor (ATM / exterior)", note: "full lamination" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        type: {
+          order: 3, label: "Kiosk or equipment?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "kiosk", defaultFlag: "Defaulted to kiosk — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "kiosk", label: "Stationary kiosk / ATM" },
+            { value: "equipment", label: "Equipment (robots, dispensers)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "kiosks" },
+        install: { order: 5, label: "Who installs?",
+          help: "Compound-curve technique = vehicle-wrap install crew. HONBLUE 3M / UASG certified.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — compound-curve technique",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE (certified install)" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.duration === "rotating") return { product: "Short-Term Promotional Kiosk Wrap", substrate: "3m-ij180mc-10ur", lifespanKey: "Short-Term Promotional Kiosk Wrap", forced: [{ id: "3m-overlaminate", reason: "Overlaminate protects touch-wear surface" }] };
+        if (a.type === "equipment") return { product: "Equipment Wrap", substrate: "3m-ij180cv3", lifespanKey: "Equipment Wrap", forced: [{ id: "3m-overlaminate", reason: "Overlaminate protects touch-wear surface" }] };
+        if (a.placement === "outdoor") return { product: "ATM Wrap", substrate: "3m-ij180cv3", lifespanKey: "ATM Wrap", forced: [{ id: "3m-overlaminate", reason: "Full lamination required for outdoor / ATM" }] };
+        return { product: "Standard Kiosk Wrap", substrate: "3m-ij180cv3", lifespanKey: "Standard Kiosk Wrap", forced: [{ id: "3m-overlaminate", reason: "Overlaminate protects touch-wear surface" }] };
+      },
+    },
+  },
+
+  /* -------------------------------- MAGNETIC SIGN -------------------------------- */
+  magnetic_sign: {
+    label: "Magnetic Sign",
+    blurb: "Printed flexible magnets — removable vehicle branding, fridge / locker / POS magnets, asset tags.",
+    flow: {
+      questions: {
+        use: {
+          order: 1, label: "Where will it go?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "vehicle", label: "Vehicle door / panel", note: "removable branding" },
+            { value: "office", label: "Fridge / locker / office", note: "small promotional" },
+            { value: "retail", label: "Retail POS / shelf talker" },
+            { value: "asset", label: "Asset tag / instructional / safety" },
+          ],
+        },
+        size: {
+          order: 2, label: "Format?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "medium", defaultFlag: "Defaulted to medium — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "small", label: "Business card / promotional" },
+            { value: "medium", label: "Truck / car door" },
+            { value: "large", label: "Large format" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "magnets" },
+        install: { order: 4, label: "Who applies?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — magnets are self-apply",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer pickup / DIY" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.use === "vehicle") return { product: "Vehicle Magnetic Sign", substrate: "magnetic-vinyl", lifespanKey: "Vehicle Magnetic Sign" };
+        if (a.use === "office") return { product: "Promotional Magnet", substrate: "magnetic-vinyl", lifespanKey: "Promotional Magnet" };
+        if (a.use === "retail") return { product: "Magnetic POS Sign", substrate: "magnetic-vinyl", lifespanKey: "Magnetic POS Sign" };
+        return { product: "Custom Magnetic Sign", substrate: "magnetic-vinyl", lifespanKey: "Custom Magnetic Sign" };
+      },
+    },
+  },
+
+  /* -------------------------------- POP / RETAIL -------------------------------- */
+  pop_retail: {
+    label: "POP / Retail Display",
+    blurb: "Point-of-purchase signage — shelf talkers, endcaps, brand activations, multi-location chain programs.",
+    flow: {
+      questions: {
+        scale: {
+          order: 1, label: "Single piece or multi-component?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "single", label: "Single piece", note: "shelf talker / aisle / hang tag" },
+            { value: "endcap", label: "Endcap / wrap display" },
+            { value: "activation", label: "Premium multi-touchpoint activation", note: "coordinated specialist program" },
+          ],
+        },
+        duration: {
+          order: 2, label: "Campaign duration?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "short", defaultFlag: "Defaulted to short campaign (1–12 weeks) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "short", label: "1–12 weeks" },
+            { value: "mid", label: "3–6 months (seasonal)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        locations: {
+          order: 3, label: "Single location or multi-location chain?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "single", defaultFlag: "Defaulted to single location — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "single", label: "Single location" },
+            { value: "multi", label: "Multi-location chain", note: "neighbor-island / central distribution" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size (per piece)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "pieces" },
+        install: { order: 5, label: "Who deploys?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — POP is typically merchandiser-deployed",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE deploys" }, { value: "customer", label: "Customer / merchandiser" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.scale === "activation") return { product: "Premium In-Store Brand Activation", substrate: "pvc-sheet-6mm", lifespanKey: "Premium In-Store Brand Activation", specialist: true };
+        if (a.locations === "multi") return { product: "Multi-Location Chain POP Program", substrate: "corrugated-polypropylene", lifespanKey: "Multi-Location Chain POP Program" };
+        if (a.scale === "endcap") return { product: "Endcap Display Wrap", substrate: "corrugated-polypropylene", lifespanKey: "Endcap Display Wrap" };
+        return { product: "Standard POP Signage", substrate: "corrugated-polypropylene", lifespanKey: "Standard POP Signage" };
+      },
+    },
+  },
+
+  /* -------------------------------- POS / MENU SIGNAGE -------------------------------- */
+  pos_menu_signage: {
+    label: "POS / Menu Signage",
+    blurb: "Restaurant + beverage menus — wall menu boards, table tents, cooler decals, translite backlit menus.",
+    flow: {
+      questions: {
+        format: {
+          order: 1, label: "What kind?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "menu_board", label: "Wall menu board", note: "rigid panel, mounted" },
+            { value: "tabletop", label: "Table tent / shelf strip / case card" },
+            { value: "cooler", label: "Cooler door / case decal" },
+            { value: "translite", label: "Translite / backlit menu", note: "see Backlit Signage for full scope", routeOut: true },
+          ],
+        },
+        duration: {
+          order: 2, label: "Service life?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "seasonal", defaultFlag: "Defaulted to seasonal — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "campaign", label: "Limited promo (weeks)" },
+            { value: "seasonal", label: "Seasonal (months)" },
+            { value: "permanent", label: "Permanent menu (multi-year)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size (per piece)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "pieces" },
+        install: { order: 4, label: "Who installs?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most POS is self-install",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.format === "translite") return { product: "Translite / Backlit Menu Board", substrate: "acrylic-sheet", lifespanKey: "Translite / Backlit Menu Board", specialist: true };
+        if (a.format === "cooler") return { product: "Cooler / Case Decal", substrate: "3m-ij40", lifespanKey: "Cooler / Case Decal" };
+        if (a.format === "tabletop") return { product: "Tabletop POS Signage", substrate: "corrugated-polypropylene", lifespanKey: "Tabletop POS Signage" };
+        return { product: "Wall Menu Board", substrate: "pvc-sheet-6mm", lifespanKey: "Wall Menu Board" };
+      },
+    },
+  },
+
+  /* -------------------------------- RIGID BOARD PRINT -------------------------------- */
+  rigid_board_print: {
+    label: "Rigid Board Print",
+    blurb: "Direct-flatbed printing on rigid substrates — PVC, ACM, acrylic, foam, Falconboard, wood, aluminum.",
+    flow: {
+      questions: {
+        placement: {
+          order: 1, label: "Indoor or outdoor?", upfront: true,
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor" },
+          ],
+        },
+        duration: {
+          order: 2, label: "Service life?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "mid", defaultFlag: "Defaulted to multi-year indoor — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "short", label: "Single-event / short-term" },
+            { value: "mid", label: "Multi-year indoor" },
+            { value: "long", label: "Multi-year outdoor / permanent" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        tier: {
+          order: 3, label: "Substrate tier / aesthetic?",
+          help: "Economy = budget volume (Coroplast, foam). Standard = commercial (PVC, Falconboard). Premium = high-end aesthetic (acrylic, wood, ACM, aluminum).",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "standard", defaultFlag: "Defaulted to standard PVC / Falconboard tier — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "economy", label: "Economy", note: "Coroplast / foam" },
+            { value: "standard", label: "Standard", note: "PVC / Falconboard" },
+            { value: "premium", label: "Premium", note: "Acrylic / wood / ACM / aluminum" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        eco: {
+          order: 4, label: "Eco / sustainability spec?",
+          showIf: { placement: ["indoor"] }, optional: true, unknown: "default", defaultValue: "no", defaultFlag: "",
+          type: "single", pill: true,
+          options: [
+            { value: "yes", label: "Yes — Falconboard / wood preferred" },
+            { value: "no", label: "No — standard substrate" },
+          ],
+        },
+        dimensions: { order: 5, label: "Size (per board)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "boards" },
+        install: { order: 6, label: "Who installs?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most rigid-board work is will-call",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer (will-call)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.placement === "outdoor") {
+          if (a.duration === "long" || a.tier === "premium") return { product: "Rigid Board — Outdoor Permanent (ACM / Aluminum)", substrate: a.tier === "premium" ? "aluminum-sheet" : "acm", lifespanKey: "Rigid Board — Outdoor Permanent (ACM / Aluminum)" };
+          return { product: "Rigid Board — Economy (Coroplast / Foam)", substrate: "corrugated-polypropylene", lifespanKey: "Rigid Board — Economy (Coroplast / Foam)" };
+        }
+        if (a.tier === "premium") return { product: "Rigid Board — Premium Acrylic / Wood", substrate: a.eco === "yes" ? "wood-substrate" : "acrylic-sheet", lifespanKey: "Rigid Board — Premium Acrylic / Wood" };
+        if (a.tier === "economy") return { product: "Rigid Board — Economy (Coroplast / Foam)", substrate: "foam-board", lifespanKey: "Rigid Board — Economy (Coroplast / Foam)" };
+        return { product: "Rigid Board — Standard (PVC / Falconboard)", substrate: a.eco === "yes" ? "honeycomb-paperboard" : "pvc-sheet-6mm", lifespanKey: "Rigid Board — Standard (PVC / Falconboard)" };
       },
     },
   },
