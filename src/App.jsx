@@ -132,48 +132,238 @@ const SUBSTRATE_OPTIONS = {
   yard_sign: ["corrugated-polypropylene", "acm"],
 };
 
+/* ============================================================================
+   KB SCHEMA LAYER — sub-batches 22–25 (schema v1.0)
+   Coded against _schema.md / _vocabularies.md, which are the authoritative contract.
+   NOTE: the sub-batch-22 SME closure log records a DIFFERENT enum set for the three
+   install fields (install_environment / install_scope_modifiers / mounting_method).
+   Per Henry's 2026-06-02 decision the schema+vocab values below are authoritative for
+   the intake tool; the SME-log values are treated as stale pending KB reconciliation.
+   ========================================================================== */
+const KB_ENUMS = {
+  // install dimensions (labor entries + composition labor blocks)
+  install_environment: ["interior", "exterior_standard", "exterior_high_elevation", "exterior_marine_adjacent", "active_business", "active_clinical", "active_jobsite"],
+  install_scope_modifiers: ["surface_prep", "existing_removal", "permit_pulling", "electrical_coordination", "structural_engineering", "high_elevation_equipment", "night_install", "infection_control", "traffic_control"],
+  mounting_method: ["adhesive_mount", "vhb_tape", "through_bolt", "stand_off", "french_cleat", "pad_mount", "magnetic", "flag_mount", "post_mount", "direct_print"],
+  // product/composition enums
+  customization_flag: ["yes", "no", "limited"],
+  substrate_tier: ["budget", "standard", "premium", "specialty"],
+  production_mode: ["in_house", "outsourced", "hybrid"],
+  division: ["lfg", "reprographics", "digital_print", "offset_print", "promotional_items", "rentals", "managed_print_services", "direct_mail"],
+};
+const TIER_RANK = { budget: 0, standard: 1, premium: 2, specialty: 3 };
+const TIER_LABEL = { budget: "Budget", standard: "Standard", premium: "Premium", specialty: "Specialty" };
+const DIVISION_LABEL = { lfg: "LFG (Large Format Graphics)", reprographics: "Reprographics", digital_print: "Digital Print", offset_print: "Offset Print", promotional_items: "Promotional Items", rentals: "Rentals", managed_print_services: "Managed Print Services", direct_mail: "Direct Mail" };
+
+// YAML 1.1 quirk (documented in _vocabularies.md next to customization_flag): unquoted
+// yes/no parse as YAML booleans. Coerce boolean true→"yes", false→"no"; "limited" is string-only.
+function customFlag(v) {
+  if (v === true || v === "yes") return "yes";
+  if (v === false || v === "no") return "no";
+  if (v === "limited") return "limited";
+  return "no";
+}
+// pull the first integer out of a KB size string ("54 x roll-length", "240 x 1000 …", "54_width");
+// returns null for prose values ("panel_widths", "Multi-room unlimited") so no false size flags fire.
+function parseInches(v) { if (v == null) return null; const m = String(v).match(/\d+/); return m ? parseInt(m[0], 10) : null; }
+// graceful substrate-label resolution: degrade to a prettified id when the id isn't in
+// MATERIAL_KB (handles the 14 alias-renamed / not-yet-authored substrate IDs without crashing).
+function substrateLabel(id) {
+  if (!id) return "—";
+  if (MATERIAL_KB[id]) return MATERIAL_KB[id].name;
+  return id.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+function substrateResolved(id) { return !!(id && MATERIAL_KB[id]); }
+
+/* Per-product KB fields (sub-batch 24–25). The four primary flows are transcribed verbatim
+   from products/*.md. Production posture for the 11 hybrid products is from the sub-batch-24
+   SME list (partners empty → treat as hybrid-with-unknown-partner). Products without an entry
+   here fall back to in_house + their SUBSTRATE_OPTIONS roster; full per-product transcription
+   of the remaining ~28 products is TODO (see verify summary). */
+const HYBRID_UNKNOWN_PARTNER = ["window_graphic", "a_frame_sign", "ada_signage", "backlit_signage", "banner_fabric", "dimensional_letters", "flat_sign", "pop_retail", "step_and_repeat_backdrop", "t3versaframe", "tradeshow_display"];
+
+// Products that typically involve on-site work — drive the install-address (F-1) and
+// on-call scheduling-capture (F-2) sections.
+const INSTALL_PRODUCTS = new Set(["fleet_wrap", "wall_graphic", "window_graphic", "wallpaper", "floor_graphic", "building_wrap", "kiosk_wrap", "ada_signage", "barricade_graphic", "flat_sign", "dimensional_letters", "backlit_signage"]);
+const SCHED_WINDOWS = ["Morning 7–11am", "Midday 11am–2pm", "Afternoon 2–5pm", "Flexible"];
+
+// site_survey.requirement transcribed from every products/*.md (KB sub-batch 25). Drives the
+// Size widget: "always" → HONBLUE survey path; "conditional"/"never" → rep enters measurements
+// and the client confirms them at quote approval (no self-survey gate during spec).
+const SITE_SURVEY = {
+  window_graphic: "conditional", wall_graphic: "conditional", floor_graphic: "conditional", wallpaper: "always",
+  a_frame_sign: "never", acoustic_panel: "always", ada_signage: "always", backlit_signage: "always",
+  banner_fabric: "conditional", banner_mesh: "conditional", banner_vinyl: "conditional", barricade_graphic: "conditional",
+  building_wrap: "always", custom_sticker: "never", dimensional_letters: "always", dry_erase_wall: "always",
+  event_floor_mat: "never", flat_sign: "conditional", fleet_wrap: "conditional", kiosk_wrap: "conditional",
+  magnetic_sign: "never", pop_retail: "never", pos_menu_signage: "never", rigid_board_print: "never",
+  step_and_repeat_backdrop: "never", t3versaframe: "conditional", tradeshow_display: "never",
+  tradeshow_hardware_rental: "never", vehicle_decal: "never", wall_art_poster_print: "never",
+  wall_protection_coating: "conditional", wayfinding_system: "always", yard_sign: "never",
+};
+// File options are KB-driven: the "catalog — no file needed" option only applies where the
+// product's KB roster includes a pre-decorated / non-printable (catalog-selected) substrate.
+function productSupportsCatalog(key) {
+  return (PRODUCT_KB[key]?.eligible_substrates || []).some((s) => /not printable|pre-decorated|decorative|catalog/i.test(s.notes || ""));
+}
+
+const PRODUCT_KB = {
+  window_graphic: {
+    division: "lfg", default_production_mode: "hybrid", default_outsource_partners: [],
+    eligible_substrates: [
+      { id: "3m-ij40", tier: "standard", use_context: "indoor_permanent", notes: "Standard printed window vinyl" },
+      { id: "3m-ij8150-clearview", tier: "premium", use_context: "indoor_permanent", notes: "Optically clear cast; high-end window work" },
+      { id: "3m-8170-perforated-window", tier: "specialty", use_context: "outdoor_permanent", notes: "One-way vision (P40 / P50 perforated)" },
+      { id: "3m-fasara-glass-finishes", tier: "specialty", use_context: "indoor_permanent", notes: "Pre-decorated polyester decorative film (not printable)" },
+    ],
+    size_constraints: { max_unsemmed_in: "54 x roll-length", seaming_required_above: "54_width", max_practical_in: "240 x 1000 (seamed assembly)", oversize_handling: "Above 54-inch width: produced in seamed panels (2–3 in overlap), match-cut at install. Above max practical: refer to building-wrap product or outsource." },
+    site_survey: { requirement: "conditional", conditions: "Large-format storefront, multi-window programs, perforated one-way-vision installs (visibility check). Not required for standard single-window decals." },
+    customization_scope: { custom_size: true, custom_shape: true, custom_finish: true, custom_substrate: true, pricing_implication: "Substrate selection by use (clear / perforated / frosted). Custom shape via Zünd." },
+  },
+  wall_graphic: {
+    division: "lfg", default_production_mode: "in_house", default_outsource_partners: [],
+    eligible_substrates: [
+      { id: "3m-ij35", tier: "budget", use_context: "indoor_temporary", notes: "Short-cycle promotional / event wall work" },
+      { id: "3m-ij40", tier: "standard", use_context: "indoor_permanent", notes: "Standard wall vinyl; mid-tier interior" },
+      { id: "3m-ij180cv3", tier: "premium", use_context: "indoor_permanent", notes: "Premium wall vinyl; durable indoor / exterior wall" },
+      { id: "3m-ij180mc-10ur", tier: "premium", use_context: "indoor_temporary", notes: "Ultra-removable for tenant-rental / short-cycle walls" },
+      { id: "3m-envision-lx480mc", tier: "specialty", use_context: "indoor_permanent", notes: "Non-PVC; GREENGUARD; specifier-driven projects" },
+    ],
+    size_constraints: { max_unsemmed_in: "54 x roll-length", seaming_required_above: "54_width", max_practical_in: "240 x 1000 (seamed assembly)", oversize_handling: "Above 54-inch width: seamed panels (2–3 in overlap), match-cut at install. Above max practical: refer to building-wrap product or outsource." },
+    site_survey: { requirement: "conditional", conditions: "Non-standard surfaces (textured, brick, glass curtain wall), large multi-panel installs, ceiling-area work. Not required for standard prepared drywall under 8×10 ft." },
+    customization_scope: { custom_size: true, custom_shape: true, custom_finish: true, custom_substrate: true, pricing_implication: "Substrate tier drives cost. Removability variant for short-cycle. Specialty finish via laminate sub-mode." },
+  },
+  floor_graphic: {
+    division: "lfg", default_production_mode: "in_house", default_outsource_partners: [],
+    eligible_substrates: [
+      { id: "3m-ij40", tier: "standard", use_context: "indoor_permanent", notes: "Standard floor graphic film" },
+      { id: "3m-ij180cv3", tier: "premium", use_context: "indoor_permanent", notes: "Premium floor film; longer service life" },
+      { id: "3m-3645-floor-laminate", tier: "standard", use_context: "indoor_permanent", notes: "REQUIRED — UL410-rated luster floor laminate" },
+    ],
+    size_constraints: { max_unsemmed_in: "54 x roll-length", seaming_required_above: "54_width", max_practical_in: "240 x 1000 (seamed assembly)", oversize_handling: "Above 54-inch width: seamed panels, match-cut at install. Above max practical: refer to building-wrap product or outsource." },
+    site_survey: { requirement: "conditional", conditions: "Unusual floor surfaces (tile grout lines, polished/sealed concrete compatibility), high-traffic specs. Not required for standard prepared interior floor." },
+    customization_scope: { custom_size: true, custom_shape: true, custom_finish: "limited", custom_substrate: "limited", pricing_implication: "UL410 laminate is required (non-optional). Custom shape via Zünd. Premium substrate for longer service." },
+  },
+  wallpaper: {
+    division: "lfg", default_production_mode: "in_house", default_outsource_partners: [],
+    eligible_substrates: [
+      { id: "peel-and-stick-wallcovering", tier: "budget", use_context: "indoor_temporary", notes: "DIY-friendly; short-cycle / tenant-rental" },
+      { id: "commercial-vinyl-wallcovering", tier: "standard", use_context: "indoor_permanent", notes: "CCC-W-408D Type II; commercial workhorse" },
+      { id: "non-woven-wallcovering", tier: "premium", use_context: "indoor_permanent", notes: "Paste-the-wall; lower-VOC; premium aesthetic" },
+      { id: "textile-wallcovering", tier: "specialty", use_context: "indoor_permanent", notes: "Premium architectural (Phillip Jeffries tier)" },
+      { id: "antimicrobial-wallcovering", tier: "specialty", use_context: "indoor_permanent", notes: "Healthcare-spec (ISO 22196 / EPA-registered)" },
+    ],
+    size_constraints: { max_unsemmed_in: "54 x roll-length per panel", seaming_required_above: "panel_widths", max_practical_in: "Multi-room unlimited (per panel sequencing)", oversize_handling: "Wallcovering is inherently panel-based; pattern repeat and seam matching are core install skills." },
+    site_survey: { requirement: "always", conditions: "Wall-prep verification, pattern-repeat planning, room-by-room sequencing, and paste-system selection all require a site survey." },
+    customization_scope: { custom_size: true, custom_shape: false, custom_finish: "limited", custom_substrate: true, pricing_implication: "Substrate tier drives cost (Type II < non-woven < antimicrobial < textile). Per-square-foot pricing common." },
+  },
+};
+
+// Resolve a product's production posture (KB entry first, then the hybrid SME list, else in_house).
+function productionPosture(productKey) {
+  const kb = PRODUCT_KB[productKey];
+  const mode = kb?.default_production_mode || (HYBRID_UNKNOWN_PARTNER.includes(productKey) ? "hybrid" : "in_house");
+  const partners = kb?.default_outsource_partners || [];
+  return { mode, partners, unknownPartner: (mode === "hybrid" || mode === "outsourced") && partners.length === 0 };
+}
+
+// Size check: requested dims vs KB size_constraints → seaming path or oversize / partner-referral.
+function kbSizeFlags(productKey, dims) {
+  const sc = PRODUCT_KB[productKey]?.size_constraints;
+  if (!sc || !dims) return [];
+  const sides = [parseInt(dims.w_in) || 0, parseInt(dims.h_in) || 0].filter((n) => n > 0);
+  if (!sides.length) return [];
+  const reqMin = Math.min(...sides), reqMax = Math.max(...sides);
+  const seamAbove = parseInches(sc.seaming_required_above) ?? parseInches(sc.max_unsemmed_in);
+  const maxPractical = parseInches(sc.max_practical_in);
+  const out = [];
+  if (maxPractical && reqMax > maxPractical) {
+    out.push({ qid: "_kbSize", type: "stop", text: `Requested size (${reqMax} in) exceeds max practical (${maxPractical} in) — refer to building-wrap product or an outsource partner; this can't be a standard quote.` });
+  } else if (seamAbove && reqMin > seamAbove) {
+    out.push({ qid: "_kbSize", type: "def", text: `Requested size (${reqMin} in min side) exceeds ${seamAbove} in unseamed — seaming path: produced in seamed panels (2–3 in overlap), match-cut at install.` });
+  }
+  return out;
+}
+
+// All KB-derived flags pushed onto a part at commit (and surfaced live in the spec sidebar).
+function kbCommitFlags(productKey, comp, answers) {
+  const kb = PRODUCT_KB[productKey];
+  const out = [];
+  const { mode, partners, unknownPartner } = productionPosture(productKey);
+  if (mode === "hybrid" || mode === "outsourced") {
+    if (unknownPartner) out.push({ qid: "_kbPartner", type: "confirm", text: `Production posture: ${mode} — outsource partner not yet assigned in KB (SME-pending). Confirm partner before quote.` });
+    else out.push({ qid: "_kbPartner", type: "info", text: `Production posture: ${mode} via ${partners.join(", ")}. Sales decision pending: show partner to customer (transparent) or wrap under HONBLUE.` });
+  }
+  if (kb?.site_survey?.requirement === "always") out.push({ qid: "_kbSurvey", type: "survey", text: `Site survey REQUIRED — auto-scheduled. ${kb.site_survey.conditions || ""}`.trim() });
+  else if (kb?.site_survey?.requirement === "conditional") out.push({ qid: "_kbSurvey", type: "info", text: `Site survey may be required: ${kb.site_survey.conditions || "see KB conditions"}` });
+  out.push(...kbSizeFlags(productKey, answers?.dimensions));
+  if (answers?.install === "honblue") out.push({ qid: "_kbInstall", type: "info", text: "Install labor line: capture install_environment + mounting_method + scope modifiers (KB enums available; per-labor-entry tagging is SME-pending — sub-batch 22)." });
+  return out;
+}
+
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
 // In production: hydrated from HubSpot via a server-side fetch on account selection.
 // Shape mirrors what a real CRM card + AR-aging pull would surface to the rep.
 const MOCK_HUBSPOT = {
   "Kona Brewing Co.": {
     industry: "Restaurant / F&B",
+    address: { street: "75-5629 Kuakini Hwy", city: "Kailua-Kona", stateZip: "HI 96740" },
     contact: { name: "Sara Tanaka", title: "Marketing Director", email: "sara.tanaka@konabrewing.com", phone: "808-394-5662" },
+    contacts: [
+      { name: "Derek Lau", title: "Operations Manager", email: "derek.lau@konabrewing.com", phone: "808-394-5610", role: "Install/Facilities" },
+      { name: "Aimee Wong", title: "Accounts Payable", email: "ap@konabrewing.com", phone: "808-394-5600", role: "Billing" },
+    ],
     owner: "Jay Iwamoto", lifecycle: "Customer", lastActivity: "2026-05-18", customerSince: 2019, paymentTerms: "Net 30",
     balance: { total: 0, current: 0, d30: 0, d60: 0, d90: 0 }, creditHold: false,
     recentJobs: [
-      { date: "2026-04-22", what: "Storefront window decals — Kailua location", amount: 2840 },
-      { date: "2025-11-08", what: "Floor graphics — taproom re-brand", amount: 1620 },
+      { date: "2026-04-22", what: "Storefront window decals — Kailua location", amount: 2840, product: "window_graphic", matchSpec: { label: "Clear-View storefront decal", answers: { graphic_type: "printed", coverage: "selective", exposure: "exterior", location: "storefront", durability: "mid", install: "honblue" } } },
+      { date: "2025-11-08", what: "Floor graphics — taproom re-brand", amount: 1620, product: "floor_graphic", matchSpec: { label: "Standard indoor floor graphic", answers: { io: "indoor", green: "no", duration: "standard", riser: "floor", install: "honblue" } } },
     ],
   },
   "Outrigger Resorts": {
     industry: "Hospitality / Hotel",
+    address: { street: "2375 Kuhio Ave", city: "Honolulu", stateZip: "HI 96815" },
     contact: { name: "Marcus Aiona", title: "Facilities Manager", email: "maiona@outrigger.com", phone: "808-921-6014" },
+    contacts: [
+      { name: "Janet Kahale", title: "VP Marketing", email: "jkahale@outrigger.com", phone: "808-921-6000", role: "Approver" },
+      { name: "Outrigger AP", title: "Accounts Payable", email: "ap@outrigger.com", phone: "808-921-6099", role: "Billing" },
+      { name: "Sole Vaipulu", title: "Engineering Lead", email: "svaipulu@outrigger.com", phone: "808-921-6041", role: "Install/Facilities" },
+    ],
     owner: "Dani Chun", lifecycle: "Customer", lastActivity: "2026-05-29", customerSince: 2014, paymentTerms: "Net 45",
     balance: { total: 4280, current: 4280, d30: 0, d60: 0, d90: 0 }, creditHold: false,
     recentJobs: [
-      { date: "2026-05-12", what: "Waikiki Beachcomber wallcovering refresh — 24 rooms", amount: 38400 },
-      { date: "2026-02-04", what: "Lobby window film — Outrigger Reef", amount: 6850 },
+      { date: "2026-05-12", what: "Waikiki Beachcomber wallcovering refresh — 24 rooms", amount: 38400, product: "wallpaper", matchSpec: { label: "Type II commercial wallcovering", answers: { segment: "hospitality", install: "honblue" } } },
+      { date: "2026-02-04", what: "Lobby window film — Outrigger Reef", amount: 6850, product: "window_graphic", matchSpec: { label: "Clear-View partition film", answers: { graphic_type: "printed", coverage: "selective", exposure: "interior", location: "partition", durability: "long", install: "honblue" } } },
       { date: "2025-09-18", what: "Conference signage program", amount: 2420 },
     ],
   },
   "Queen's Health Systems": {
     industry: "Healthcare / Medical",
+    address: { street: "1301 Punchbowl St", city: "Honolulu", stateZip: "HI 96813" },
     contact: { name: "Dr. Liana Pacheco", title: "Facilities Coordinator", email: "lpacheco@queens.org", phone: "808-547-4321" },
+    contacts: [
+      { name: "Ben Oshiro", title: "Capital Projects PM", email: "boshiro@queens.org", phone: "808-547-4300", role: "Approver" },
+      { name: "Queen's AP", title: "Accounts Payable", email: "payables@queens.org", phone: "808-547-4000", role: "Billing" },
+    ],
     owner: "Jay Iwamoto", lifecycle: "Customer", lastActivity: "2026-04-30", customerSince: 2017, paymentTerms: "Net 60",
     balance: { total: 12450, current: 6200, d30: 4100, d60: 2150, d90: 0 }, creditHold: false,
     recentJobs: [
-      { date: "2026-03-15", what: "Antimicrobial wallcovering — exam rooms (Punchbowl)", amount: 14200 },
-      { date: "2025-12-02", what: "Wayfinding floor decals", amount: 3680 },
+      { date: "2026-03-15", what: "Antimicrobial wallcovering — exam rooms (Punchbowl)", amount: 14200, product: "wallpaper", matchSpec: { label: "Healthcare antimicrobial wallcovering", answers: { segment: "healthcare", install: "honblue" } } },
+      { date: "2025-12-02", what: "Wayfinding floor decals", amount: 3680, product: "floor_graphic", matchSpec: { label: "Sustainability floor graphic", answers: { io: "indoor", green: "yes", duration: "standard", riser: "floor", install: "honblue" } } },
     ],
   },
   "ABC Stores": {
     industry: "Retail / Storefront",
+    address: { street: "766 Pohukaina St", city: "Honolulu", stateZip: "HI 96813" },
     contact: { name: "Kawika Yamamoto", title: "Operations Manager", email: "kyamamoto@abcstores.com", phone: "808-591-2550" },
+    contacts: [
+      { name: "Lori Fujimoto", title: "Marketing Manager", email: "lfujimoto@abcstores.com", phone: "808-591-2511", role: "CC only" },
+      { name: "ABC AP", title: "Accounts Payable", email: "ap@abcstores.com", phone: "808-591-2500", role: "Billing" },
+    ],
     owner: "Dani Chun", lifecycle: "Customer", lastActivity: "2026-03-12", customerSince: 2011, paymentTerms: "Net 30",
     balance: { total: 8920, current: 0, d30: 1240, d60: 3200, d90: 4480 }, creditHold: true,
     recentJobs: [
-      { date: "2026-01-20", what: "Storefront window graphics — Waikiki Bch Walk", amount: 4480 },
+      { date: "2026-01-20", what: "Storefront window graphics — Waikiki Bch Walk", amount: 4480, product: "window_graphic", matchSpec: { label: "Perforated storefront vision", answers: { graphic_type: "printed", coverage: "perforated", perf_ratio: "P40", exposure: "exterior", location: "storefront", durability: "mid", install: "honblue" } } },
       { date: "2025-08-11", what: "Multi-location decal campaign", amount: 14600 },
     ],
   },
@@ -2357,6 +2547,7 @@ const STYLE = `
 .hb-step{flex:1;padding:11px 14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);border-right:1px solid var(--line);}
 .hb-step:last-child{border-right:none;}.hb-step .n{font-family:'IBM Plex Mono',monospace;font-size:10px;opacity:.6;display:block;}
 .hb-step.active{background:var(--ink);color:var(--paper2);}.hb-step.done{background:var(--paper2);}.hb-step.done .n{color:var(--accent-d);opacity:1;}
+.hb-step.clickable{cursor:pointer;}.hb-step.clickable:hover{background:#EDE6D6;text-decoration:underline;}.hb-step.clickable .n{text-decoration:none;}
 .hb-grid{display:grid;grid-template-columns:1fr 360px;gap:26px;align-items:start;}@media(max-width:840px){.hb-grid{grid-template-columns:1fr;}}
 .hb-card{background:var(--white);border:1px solid var(--line);padding:22px;}
 .hb-h{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink2);margin:0 0 4px;}
@@ -2468,8 +2659,8 @@ const STYLE = `
 .hb-duebar .lnk:hover{color:var(--ink);}
 .hb-duebar input[type=date]{padding:4px 8px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;border:1px solid var(--line);background:var(--white);color:var(--ink);}
 .hb-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dotted #2B3947;font-size:12.5px;}
-.hb-line .k{color:#8A98A6;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px;}
-.hb-line .v{text-align:right;font-weight:500;max-width:62%;}.hb-line .v.pending{color:#5E6B79;font-style:italic;font-weight:400;}
+.hb-line .k{color:#8A98A6;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px;flex:0 1 44%;white-space:normal;line-height:1.35;word-break:break-word;}
+.hb-line .v{text-align:right;font-weight:500;max-width:62%;word-break:break-word;}.hb-line .v.pending{color:#5E6B79;font-style:italic;font-weight:400;}
 .hb-forced{margin:2px 18px 0;padding:10px 0;border-top:1px solid #2B3947;}
 .hb-forced .fl{display:flex;gap:8px;font-size:11.5px;color:#D8DEE4;align-items:flex-start;padding:4px 0;}
 .hb-forced .lock{color:var(--accent);flex-shrink:0;}
@@ -2875,8 +3066,9 @@ function partTimeline(product, answers) {
 /* ------------------------------ the component ------------------------------ */
 export default function App() {
   const [stage, setStage] = useState(0);
-  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true });
-  const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "" });
+  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
+  const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "" });
+  const [navConfirm, setNavConfirm] = useState(null); // D-1: { to } pending back-nav confirmation
   const [products, setProducts] = useState([]);
   const [selProd, setSelProd] = useState(null);   // which product family is being specced
   const [draft, setDraft] = useState(null);        // { answers, flags }
@@ -2887,10 +3079,11 @@ export default function App() {
   const [productCategory, setProductCategory] = useState("All");
   const productSearchRef = useRef(null);
   const [quoteView, setQuoteView] = useState("rep");
+  const [quoteRecipient, setQuoteRecipient] = useState(""); // G-1: selected send-to email
   const [emailSent, setEmailSent] = useState(false);
   const [customerApproved, setCustomerApproved] = useState(false);
   const [itemActions, setItemActions] = useState({});  // { [idx]: { status: "pending"|"approved"|"hold", comment, commentOpen } }
-  const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false });
+  const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false });
   function updateItemAction(idx, patch) {
     setItemActions((m) => ({ ...m, [idx]: { status: "pending", comment: "", commentOpen: false, ...m[idx], ...patch } }));
   }
@@ -2980,8 +3173,8 @@ export default function App() {
     const a = draft.answers, dm = a.dimensions;
     const qtyOk = qtyTotal(a) > 0;
     const measured = dm?.mode === "measured" && dimInches(dm.w_ft, dm.w_in) > 0 && dimInches(dm.h_ft, dm.h_in) > 0;
-    const acksOk = dm?.mode !== "measured" || (dm.acks?.fit && dm.acks?.adhesion && dm.acks?.access);
-    const dimOk = (dm?.mode === "survey" || measured) && acksOk;
+    // Self-survey acknowledgments are no longer a spec-time gate — they moved to quote approval.
+    const dimOk = dm?.mode === "survey" || measured;
     const expOk = !exposureQ || (a[exposureQ.id] !== undefined && a[exposureQ.id] !== "" && a[exposureQ.id] !== "unknown") || a["__proxy_" + exposureQ.id];
     const filesOk = !!a._partArtwork;
     return qtyOk && dimOk && expOk && filesOk;
@@ -3216,6 +3409,14 @@ export default function App() {
   function skipOptional(qid, q) {
     setDraft((d) => ({ ...d, answers: { ...d.answers, [qid]: q.defaultValue, ["__skipped_" + qid]: true } }));
   }
+  // E-3 · prefill product-spec answers from a prior matching job; tag each as "matched" for confirm/override.
+  function applyMatchSpec(ms) {
+    setDraft((d) => {
+      const answers = { ...d.answers };
+      Object.entries(ms.answers || {}).forEach(([k, v]) => { answers[k] = v; answers["_matched_" + k] = true; });
+      return { ...d, answers, _matchedFrom: ms.label };
+    });
+  }
 
   function commitProduct() {
     const ans = draft.answers, comp = flow.resolve(ans), allFlags = [...draft.flags];
@@ -3226,20 +3427,25 @@ export default function App() {
     if (comp.wia) allFlags.push({ qid: "_", type: "info", text: "Wallcovering install (WIA discipline) — distinct from vinyl graphic install." });
     if (ans._partArtwork === "unknown") allFlags.push({ qid: "_", type: "confirm", text: ans._emailUploader !== false ? "No files yet — secure upload link will be emailed to the customer; production waits on files." : "No files yet, no upload link queued — follow up to collect files before production." });
     if (ans._partArtwork === "needs_design") allFlags.push({ qid: "_", type: "info", text: "Design help requested — adds design step + time before proof." });
+    // KB sub-batch 22–25 derived flags: production posture / partner attribution, site-survey
+    // routing (always→auto-schedule, conditional→ask), size_constraints (seaming / oversize),
+    // and install labor-line capture.
+    allFlags.push(...kbCommitFlags(selProd, comp, ans));
     const blocking = allFlags.filter((f) => flagLevel(f.type) === "block");
     const status = (comp.specialist || comp.assess) ? "specialist" : blocking.length === 0 ? "clean" : "pending";
     const quantity = { originals: parseInt(ans._originals) || 0, copies: parseInt(ans._copies) || 0 };
     const clonedFrom = draft.clone ? { sku: draft.clone.fromSku, name: draft.clone.fromName } : null;
-    setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork: ans._partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom }]);
+    setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork: ans._partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom, soId: job.so ? `${job.so}-${p.length + 1}` : null }]);
     setDraft(null); setSelProd(null); setDueEdit(false);
   }
   function resetAll() {
     setStage(0); setProducts([]); setDraft(null); setSelProd(null);
     setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
-    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true });
-    setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "" });
-    setQuoteView("rep"); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
-    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false });
+    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
+    setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "" });
+    setNavConfirm(null);
+    setQuoteView("rep"); setQuoteRecipient(""); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
+    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false });
     setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   }
 
@@ -3248,11 +3454,36 @@ export default function App() {
   function openKb(id) { const m = MATERIAL_KB[id]; if (m) setKbPopup({ id, ...m }); }
   function openInfo(name, body) { setKbPopup({ name, body, generic: true }); }
   function openPortal() {
-    setPortal((p) => p.seeded ? { ...p } : { ...p, seeded: true, dayOfName: customer.contactName || "", dayOfEmail: customer.email || "", dayOfPhone: customer.phone || "" });
+    setPortal((p) => {
+      if (p.seeded) return { ...p };
+      // F-2: if a rep captured scheduling on the call, pre-fill the portal from it.
+      const sched = products.map((x) => x.answers?._sched).find((s) => s && !s.skipped && (s.date || s.window || s.access || s.onsite));
+      return {
+        ...p, seeded: true,
+        dayOfName: (sched?.onsite) || customer.contactName || "",
+        dayOfEmail: customer.email || "",
+        dayOfPhone: customer.phone || "",
+        deliveryDate: sched?.date || p.deliveryDate || "",
+        entry: [sched?.access, sched?.window ? `Preferred window: ${sched.window}` : ""].filter(Boolean).join(" · ") || p.entry || "",
+        prefilled: !!sched,
+      };
+    });
     setQuoteView("portal");
   }
   function setSlots(slots) { setPortal((p) => ({ ...p, slots })); }
   function togglePortalReady(k) { setPortal((p) => ({ ...p, readiness: { ...p.readiness, [k]: !p.readiness[k] } })); }
+
+  // G-1: recipients for this job = primary account contact + any added contacts (with a real email).
+  const jobContacts = (() => {
+    const acct = MOCK_HUBSPOT[customer.name];
+    const primaryEmail = customer.email || acct?.contact?.email || "";
+    const list = [];
+    if (primaryEmail || customer.contactName) list.push({ name: customer.contactName || acct?.contact?.name || "Primary contact", email: primaryEmail, role: "Primary / Approver" });
+    (customer.contacts || []).forEach((c) => { if (c.email || c.name) list.push({ name: c.name, email: c.email, role: c.role }); });
+    return list.filter((c) => c.email);
+  })();
+  const quoteSendEmail = quoteRecipient || jobContacts[0]?.email || "";
+  const quoteSendName = jobContacts.find((c) => c.email === quoteSendEmail)?.name || customer.contactName || customer.name || "customer";
 
   function SpecSidebar() {
     const ans = draft?.answers || {};
@@ -3262,15 +3493,17 @@ export default function App() {
         <div className="hb-spec-h">Live Spec — {selProd ? PRODUCTS[selProd].label : ""}</div>
         <div className="hb-spec-b">
           <div className="hb-line"><span className="k">Product</span><span className={"v" + (liveComp?.product ? "" : " pending")}>{liveComp?.product || "pending"}</span></div>
+          {job.so && <div className="hb-line"><span className="k">SKU</span><span className="v">{job.so}-{products.length + 1}</span></div>}
           <div className="hb-line"><span className="k">Qty</span><span className={"v" + (qtyTotal(ans) > 0 ? "" : " pending")}>{qtyTotal(ans) > 0 ? `${qtyTotal(ans)} (${parseInt(ans._originals) || 0} new / ${parseInt(ans._copies) || 0} reprint)` : "pending"}</span></div>
           <div className="hb-line"><span className="k">Size</span><span className={"v" + (ans.dimensions?.mode ? "" : " pending")}>{ans.dimensions?.mode ? dimLabel(ans.dimensions, qtyTotal(ans)) : "pending"}</span></div>
           {exposureQ && <div className="hb-line"><span className="k">In/Out</span><span className={"v" + (ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? "" : " pending")}>{ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? ans[exposureQ.id] : "pending"}</span></div>}
           <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
           <div className="hb-line"><span className="k">Files</span><span className={"v" + (artLabel ? "" : " pending")}>{artLabel ? artLabel.split(" ").slice(0, 4).join(" ") : "pending"}</span></div>
+          {ans._repNotes && <div className="hb-line"><span className="k">Rep notes</span><span className="v" style={{ fontStyle: "italic", color: "#B7C2CC" }}>{ans._repNotes}</span></div>}
           {visibleQs.filter((q) => q.type !== "dimensions" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
             let v = ans[q.id]; if (Array.isArray(v)) v = v.length ? v.join(", ") : "none";
-            else { const o = q.options?.find((o) => o.value === ans[q.id]); v = o ? o.label.replace(/\(.*\)/, "").slice(0, 32) : v; }
-            return <div className="hb-line" key={q.id}><span className="k">{q.label.split(/[?(]/)[0].slice(0, 22)}</span><span className="v">{v}</span></div>;
+            else { const o = q.options?.find((o) => o.value === ans[q.id]); v = o ? o.label.replace(/\(.*\)/, "").trim() : v; }
+            return <div className="hb-line" key={q.id}><span className="k">{q.specLabel || q.label.split(/[?(]/)[0].trim()}</span><span className="v">{v}</span></div>;
           })}
         </div>
         {liveComp?.forced?.length > 0 && (
@@ -3278,6 +3511,80 @@ export default function App() {
             {liveComp.forced.map((f, i) => <div className="fl" key={i}><span className="lock">🔒</span><span><b>Always included:</b> {MATERIAL_KB[f.id]?.name || f.id}. {f.reason}</span></div>)}
           </div>
         )}
+        {selProd && (() => {
+          const kb = PRODUCT_KB[selProd];
+          const post = productionPosture(selProd);
+          const ans = draft?.answers || {};
+          const tone = { fontSize: 11, color: "var(--ink2)" };
+          if (!kb) return (
+            <div className="hb-forced" style={{ background: "var(--paper2)" }}>
+              <div className="fl"><span><b>KB sub-batch 22–25:</b> per-product fields not yet transcribed for this product. Production posture: <b>{post.mode}</b>{post.unknownPartner ? " · outsource partner TBD (SME-pending)" : ""}. Division: LFG.</span></div>
+            </div>
+          );
+          const cur = liveComp?.substrate;
+          const subs = kb.eligible_substrates.slice().sort((a, b) => (TIER_RANK[a.tier] ?? 9) - (TIER_RANK[b.tier] ?? 9));
+          const curIdx = subs.findIndex((s) => s.id === cur);
+          const cheaper = curIdx > 0 ? subs[curIdx - 1] : null;
+          const premium = curIdx >= 0 && curIdx < subs.length - 1 ? subs[curIdx + 1] : null;
+          const sizeFlags = kbSizeFlags(selProd, ans.dimensions);
+          const cs = kb.customization_scope;
+          const cflags = [["Size", customFlag(cs.custom_size)], ["Shape", customFlag(cs.custom_shape)], ["Finish", customFlag(cs.custom_finish)], ["Substrate", customFlag(cs.custom_substrate)]];
+          const flagColor = (v) => v === "yes" ? "var(--ok)" : v === "limited" ? "var(--warn)" : "var(--ink2)";
+          return (
+            <div style={{ border: "1px solid var(--line)", background: "var(--white)", padding: "10px 12px", margin: "0 0 10px" }}>
+              <div style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".07em", color: "var(--ink2)", marginBottom: 8, fontWeight: 600 }}>KB intelligence · sub-batch 22–25</div>
+
+              {/* production posture + partner attribution */}
+              <div style={{ ...tone, marginBottom: 8 }}>
+                <b style={{ color: "var(--ink)" }}>Production:</b> {post.mode}
+                {post.mode !== "in_house" && (post.unknownPartner
+                  ? <span style={{ color: "var(--warn)" }}> · partner TBD (SME-pending) — confirm before quote</span>
+                  : <span> · via {post.partners.join(", ")}</span>)}
+              </div>
+
+              {/* eligible substrates + tier swaps */}
+              <div style={{ marginBottom: 8 }}>
+                <div style={{ ...tone, marginBottom: 4 }}><b style={{ color: "var(--ink)" }}>Substrate tiers</b> {cur && curIdx < 0 && <span style={{ color: "var(--ink2)" }}>(resolved “{substrateLabel(cur)}” not tier-mapped in KB)</span>}</div>
+                {subs.map((s) => (
+                  <div key={s.id} style={{ display: "flex", gap: 6, alignItems: "baseline", fontSize: 11, color: s.id === cur ? "var(--ink)" : "var(--ink2)", fontWeight: s.id === cur ? 600 : 400 }}>
+                    <span style={{ width: 62, flexShrink: 0, color: flagColor("limited"), textTransform: "uppercase", fontSize: 9.5, letterSpacing: ".04em" }}>{TIER_LABEL[s.tier]}</span>
+                    <span>{s.id === cur ? "▸ " : ""}{substrateLabel(s.id)}{!substrateResolved(s.id) && <span title="substrate id not yet in substrates/ — degraded label"> ⚠</span>}</span>
+                  </div>
+                ))}
+                {(cheaper || premium) && (
+                  <div style={{ ...tone, marginTop: 5, fontStyle: "italic" }}>
+                    Offer: {cheaper && <>cheaper → <b>{TIER_LABEL[cheaper.tier]}</b> ({substrateLabel(cheaper.id)})</>}{cheaper && premium && " · "}{premium && <>premium → <b>{TIER_LABEL[premium.tier]}</b> ({substrateLabel(premium.id)})</>}
+                  </div>
+                )}
+              </div>
+
+              {/* live size-constraint check */}
+              <div style={{ ...tone, marginBottom: 8 }}>
+                <b style={{ color: "var(--ink)" }}>Size check:</b>{" "}
+                {!ans.dimensions ? <span>enter size to check seaming / oversize</span>
+                  : sizeFlags.length === 0 ? <span style={{ color: "var(--ok)" }}>within unseamed limits</span>
+                  : sizeFlags.map((f, i) => <div key={i} style={{ color: f.type === "stop" ? "var(--stop)" : "var(--warn)" }}>{f.type === "stop" ? "⛔ " : "✂ "}{f.text}</div>)}
+              </div>
+
+              {/* site survey */}
+              <div style={{ ...tone, marginBottom: 8 }}>
+                <b style={{ color: "var(--ink)" }}>Site survey:</b>{" "}
+                {kb.site_survey.requirement === "always" ? <span style={{ color: "var(--stop)" }}>ALWAYS — auto-schedule a visit</span>
+                  : kb.site_survey.requirement === "conditional" ? <span style={{ color: "var(--warn)" }}>conditional — ask: {kb.site_survey.conditions}</span>
+                  : <span>not required</span>}
+              </div>
+
+              {/* customization scope toggles */}
+              <div style={{ ...tone, marginBottom: 4 }}>
+                <b style={{ color: "var(--ink)" }}>Custom:</b>{" "}
+                {cflags.map(([lab, v], i) => <span key={i} style={{ marginRight: 8, color: flagColor(v) }}>{lab}: {v}</span>)}
+              </div>
+              <div style={{ ...tone, fontStyle: "italic", marginBottom: 6 }}>{cs.pricing_implication}</div>
+
+              <div style={{ fontSize: 9.5, color: "var(--ink2)", textTransform: "uppercase", letterSpacing: ".05em" }}>Division: {DIVISION_LABEL[kb.division] || kb.division}</div>
+            </div>
+          );
+        })()}
         <div className="hb-flags">
           <div className="hb-flags-h">Flags &amp; assumptions ({draft?.flags.length || 0})</div>
           {(!draft || draft.flags.length === 0) ? <div className="hb-empty">No assumptions yet.</div>
@@ -3303,7 +3610,20 @@ export default function App() {
           <div><div className="hb-title">HON<b>BLUE</b> · Sales Intake</div><div className="hb-sub">LFG Multi-Product · Prototype v2 · Rep-facing</div></div>
           <div className="hb-sub hb-mono">deterministic · KB-grounded · no data persisted</div>
         </div>
-        <div className="hb-rail">{(mode === "scope" ? ["Customer", "Job", "Scope", "Lead", "Quote"] : STAGES).map((s, i) => <div key={s} className={"hb-step " + (i === stage ? "active" : i < stage ? "done" : "")}><span className="n">0{i + 1}</span>{s}</div>)}</div>
+        <div className="hb-rail">{(mode === "scope" ? ["Customer", "Job", "Scope", "Lead", "Quote"] : STAGES).map((s, i) => {
+          const active = i === stage, done = i < stage;
+          const go = () => { if (!done) return; if (products.length > 0) setNavConfirm({ to: i, label: s }); else setStage(i); };
+          return <div key={s} className={"hb-step " + (active ? "active" : done ? "done clickable" : "")} onClick={done ? go : undefined}><span className="n">0{i + 1}</span>{s}</div>;
+        })}</div>
+        {navConfirm && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: "1px solid var(--accent-d)", background: "#F4EAD4", padding: "10px 14px", marginTop: -18, marginBottom: 26, fontSize: 13, color: "#5A3F0E" }}>
+            <span>Going back to <b>{navConfirm.label}</b> won't delete your {products.length} product(s). Continue?</span>
+            <span style={{ display: "inline-flex", gap: 8, marginLeft: "auto" }}>
+              <button className="hb-btn sm" onClick={() => { setStage(navConfirm.to); setNavConfirm(null); }}>Yes, go back</button>
+              <button className="hb-btn ghost sm" onClick={() => setNavConfirm(null)}>Stay here</button>
+            </span>
+          </div>
+        )}
 
         {/* STAGE 1 — CUSTOMER */}
         {stage === 0 && (
@@ -3352,7 +3672,66 @@ export default function App() {
                 </label>
               </div>
             )}
-            <div className="hb-nav"><span /><button className="hb-btn" disabled={customer.existing === null || !customer.name} onClick={() => setStage(1)}>Next: Job →</button></div>
+            {/* E-2 · Multi-contact for this job */}
+            {customer.name && (() => {
+              const acct = MOCK_HUBSPOT[customer.name];
+              const added = customer.contacts || [];
+              const roleOpts = ["Billing", "Approver", "Install/Facilities", "CC only"];
+              const available = (acct?.contacts || []).filter((a) => !added.some((x) => x.email === a.email));
+              const nc = customer._newContact || { name: "", title: "", email: "", phone: "", role: "CC only" };
+              const setNC = (patch) => setCustomer((c) => ({ ...c, _newContact: { ...(c._newContact || { name: "", title: "", email: "", phone: "", role: "CC only" }), ...patch } }));
+              const addContact = (ct) => setCustomer((c) => ({ ...c, contacts: [...(c.contacts || []), ct] }));
+              const removeContact = (i) => setCustomer((c) => ({ ...c, contacts: c.contacts.filter((_, j) => j !== i) }));
+              return (
+                <div style={{ marginTop: 16, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+                  <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>Contacts for this job</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, marginBottom: added.length ? 8 : 4 }}>
+                    <span style={{ fontWeight: 600 }}>{customer.contactName || "Primary contact"}</span>
+                    <span className="hb-mono" style={{ fontSize: 9, padding: "2px 6px", background: "var(--accent-d)", color: "var(--paper2)", letterSpacing: ".06em" }}>PRIMARY / APPROVER</span>
+                  </div>
+                  {added.map((ct, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, marginBottom: 6 }}>
+                      <span>{ct.name}{ct.title ? <span style={{ color: "var(--ink2)" }}> · {ct.title}</span> : null}</span>
+                      <span className="hb-mono" style={{ fontSize: 9, padding: "2px 6px", background: "var(--ink)", color: "var(--paper2)", letterSpacing: ".06em" }}>{ct.role.toUpperCase()}</span>
+                      <button onClick={() => removeContact(i)} style={{ marginLeft: "auto", background: "none", border: "none", color: "var(--stop)", cursor: "pointer", fontSize: 12 }}>remove</button>
+                    </div>
+                  ))}
+                  {!customer._addContactOpen ? (
+                    <button className="hb-btn ghost sm" style={{ marginTop: 6 }} onClick={() => setCustomer((c) => ({ ...c, _addContactOpen: true }))}>+ Add another contact for this job</button>
+                  ) : (
+                    <div style={{ border: "1px solid var(--line)", background: "var(--paper2)", padding: "12px 14px", marginTop: 8 }}>
+                      {available.length > 0 && (
+                        <div className="hb-field" style={{ marginBottom: 10 }}>
+                          <label>Select contact from account</label>
+                          <select value="" onChange={(e) => { const a = available.find((x) => x.email === e.target.value); if (a) addContact({ ...a }); }}>
+                            <option value="">— pick from {customer.name} —</option>
+                            {available.map((a) => <option key={a.email} value={a.email}>{a.name} · {a.title} ({a.role})</option>)}
+                          </select>
+                        </div>
+                      )}
+                      <div style={{ fontSize: 12, color: "var(--ink2)", marginBottom: 8 }}>Or add a new contact:</div>
+                      <div className="hb-row">
+                        <div className="hb-field"><label>Name</label><input value={nc.name} onChange={(e) => setNC({ name: e.target.value })} placeholder="First Last" /></div>
+                        <div className="hb-field"><label>Title</label><input value={nc.title} onChange={(e) => setNC({ title: e.target.value })} placeholder="Title" /></div>
+                        <div className="hb-field"><label>Email</label><input value={nc.email} onChange={(e) => setNC({ email: e.target.value })} placeholder="name@company.com" /></div>
+                        <div className="hb-field"><label>Phone</label><input value={nc.phone} onChange={(e) => setNC({ phone: e.target.value })} placeholder="808-555-0100" /></div>
+                      </div>
+                      <div style={{ marginTop: 8 }}>
+                        <div style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", marginBottom: 6 }}>Role</div>
+                        <div className="hb-pills">
+                          {roleOpts.map((r) => <button key={r} type="button" className={"hb-pill-btn" + (nc.role === r ? " sel" : "")} onClick={() => setNC({ role: r })}>{r}</button>)}
+                        </div>
+                      </div>
+                      <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
+                        <button className="hb-btn sm" disabled={!nc.name} onClick={() => { addContact({ name: nc.name, title: nc.title, email: nc.email, phone: nc.phone, role: nc.role }); setCustomer((c) => ({ ...c, _newContact: undefined, _addContactOpen: false })); }}>Add contact</button>
+                        <button className="hb-btn ghost sm" onClick={() => setCustomer((c) => ({ ...c, _addContactOpen: false }))}>Done</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            <div className="hb-nav"><span /><button className="hb-btn" disabled={customer.existing === null || !customer.name} onClick={() => { setJob((j) => j.so ? j : { ...j, so: "SO" + Math.floor(100000 + Math.random() * 900000) }); setStage(1); }}>Next: Job →</button></div>
           </div>
         )}
 
@@ -3373,7 +3752,14 @@ export default function App() {
           }
           return (
           <div className="hb-card" style={{ maxWidth: 720 }}>
-            <p className="hb-h">Stage 2 — The job</p>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+              <p className="hb-h" style={{ marginBottom: 0 }}>Stage 2 — The job</p>
+              {job.so && <span className="hb-mono" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)", border: "1px solid var(--line)", background: "var(--paper2)", padding: "5px 10px", letterSpacing: ".06em" }} title="Sales Order number — auto-generated; each product gets a -N suffix">{job.so}</span>}
+            </div>
+            <div className="hb-field" style={{ margin: "12px 0 18px" }}>
+              <label>Job name / description <span style={{ textTransform: "none", letterSpacing: 0, color: "var(--ink2)", fontWeight: 400 }}>(optional, encouraged)</span></label>
+              <input value={job.name} onChange={(e) => setJob({ ...job, name: e.target.value })} placeholder="e.g. Lobby Rebrand Q3, Fleet Refresh — 3 Vans" />
+            </div>
             <div className="hb-posture">
               <button className={mode === "spec" ? "on" : ""} onClick={() => setMode("spec")}><div className="pt">Ready to spec it</div><div className="pd">We have the details — sizes, files, quantities. Build the full spec and quote.</div></button>
               <button className={mode === "scope" ? "on" : ""} onClick={() => setMode("scope")}><div className="pt">Just scoping it out</div><div className="pd">Early call. Capture what they want and rough intent now; fill in the details later.</div></button>
@@ -3439,7 +3825,7 @@ export default function App() {
                       <div className="hb-sku-h">
                         <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}</span>
                         <span style={{ display: "inline-flex", alignItems: "center" }}>
-                          <span className="ix">SKU {String(i + 1).padStart(2, "0")}</span>
+                          <span className="ix">{p.soId || `SKU ${String(i + 1).padStart(2, "0")}`}</span>
                           <span className="hb-sku-act">
                             <button type="button" className="del" onClick={() => { if (confirm(`Remove SKU ${String(i + 1).padStart(2, "0")} (${p.comp.product})?`)) deleteProduct(i); }} title="Remove this part">🗑 Remove</button>
                           </span>
@@ -3698,27 +4084,50 @@ export default function App() {
                     );
                   })()}
 
+                  {/* E-3 · Match previous job spec — existing accounts with a prior same-product job */}
+                  {(() => {
+                    const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
+                    const prior = acct?.recentJobs?.find((j) => j.product === selProd && j.matchSpec);
+                    if (!prior) return null;
+                    return (
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: "1px solid #2A5A74", background: "#EEF4F7", padding: "10px 14px", marginBottom: 16, fontSize: 13, color: "#1E4A66" }}>
+                        <span><b>{customer.name}</b> had a {PRODUCTS[selProd].label} job on {prior.date} — {prior.matchSpec.label}.</span>
+                        <span style={{ display: "inline-flex", gap: 8, marginLeft: "auto" }}>
+                          <button className="hb-btn ghost sm" onClick={() => openInfo("Prior job — " + prior.date, `${prior.what} · $${prior.amount.toLocaleString()}. Matching pre-fills the spec answers below; each shows a “matched” badge so you can confirm or override.`)}>View</button>
+                          <button className="hb-btn sm" onClick={() => applyMatchSpec(prior.matchSpec)}>Match that spec</button>
+                        </span>
+                      </div>
+                    );
+                  })()}
+
                   {/* ===== UNIVERSAL BASICS BLOCK (same for every product) ===== */}
                   <div style={{ border: "1px solid var(--line)", background: "var(--paper2)", padding: "16px 16px 18px", marginBottom: 20 }}>
                     <p className="hb-q" style={{ fontSize: 15, marginBottom: 14 }}>The basics</p>
 
-                    {/* Quantity: one field by default; reprint split is an edge-case expander */}
+                    {/* Quantity — inline new/reprint toggle. The qty input stays mounted in the same
+                        position across the toggle AND across Size-mode switches, so its value never
+                        visually resets; merging folds reprints into the single total (no loss). */}
                     <div style={{ marginBottom: 16 }}>
-                      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>How many?</label>
-                      {!draft.answers._qtySplit ? (
-                        <>
-                          <div className="hb-field" style={{ maxWidth: 160 }}><input value={draft.answers._originals} onChange={(e) => setBasic("_originals", e.target.value.replace(/[^0-9]/g, ""))} placeholder="1" /></div>
-                          <button className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => setBasic("_qtySplit", true)}>Includes reprints? Split new vs. reprint →</button>
-                        </>
-                      ) : (
-                        <>
-                          <div className="hb-row">
-                            <div className="hb-field"><label>New designs<button className="hb-iq" onClick={() => openInfo("New designs vs. reprints", "New designs = unique files that each need setup and a proof. One part can have several — e.g. a sign with 3 different design layers = 3 new designs. Reprints = more of an existing design (no new setup).")}>i</button></label><input value={draft.answers._originals} onChange={(e) => setBasic("_originals", e.target.value.replace(/[^0-9]/g, ""))} placeholder="1" /></div>
-                            <div className="hb-field"><label>Reprints</label><input value={draft.answers._copies} onChange={(e) => setBasic("_copies", e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" /></div>
-                          </div>
-                          <button className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => { setBasic("_copies", "0"); setBasic("_qtySplit", false); }}>↩ Just one quantity</button>
-                        </>
-                      )}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                        <label style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)" }}>How many?</label>
+                        <button type="button" className="hb-btn ghost sm" onClick={() => {
+                          if (draft.answers._qtySplit) {
+                            const total = qtyTotal(draft.answers);
+                            if (total > 0) setBasic("_originals", String(total));
+                            setBasic("_copies", "0");
+                            setBasic("_qtySplit", false);
+                          } else { setBasic("_qtySplit", true); }
+                        }}>{draft.answers._qtySplit ? "✕ Merge to one quantity" : "Includes reprints? Split new vs. reprint →"}</button>
+                      </div>
+                      <div className="hb-row" style={{ maxWidth: draft.answers._qtySplit ? "none" : 160 }}>
+                        <div className="hb-field">
+                          {draft.answers._qtySplit && <label>New designs<button className="hb-iq" onClick={() => openInfo("New designs vs. reprints", "New designs = unique files that each need setup and a proof. One part can have several — e.g. a sign with 3 different design layers = 3 new designs. Reprints = more of an existing design (no new setup).")}>i</button></label>}
+                          <input value={draft.answers._originals} onChange={(e) => setBasic("_originals", e.target.value.replace(/[^0-9]/g, ""))} placeholder="1" />
+                        </div>
+                        {draft.answers._qtySplit && (
+                          <div className="hb-field"><label>Reprints</label><input value={draft.answers._copies} onChange={(e) => setBasic("_copies", e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" /></div>
+                        )}
+                      </div>
                       {qtyTotal(draft.answers) > 0 && <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>Total: <b style={{ color: "var(--ink)" }}>{qtyTotal(draft.answers)} piece(s)</b>{draft.answers._qtySplit ? ` — ${parseInt(draft.answers._originals) || 0} new + ${parseInt(draft.answers._copies) || 0} reprint(s)` : ""}</div>}
                     </div>
 
@@ -3760,7 +4169,7 @@ export default function App() {
                       <label>Files for this part</label>
                       <select value={draft.answers._partArtwork} onChange={(e) => setBasic("_partArtwork", e.target.value)}>
                         <option value="">— select —</option>
-                        {CONFIG.artworkOptions.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+                        {CONFIG.artworkOptions.filter((a) => a.value !== "catalog" || productSupportsCatalog(selProd)).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
                       </select>
                     </div>
                     {/* Rep needs HONBLUE design help → SKU notice (non-blocking) */}
@@ -3785,6 +4194,49 @@ export default function App() {
                   </div>
                   {/* ===== END BASICS ===== */}
 
+                  {/* F-1 · Install address — products that involve on-site work */}
+                  {INSTALL_PRODUCTS.has(selProd) && (() => {
+                    const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
+                    const ia = draft.answers._installAddr || (acct?.address ? { mode: "account", ...acct.address, confirmed: false } : { mode: "custom", street: "", city: "", stateZip: "", confirmed: false });
+                    const setIA = (patch) => setBasic("_installAddr", { ...ia, ...patch });
+                    const addrFields = (placeholderStreet) => (
+                      <div className="hb-row">
+                        <div className="hb-field"><label>Street</label><input value={ia.street || ""} onChange={(e) => setIA({ street: e.target.value })} placeholder={placeholderStreet} /></div>
+                        <div className="hb-field"><label>City</label><input value={ia.city || ""} onChange={(e) => setIA({ city: e.target.value })} placeholder="City" /></div>
+                        <div className="hb-field"><label>State / ZIP</label><input value={ia.stateZip || ""} onChange={(e) => setIA({ stateZip: e.target.value })} placeholder="HI 96815" /></div>
+                      </div>
+                    );
+                    const useAccountBtn = acct?.address && <button className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => setIA({ mode: "account", ...acct.address, confirmed: false })}>↩ Use account address</button>;
+                    return (
+                      <div style={{ border: "1px solid var(--line)", padding: "14px 16px", marginBottom: 18 }}>
+                        <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>Install address</div>
+                        {ia.mode === "account" && acct?.address ? (
+                          <div>
+                            <div style={{ fontSize: 13, marginBottom: 8 }}>{ia.confirmed ? "✓ " : ""}{ia.street}, {ia.city} {ia.stateZip} <span style={{ color: "var(--ink2)", fontStyle: "italic" }}>— {ia.confirmed ? "confirmed" : "using account address — change?"}</span></div>
+                            {!ia.confirmed ? (
+                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                                <button className="hb-btn sm" onClick={() => setIA({ confirmed: true })}>Confirm this address</button>
+                                <button className="hb-btn ghost sm" onClick={() => setIA({ mode: "custom", street: "", city: "", stateZip: "", confirmed: false })}>Use a different address</button>
+                                <button className="hb-btn ghost sm" onClick={() => setIA({ mode: "multi", street: "", city: "", stateZip: "", confirmed: false })}>Multiple locations — add per product</button>
+                              </div>
+                            ) : <button className="hb-btn ghost sm" onClick={() => setIA({ confirmed: false })}>Change</button>}
+                          </div>
+                        ) : ia.mode === "multi" ? (
+                          <div style={{ fontSize: 12.5, color: "var(--ink2)" }}>
+                            Multiple locations — each product line carries its own install address. Enter this line's address:
+                            <div style={{ marginTop: 8 }}>{addrFields("This line's street")}</div>
+                            {useAccountBtn}
+                          </div>
+                        ) : (
+                          <div>
+                            {addrFields("Street address")}
+                            {useAccountBtn}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {!basicsComplete && <p className="hb-help" style={{ borderTop: "1px dashed var(--line)", paddingTop: 16 }}>Fill in the basics above, then we'll ask the few questions specific to {PRODUCTS[selProd].label.toLowerCase()}.</p>}
 
                   {basicsComplete && <p className="hb-h" style={{ borderTop: "1px dashed var(--line)", paddingTop: 16 }}>About this {PRODUCTS[selProd].label.toLowerCase()}</p>}
@@ -3800,6 +4252,7 @@ export default function App() {
                           {!q.optional && q.unknown === "proxy" && <span className="hb-pill proxy">we can work it out</span>}
                           {!q.optional && q.unknown === "default" && <span className="hb-pill def">we'll confirm if unsure</span>}
                           {!q.optional && q.unknown === "range" && <span className="hb-pill range">estimate ok</span>}
+                          {draft.answers["_matched_" + q.id] && <span className="hb-pill" style={{ background: "#D5E8DB", color: "#1E4A66" }}>← matched</span>}
                         </p>
                         {q.help && !answered && <p className="hb-help">{q.help}</p>}
                         {draft.answers["_guess_" + q.id] && !answered && <p className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d)", marginTop: -6, marginBottom: 10 }}>Pre-filled from {customer.name || "the customer"}'s industry ({customer.industry}) — confirm or change</p>}
@@ -3876,6 +4329,46 @@ export default function App() {
                   {liveComp?.catalog && <div className="hb-notice">Decorative film is selected from the Fasara catalog — no artwork file needed. Customer picks a design SKU.</div>}
                   {draft.answers.duration === "long" && selProd === "floor_graphic" && <div className="hb-notice">Heads-up to set with the customer: even long-term floor graphics are ~1-year products due to foot traffic.</div>}
 
+                  {/* F-2 · On-call scheduling capture — install products; skip → portal goes in the quote email */}
+                  {basicsComplete && INSTALL_PRODUCTS.has(selProd) && (() => {
+                    const s = draft.answers._sched || {};
+                    const setS = (patch) => setBasic("_sched", { ...s, ...patch });
+                    if (s.skipped) {
+                      return (
+                        <div style={{ border: "1px dashed var(--line)", padding: "12px 14px", marginBottom: 18, fontSize: 12.5, color: "var(--ink2)" }}>
+                          Scheduling skipped — the Install Portal will be included in the customer's quote email so they can pick a time.
+                          <button className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setS({ skipped: false })}>Undo</button>
+                        </div>
+                      );
+                    }
+                    const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
+                    return (
+                      <div style={{ border: "1px solid var(--line)", padding: "14px 16px", marginBottom: 18 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+                          <div style={{ fontSize: 13, fontWeight: 600 }}>Got scheduling details on the call? <span style={{ fontWeight: 400, color: "var(--ink2)" }}>(optional)</span></div>
+                          <button className="hb-btn ghost sm" onClick={() => setS({ skipped: true })}>Skip — we'll send this to the customer automatically</button>
+                        </div>
+                        <div className="hb-row">
+                          <div className="hb-field"><label>Preferred install / delivery date</label><input type="date" value={s.date || job.targetDate || ""} onChange={(e) => setS({ date: e.target.value })} /></div>
+                          <div className="hb-field"><label>Time window</label><select value={s.window || ""} onChange={(e) => setS({ window: e.target.value })}><option value="">— select —</option>{SCHED_WINDOWS.map((w) => <option key={w}>{w}</option>)}</select></div>
+                        </div>
+                        <div className="hb-field" style={{ marginTop: 8 }}><label>Access notes</label><input value={s.access || ""} onChange={(e) => setS({ access: e.target.value })} placeholder="e.g. Gate code 4421 · Check in at security desk" /></div>
+                        <div className="hb-field" style={{ marginTop: 8 }}><label>On-site contact for install day</label><input value={s.onsite ?? (customer.contactName || acct?.contact?.name || "")} onChange={(e) => setS({ onsite: e.target.value })} placeholder="Name + phone" /></div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* E-4 · Rep notes — internal only, carried to Review/production, never customer-facing */}
+                  {basicsComplete && (
+                    <div style={{ marginTop: 4, marginBottom: 18, borderTop: "1px dashed var(--line)", paddingTop: 16 }}>
+                      <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>
+                        Notes to planner / production
+                        <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 8.5, padding: "2px 6px", background: "var(--ink)", color: "var(--paper2)", letterSpacing: ".06em" }}>INTERNAL ONLY — NOT SHOWN TO CUSTOMER</span>
+                      </label>
+                      <textarea value={draft.answers._repNotes || ""} onChange={(e) => setBasic("_repNotes", e.target.value)} rows={4} placeholder="e.g. Customer wants installer to call the facilities manager (not reception) before arrival. Vehicles are parked in Lot C." style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit", fontSize: 13, lineHeight: 1.5, padding: "10px 12px", border: "1px solid var(--line)", background: "var(--white)", color: "var(--ink)" }} />
+                    </div>
+                  )}
+
                   {(() => {
                     const blocking = draft.flags.filter((f) => flagLevel(f.type) === "block");
                     const cloneReviewComplete = !draft.clone || draft.clone.confirmed;
@@ -3934,7 +4427,7 @@ export default function App() {
                     <>
                       {products.map((p, i) => (
                         <div key={i} style={{ paddingBottom: 8, marginBottom: 8, borderBottom: i === products.length - 1 ? "none" : "1px dotted #2B3947" }}>
-                          <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--accent)", marginBottom: 4 }}>SKU {String(i + 1).padStart(2, "0")}</div>
+                          <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--accent)", marginBottom: 4 }}>{p.soId || `SKU ${String(i + 1).padStart(2, "0")}`}</div>
                           <div style={{ fontSize: 12.5, color: "var(--paper2)", fontWeight: 500, lineHeight: 1.3, marginBottom: 4 }}>{p.comp.product}</div>
                           <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10.5, color: "#9BA8B5" }}>{qtyTotal(p.answers)} pc · {dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "size pending"}</div>
                         </div>
@@ -4010,9 +4503,12 @@ export default function App() {
             <ReviewBanner products={products} />
             {(() => {
               const jtl = jobLevelTimeline(products);
-              return jtl ? <div style={{ marginBottom: 18 }}><TimelineStrip tl={jtl} rush={true} showSend={true} /></div> : null;
+              return jtl ? <div style={{ marginBottom: 18 }}><TimelineStrip tl={jtl} rush={true} showSend={true} sendTo={jobContacts} /></div> : null;
             })()}
-            <p className="hb-h">Job summary — {customer.name || "New customer"}{customer.industry ? ` · ${customer.industry}` : ""}</p>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+              <p className="hb-h" style={{ marginBottom: 0 }}>{job.name ? `${job.name} — ` : "Job summary — "}{customer.name || "New customer"}{customer.industry ? ` · ${customer.industry}` : ""}</p>
+              {job.so && <span className="hb-mono" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)", border: "1px solid var(--line)", padding: "4px 9px", letterSpacing: ".06em" }}>{job.so}</span>}
+            </div>
             {job.project === "multi" && (job.projectName && job.projectName !== "__new" ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of project: {job.projectName}</div> : job.projectName === "__new" && job._newProjectName ? <div className="hb-lineage" style={{ marginBottom: 8 }}>↳ part of new project: {job._newProjectName}</div> : null)}
             <div className="hb-sku" style={{ background: "var(--paper2)" }}><div className="hb-sku-b" style={{ gridTemplateColumns: "1fr 1fr" }}>
               <div className="hb-kv"><span className="k">target date</span><span>{job.targetDate || "—"}{job.targetDate ? job.dateMode === "firm" ? " · firm" : " · flexible" : ""}{jobHasRush(products) ? " ⚑ rush" : ""}{jobHasInfeasible(products) ? " ⚠" : ""}</span></div>
@@ -4032,7 +4528,7 @@ export default function App() {
                   <div className="hb-sku-h">
                     <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{!p.custom && p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}</span>
                     <span style={{ display: "inline-flex", alignItems: "center" }}>
-                      <span className="ix">SKU {String(i + 1).padStart(2, "0")}</span>
+                      <span className="ix">{p.soId || `SKU ${String(i + 1).padStart(2, "0")}`}</span>
                       <span className="hb-sku-act">
                         <button type="button" onClick={() => { cloneProduct(i); setStage(2); }} title="Clone this part">⎘ Clone</button>
                         <button type="button" className="del" onClick={() => { if (confirm(`Remove SKU ${String(i + 1).padStart(2, "0")} (${p.comp.product})?`)) deleteProduct(i); }} title="Remove this part">🗑 Remove</button>
@@ -4175,6 +4671,25 @@ export default function App() {
                       </div>
                     );
                   })}
+                  {/* Internal-only: install address (F-1), scheduling (F-2), rep notes (E-4) — never customer-facing */}
+                  {!p.custom && (() => {
+                    const ia = p.answers._installAddr;
+                    const sc = p.answers._sched;
+                    const addrStr = ia ? [ia.street, ia.city, ia.stateZip].filter(Boolean).join(", ") : null;
+                    const hasSched = sc && !sc.skipped && (sc.date || sc.window || sc.access || sc.onsite);
+                    if (!addrStr && !hasSched && !p.answers._repNotes) return null;
+                    return (
+                      <div style={{ borderTop: "1px solid var(--line2)", padding: "10px 16px 12px", fontSize: 12, color: "var(--ink)" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                          <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 8.5, padding: "2px 6px", background: "var(--ink)", color: "var(--paper2)", letterSpacing: ".06em" }}>INTERNAL ONLY</span>
+                          <span style={{ color: "var(--ink2)" }}>logistics & notes — not shown to customer</span>
+                        </div>
+                        {addrStr && <div style={{ marginBottom: 4 }}><b>Install address:</b> {addrStr}{ia.mode === "multi" ? " (per-location)" : ia.confirmed ? " (confirmed)" : ""}</div>}
+                        {hasSched && <div style={{ marginBottom: 4 }}><b>Scheduling (on call):</b> {[sc.date, sc.window, sc.onsite, sc.access].filter(Boolean).join(" · ")}</div>}
+                        {p.answers._repNotes && <details><summary style={{ cursor: "pointer", fontWeight: 600 }}>Rep notes</summary><div style={{ marginTop: 4, whiteSpace: "pre-wrap", color: "var(--ink2)" }}>{p.answers._repNotes}</div></details>}
+                      </div>
+                    );
+                  })()}
                   {(() => {
                     const ptl = partTimeline(p.product, p.answers);
                     if (!ptl) return null;
@@ -4241,7 +4756,10 @@ export default function App() {
             </div>
             {quoteView === "rep" && (
               <div style={{ maxWidth: 720 }}>
-                <p className="hb-h">Stage 5 — Quote &amp; approval</p><p className="hb-q">Send the proposal for approval<HoverHelp>The quote bundles the intake summary with product-specific terms. Customer approval authorizes production (Step 1 of the roadmap). In production: n8n sends via the email platform, logs the send to the SmartSuite opportunity, and the approval writes back to flip the SKU(s) to commercial-approved. Note: only Window Graphics T&Cs are customer-approved; other products use KB-derived interim terms pending legal review.</HoverHelp></p>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+                  <p className="hb-h" style={{ marginBottom: 0 }}>Stage 5 — Quote &amp; approval</p>
+                  {job.so && <span className="hb-mono" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)", border: "1px solid var(--line)", padding: "4px 9px", letterSpacing: ".06em" }}>{job.so}{job.name ? ` · ${job.name}` : ""}</span>}
+                </div><p className="hb-q">Send the proposal for approval<HoverHelp>The quote bundles the intake summary with product-specific terms. Customer approval authorizes production (Step 1 of the roadmap). In production: n8n sends via the email platform, logs the send to the SmartSuite opportunity, and the approval writes back to flip the SKU(s) to commercial-approved. Note: only Window Graphics T&Cs are customer-approved; other products use KB-derived interim terms pending legal review.</HoverHelp></p>
                 {(() => {
                   const crm = MOCK_HUBSPOT[customer.name];
                   if (!crm || (!crm.balance.total && !crm.creditHold)) return null;
@@ -4261,8 +4779,14 @@ export default function App() {
                   );
                 })()}
                 {!emailSent ? (
-                  <div className="hb-sendbar"><div style={{ fontSize: 13 }}><div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", marginBottom: 4 }}>Ready to send to</div><b>{customer.contactName || customer.name || "customer"}</b> · {products.length} product(s) · {products.reduce((n, p) => n + p.flags.length, 0)} flag(s)</div><button className="hb-btn" onClick={() => setEmailSent(true)}>✉ Send quote</button></div>
-                ) : <div className="hb-sent"><span>✓</span><span>Quote sent to <b>{customer.contactName || customer.name || "customer"}</b>. {customerApproved ? "Approved — production authorized." : "Awaiting approval (switch to Customer quote to simulate)."}</span></div>}
+                  <div className="hb-sendbar"><div style={{ fontSize: 13 }}>
+                    <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", marginBottom: 4 }}>Ready to send to</div>
+                    {jobContacts.length > 1
+                      ? <select value={quoteSendEmail} onChange={(e) => setQuoteRecipient(e.target.value)} style={{ maxWidth: 340, fontSize: 12.5 }}>{jobContacts.map((c) => <option key={c.email} value={c.email}>{c.name} · {c.email} ({c.role})</option>)}</select>
+                      : <b>{quoteSendName}{quoteSendEmail ? ` · ${quoteSendEmail}` : ""}</b>}
+                    <div style={{ marginTop: 4 }}>{products.length} product(s) · {products.reduce((n, p) => n + p.flags.length, 0)} flag(s)</div>
+                  </div><button className="hb-btn" onClick={() => setEmailSent(true)}>✉ Send quote{quoteSendEmail ? ` → ${quoteSendEmail}` : ""}</button></div>
+                ) : <div className="hb-sent"><span>✓</span><span>Quote sent to <b>{quoteSendName}</b>{quoteSendEmail ? ` (${quoteSendEmail})` : ""}. {customerApproved ? "Approved — production authorized." : "Awaiting approval (switch to Customer quote to simulate)."}</span></div>}
                 <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(3)}>← Back to review</button><button className="hb-btn ghost" onClick={resetAll}>Start new intake ↺</button></div>
               </div>
             )}
@@ -4279,7 +4803,7 @@ export default function App() {
             {quoteView === "customer" && (
               <div className="hb-doc">
                 <div className="hb-doc-band"><span>HON<b>BLUE</b> · The Preferred Print Partner for Hawaii's Businesses</span><span>honblue.com · 808.531.4611</span></div>
-                <div className="hb-doc-head"><div className="pt">Project Proposal</div><h2>{customer.name || "Your Project"}</h2><div className="meta">{customer.industry ? customer.industry + " · " : ""}{products.length} product(s){job.targetDate ? ` · Target: ${job.targetDate}` : ""}{jobHasRush(products) ? " · RUSH" : ""}</div></div>
+                <div className="hb-doc-head"><div className="pt">Project Proposal{job.so ? ` · ${job.so}` : ""}</div><h2>{job.name || customer.name || "Your Project"}</h2><div className="meta">{job.name && customer.name ? `${customer.name} · ` : ""}{customer.industry ? customer.industry + " · " : ""}{products.length} product(s){job.targetDate ? ` · Target: ${job.targetDate}` : ""}{jobHasRush(products) ? " · RUSH" : ""}</div></div>
                 <div className="hb-doc-s"><div className="hb-note">Thank you for choosing HONBLUE. For nearly 60 years we've built our reputation on doing right by Hawaii's businesses — and that starts with making sure everyone is on the same page before a single panel is printed. By approving this proposal, you agree to the terms below and authorize us to begin.</div></div>
                 <div className="hb-doc-s"><h3>Your Project</h3>
                   {products.map((p, i) => {
@@ -4362,7 +4886,11 @@ export default function App() {
                     const a = itemActions[i] || { status: "pending", commentOpen: false };
                     return (a.status === "approved" || a.status === "hold") && !a.commentOpen;
                   });
-                  const allOpsAcked = operationalAcks.site && operationalAcks.dryRun && operationalAcks.terms;
+                  // Self-survey responsibility is the customer's to accept at approval (not a spec-time gate),
+                  // and only when any part was client-measured rather than HONBLUE-surveyed.
+                  const selfMeasured = products.some((p) => (p.answers?.dimensions?.mode) !== "survey");
+                  const allOpsAcked = operationalAcks.site && operationalAcks.dryRun && operationalAcks.terms
+                    && (!selfMeasured || (operationalAcks.measure && operationalAcks.substrate && operationalAcks.structural));
                   const canSubmitMaster = isQuoteReadyForSignOff && allOpsAcked;
                   const lockMsg = !isQuoteReadyForSignOff
                     ? "Please approve or flag each job part above to unlock final quote submission."
@@ -4385,6 +4913,22 @@ export default function App() {
                           <input type="checkbox" checked={operationalAcks.terms} onChange={() => setOperationalAcks((o) => ({ ...o, terms: !o.terms }))} />
                           <span>I accept the overall pricing totals and acknowledge the general terms and conditions.</span>
                         </label>
+                        {selfMeasured && (
+                          <>
+                            <label>
+                              <input type="checkbox" checked={operationalAcks.measure} onChange={() => setOperationalAcks((o) => ({ ...o, measure: !o.measure }))} />
+                              <span>The measurements we provided are ours to confirm. Large-format graphics are custom-manufactured to exact dimensions; if they don't fit due to measurement variance on our side, reprint and re-installation labor are billable.</span>
+                            </label>
+                            <label>
+                              <input type="checkbox" checked={operationalAcks.substrate} onChange={() => setOperationalAcks((o) => ({ ...o, substrate: !o.substrate }))} />
+                              <span>We've identified the correct wall surface / substrate. Choosing materials without a HONBLUE site assessment may impact film adhesion and standard performance warranties.</span>
+                            </label>
+                            <label>
+                              <input type="checkbox" checked={operationalAcks.structural} onChange={() => setOperationalAcks((o) => ({ ...o, structural: !o.structural }))} />
+                              <span>The installation area is structurally sound, free of unnoted obstructions (outlets, baseboards, fire strobes), and ready for graphic application.</span>
+                            </label>
+                          </>
+                        )}
                       </div>
                       <div className="hb-approve">
                         <p>The full Terms &amp; Conditions are in the section above and included in your emailed proposal. Approving this proposal means you accept those Terms and authorize HONBLUE to begin.</p>
@@ -4409,7 +4953,8 @@ export default function App() {
               return (
                 <div className="hb-doc">
                   <div className="hb-doc-band"><span>HON<b>BLUE</b> · Install &amp; Delivery Details</span><span>honblue.com · 808.531.4611</span></div>
-                  <div className="hb-doc-head"><div className="pt">Let's get you scheduled</div><h2>{customer.name || "Your Project"}</h2><div className="meta">A few logistics so we can plan your {isPickup ? "pickup" : weInstall ? "install" : "delivery"}</div></div>
+                  <div className="hb-doc-head"><div className="pt">Let's get you scheduled</div><h2>{customer.name || "Your Project"}</h2><div className="meta">A few logistics so we can plan your {isPickup ? "pickup" : weInstall ? "install" : "delivery"}{job.so ? ` · ${job.so}` : ""}</div></div>
+                  {portal.prefilled && <div className="hb-doc-s"><div style={{ background: "#E3F1E7", border: "1px solid #2E7D32", color: "#1B5E20", padding: "10px 14px", fontSize: 13, fontWeight: 600 }}>✓ Scheduling details captured on call — pre-filled below. Just confirm and send.</div></div>}
 
                   {portal.submitted ? (
                     <div className="hb-approved"><div className="big">✓ Thanks — sent to HONBLUE</div><div className="sm">Your scheduling team will confirm a date · {new Date().toLocaleDateString()}</div></div>
@@ -4594,71 +5139,54 @@ function SlotCalendar({ value, onChange }) {
 
 function DimInput({ value, totalQty, productKey, onChange }) {
   const v = value || {};
-  const mode = v.mode || null;
-  const set = (patch) => onChange({ ...v, ...patch });
+  // KB-driven: the product's site_survey.requirement decides whether a HONBLUE survey is needed.
+  const req = SITE_SURVEY[productKey] || "never";
+  const forcedSurvey = req === "always";
+  const effMode = forcedSurvey ? "survey" : (v.mode === "survey" ? "survey" : "measured");
+  const set = (patch) => onChange({ ...v, mode: effMode, ...patch });
+  const setMode = (m) => onChange({ ...v, mode: m });
   const sqft = computeSqft(v, totalQty);
   const precision = productKey === "wallpaper";
+  const conditions = PRODUCT_KB[productKey]?.site_survey?.conditions;
   const num = (s) => s.replace(/[^0-9.]/g, "");
   return (
     <div>
-      <div className="hb-toggle" style={{ marginTop: 0 }}>
-        <button className={mode === "measured" ? "on" : ""} onClick={() => set({ mode: "measured" })}>I have exact measurements</button>
-        <button className={mode === "survey" ? "on" : ""} onClick={() => set({ mode: "survey" })}>Site survey needed</button>
-      </div>
-
-      {(mode === "measured" || mode === "survey") && (() => {
-        const acks = v.acks || {};
-        const allAcked = !!(acks.fit && acks.adhesion && acks.access);
-        const setAck = (k) => set({ acks: { ...acks, [k]: !acks[k] } });
-        const inputsLocked = mode === "measured" && !allAcked;
-        return (
-        <div style={{ marginTop: 12 }}>
-          {mode === "survey" && (
-            <div className={"hb-notice" + (precision ? " stop" : "")} style={{ marginTop: 0, marginBottom: 12 }}>
-              {precision
-                ? <><b>Wallcovering is precision-critical.</b> A 1–2 inch error can ruin a panel run, so final dimensions must come from a HONBLUE site survey. Enter rough measurements below for the preliminary quote only.</>
-                : <>A HONBLUE site survey will confirm exact dimensions before production. Enter rough measurements below for the preliminary estimate.</>}
-            </div>
-          )}
-          {mode === "measured" && (
-            <div className="hb-acks">
-              <div className="hb-acks-h"><span className="ic">⚠</span>Important Notice — Self-survey responsibility</div>
-              <label>
-                <input type="checkbox" checked={!!acks.fit} onChange={() => setAck("fit")} />
-                <span>I acknowledge that large-format architectural graphics are custom-manufactured to exact dimensions. If graphics do not fit due to self-measurement variances, I accept responsibility for any necessary reprint and re-installation labor costs.</span>
+      {forcedSurvey ? (
+        <div className={"hb-notice" + (precision ? " stop" : "")} style={{ marginTop: 0, marginBottom: 12 }}>
+          {precision
+            ? <><b>Wallcovering is precision-critical.</b> Per the KB this product <b>always requires a HONBLUE site survey</b> — a 1–2 in error ruins a panel run. Enter rough measurements for the preliminary quote; final dimensions come from the survey.</>
+            : <>Per the KB this product <b>always requires a HONBLUE site survey</b>{conditions ? ` — ${conditions}` : "."} Enter rough measurements for the preliminary estimate; final dimensions are confirmed on the survey.</>}
+        </div>
+      ) : (
+        <div className="hb-mono" style={{ fontSize: 11.5, color: "var(--ink2)", marginBottom: 10, lineHeight: 1.5 }}>
+          Enter measurements for the quote. <b style={{ color: "var(--ink)" }}>The client confirms final measurements when they approve the quote.</b>
+          {req === "conditional" && (
+            <div style={{ marginTop: 6 }}>
+              {conditions && <div style={{ marginBottom: 4 }}>A site survey may be advisable: {conditions}</div>}
+              <label style={{ display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" }}>
+                <input type="checkbox" checked={v.mode === "survey"} onChange={() => setMode(v.mode === "survey" ? "measured" : "survey")} />
+                <span>This one needs a HONBLUE site survey</span>
               </label>
-              <label>
-                <input type="checkbox" checked={!!acks.adhesion} onChange={() => setAck("adhesion")} />
-                <span>I assume responsibility for identifying the correct wall surface/substrate. I recognize that choosing materials without a professional site assessment may impact optimal film adhesion and void standard performance warranties.</span>
-              </label>
-              <label>
-                <input type="checkbox" checked={!!acks.access} onChange={() => setAck("access")} />
-                <span>I verify that the installation area is structurally sound, free of unnoted obstructions (outlets, baseboards, fire strobes), and ready for graphic application.</span>
-              </label>
-              {allAcked
-                ? <span className="ok">✓ All three confirmed — dimensions unlocked.</span>
-                : <span className="req">Check all three boxes to enable dimension entry and product submission.</span>}
-            </div>
-          )}
-          <div className="hb-row">
-            <div className="hb-field">
-              <label>{mode === "survey" ? "Rough width" : "Width"}</label>
-              <div style={{ position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} disabled={inputsLocked} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
-            </div>
-            <div className="hb-field">
-              <label>{mode === "survey" ? "Rough height" : "Height"}</label>
-              <div style={{ position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} disabled={inputsLocked} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
-            </div>
-          </div>
-          {(v.w_in || v.h_in) && (
-            <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>
-              ≈ <b style={{ color: "var(--ink)" }}>{inToFtIn(v.w_in) || "—"} × {inToFtIn(v.h_in) || "—"}</b>
-              {sqft != null && <> · <b style={{ color: "var(--ink)" }}>{sqft} sqft</b> total ({totalQty || 1} pc{(totalQty || 1) > 1 ? "s" : ""}){mode === "survey" ? " — rough, confirmed on survey" : ""}</>}
             </div>
           )}
         </div>
-        );
-      })()}
+      )}
+      <div className="hb-row">
+        <div className="hb-field">
+          <label>{effMode === "survey" ? "Rough width" : "Width"}</label>
+          <div style={{ position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
+        </div>
+        <div className="hb-field">
+          <label>{effMode === "survey" ? "Rough height" : "Height"}</label>
+          <div style={{ position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
+        </div>
+      </div>
+      {(v.w_in || v.h_in) && (
+        <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>
+          ≈ <b style={{ color: "var(--ink)" }}>{inToFtIn(v.w_in) || "—"} × {inToFtIn(v.h_in) || "—"}</b>
+          {sqft != null && <> · <b style={{ color: "var(--ink)" }}>{sqft} sqft</b> total ({totalQty || 1} pc{(totalQty || 1) > 1 ? "s" : ""}){effMode === "survey" ? " — rough, confirmed on survey" : ""}</>}
+        </div>
+      )}
     </div>
   );
 }
@@ -4729,9 +5257,12 @@ function HoverHelp({ children }) {
   );
 }
 
-function TimelineStrip({ tl, rush, showSend = false }) {
+function TimelineStrip({ tl, rush, showSend = false, sendTo }) {
   const [sent, setSent] = useState(false);
+  const [pick, setPick] = useState("");
   if (!tl) return null;
+  const recipientEmail = pick || sendTo?.[0]?.email || "";
+  const recipientName = sendTo?.find((c) => c.email === recipientEmail)?.name || "client";
   const badgeClass = !tl.feasible ? "no" : tl.tier.pct === 0 ? "ok" : tl.tier.pct <= 15 ? "light" : tl.tier.pct <= 30 ? "rush" : "heavy";
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const approveWarn = tl.approveBy <= today;
@@ -4767,8 +5298,15 @@ function TimelineStrip({ tl, rush, showSend = false }) {
       {showSend && (
         <div className="hb-tl-send">
           {sent
-            ? <span className="sent">✓ Timeline milestones emailed to client to lock in schedule.</span>
-            : <button type="button" onClick={() => setSent(true)}>✉ Send Timeline to Client</button>}
+            ? <span className="sent">✓ Timeline milestones emailed to {recipientName}{recipientEmail ? ` (${recipientEmail})` : ""} to lock in schedule.</span>
+            : <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+                {sendTo && sendTo.length > 1 && (
+                  <select value={recipientEmail} onChange={(e) => setPick(e.target.value)} style={{ maxWidth: 320, fontSize: 12 }}>
+                    {sendTo.map((c) => <option key={c.email} value={c.email}>{c.name} · {c.email} ({c.role})</option>)}
+                  </select>
+                )}
+                <button type="button" onClick={() => setSent(true)}>✉ Send Timeline to Client{recipientEmail ? ` → ${recipientEmail}` : ""}</button>
+              </div>}
         </div>
       )}
     </div>
