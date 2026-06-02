@@ -350,6 +350,15 @@ const FINISHING_GROUPS = {
     { value: "polished_edge", label: "Polished edge", note: "acrylic flame / diamond-polished edge" },
   ] },
 };
+// Resolve selected finishing (answers._finishing { group: [values] }) to human labels.
+function finishingLabels(fin) {
+  if (!fin) return [];
+  return Object.entries(fin).flatMap(([gk, vals]) => {
+    const g = FINISHING_GROUPS[gk];
+    if (!g) return [];
+    return (vals || []).map((v) => g.options.find((o) => o.value === v)?.label || v);
+  });
+}
 // Exact-material resolution for the (i): KB SUBSTRATE_DETAIL first, then MATERIAL_KB, then prettified id.
 function substrateInfo(id) {
   if (SUBSTRATE_DETAIL[id]) return { name: SUBSTRATE_DETAIL[id].n, spec: SUBSTRATE_DETAIL[id].s };
@@ -4929,6 +4938,21 @@ export default function App() {
                           <div><span className="k">due</span><span className="v">{p.partDue || "—"}</span></div>
                           <div><span className="k">expected life</span><span className="v">{life}</span></div>
                         </div>
+                        {!p.custom && (() => {
+                          const sub = substrateInfo(p.comp.substrate);
+                          const fins = finishingLabels(p.answers._finishing);
+                          const forced = (p.comp.forced || []).map((f) => substrateInfo(f.id).name);
+                          return (
+                            <details style={{ margin: "0 0 4px", fontSize: 12.5 }}>
+                              <summary style={{ cursor: "pointer", color: "var(--accent-d)", fontWeight: 600, padding: "4px 0" }}>See components &amp; finish</summary>
+                              <div style={{ padding: "6px 0 4px", color: "var(--ink2)", lineHeight: 1.65 }}>
+                                <div><b style={{ color: "var(--ink)" }}>Exact substrate:</b> {sub.name}{sub.spec ? <span style={{ fontSize: 11.5 }}> — {sub.spec}</span> : null}</div>
+                                {forced.length > 0 && <div><b style={{ color: "var(--ink)" }}>Always included:</b> {forced.join(", ")}</div>}
+                                <div><b style={{ color: "var(--ink)" }}>Finishing:</b> {fins.length ? fins.join(", ") : "standard finishing"}</div>
+                              </div>
+                            </details>
+                          );
+                        })()}
                         {a.commentOpen && (
                           <div className="hb-qitem-comment">
                             <span className="lbl">Your change request or notes</span>
