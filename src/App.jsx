@@ -2951,7 +2951,7 @@ export default function App() {
   function clearFeedback() { setFb([]); try { localStorage.removeItem("hb_feedback"); } catch { /* noop */ } }
   const [docOpen, setDocOpen] = useState({}); // customer-quote collapsible sections
 
-  const flow = selProd ? PRODUCTS[selProd].flow : null;
+  const flow = selProd && PRODUCTS[selProd] ? PRODUCTS[selProd].flow : null;
 
   // the interior/exterior question for this product, if it has one (window: exposure, wall: location_io, floor: io)
   const exposureQ = useMemo(() => {
@@ -3905,8 +3905,23 @@ export default function App() {
             </div>
             {draft ? (
               <div className="hb-sidecol">
-                {basicsComplete && draft.answers._partDue && <TimelineStrip tl={partTimeline(selProd, draft.answers)} rush={true} />}
-                <SpecSidebar />
+                {!draft.custom && basicsComplete && draft.answers._partDue && <TimelineStrip tl={partTimeline(selProd, draft.answers)} rush={true} />}
+                {draft.custom ? (
+                  <div className="hb-spec">
+                    <div className="hb-spec-h" style={{ color: "var(--accent)" }}>Custom / Specialist Consult</div>
+                    <div className="hb-spec-b">
+                      <div className="hb-line"><span className="k">Project</span><span className={"v" + (draft.answers._customName.trim() ? "" : " pending")}>{draft.answers._customName.trim() || "pending"}</span></div>
+                      <div className="hb-line"><span className="k">Scope</span><span className={"v" + (draft.answers._customScope.trim() ? "" : " pending")}>{draft.answers._customScope.trim() || "pending"}</span></div>
+                      <div className="hb-line"><span className="k">Qty</span><span className={"v" + (draft.answers._customQty.trim() ? "" : " pending")}>{draft.answers._customQty.trim() || "pending"}</span></div>
+                      <div className="hb-line"><span className="k">Due</span><span className={"v" + (draft.answers._partDue ? "" : " pending")}>{draft.answers._partDue || "pending"}{draft.answers._partDue ? (draft.answers._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
+                      <div className="hb-line"><span className="k">Routes to</span><span className="v" style={{ color: "var(--accent)" }}>Specialist queue</span></div>
+                    </div>
+                    <div className="hb-flags">
+                      <div className="hb-flags-h">Status</div>
+                      <div className="hb-flag"><span className="dot stop" /><span>Pending specialist scoping — pricing and substrate TBD</span></div>
+                    </div>
+                  </div>
+                ) : <SpecSidebar />}
               </div>
             ) : (
               <div className="hb-spec" style={{ position: "sticky", top: 20 }}>
