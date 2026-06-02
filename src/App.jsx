@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -275,8 +275,22 @@ const CONFIG = {
   ],
 };
 
+/* ----------------------- product picker metadata (category + search keywords + icon) ----------------------- */
+const PRODUCT_CATEGORIES = ["All", "Rigid Signs", "Wall & Glass", "Fabric/SEG", "ADA & Compliance", "Digital Display"];
+const PRODUCT_META = {
+  window_graphic: { icon: "🪟", category: "Wall & Glass", keywords: ["glass", "window", "decal", "perforated", "fasara", "privacy", "frost", "storefront", "vinyl", "vehicle"] },
+  wall_graphic: { icon: "🧱", category: "Wall & Glass", keywords: ["wall", "mural", "vinyl", "indoor", "outdoor", "exterior", "interior", "removable", "greenguard", "textured", "cast film"] },
+  floor_graphic: { icon: "⬜", category: "Wall & Glass", keywords: ["floor", "decal", "slip", "riser", "stair", "indoor", "ul", "laminate"] },
+  wallpaper: { icon: "📜", category: "Wall & Glass", keywords: ["wallcovering", "wallpaper", "type ii", "vinyl", "peel and stick", "antimicrobial", "hospitality", "healthcare", "non-woven"] },
+  a_frame_sign: { icon: "🪧", category: "Rigid Signs", keywords: ["a-frame", "sandwich board", "sidewalk", "signicade", "plasticade", "simpo", "coroplast", "foam", "aluminum", "restaurant", "real estate", "rigid"] },
+  acoustic_panel: { icon: "🔇", category: "Wall & Glass", keywords: ["acoustic", "sound", "polysorb", "nrc", "panel", "baffle", "ceiling", "absorption", "class a"] },
+  ada_signage: { icon: "♿", category: "ADA & Compliance", keywords: ["ada", "braille", "accessibility", "compliance", "photopolymer", "raster", "acrylic", "pvc", "room id", "wayfinding"] },
+  backlit_signage: { icon: "💡", category: "Digital Display", keywords: ["backlit", "illuminated", "channel letter", "halo", "light box", "led", "edge-lit", "3m 3635", "neon", "day night"] },
+  banner_fabric: { icon: "🎏", category: "Fabric/SEG", keywords: ["seg", "fabric", "dye sub", "tradeshow", "banner", "polyester", "silicone edge", "reskin", "backwall"] },
+};
+
 /* ============================================================================
-   PRODUCTS — four KB-grounded decision trees. Each: { label, blurb, flow }
+   PRODUCTS — KB-grounded decision trees. Each: { label, blurb, flow }
    flow = { questions: {id:{...}}, resolve: (answers) => composition }
    ========================================================================== */
 const PRODUCTS = {
@@ -911,6 +925,30 @@ const STYLE = `
 .hb-prod{border:1px solid var(--line);background:var(--paper2);padding:18px;cursor:pointer;text-align:left;transition:all .12s;}
 .hb-prod:hover{border-color:var(--ink);background:var(--white);box-shadow:0 2px 0 var(--accent);}
 .hb-prod .pn{font-weight:600;font-size:15px;margin-bottom:5px;}.hb-prod .pb{font-size:12.5px;color:var(--ink2);line-height:1.45;}
+/* Product search + filter hub (Stage 3 spec mode) */
+.hb-prodhub{margin-bottom:14px;}
+.hb-prodhub-search{position:relative;margin-bottom:10px;}
+.hb-prodhub-search input{width:100%;padding:11px 70px 11px 38px;font-family:inherit;font-size:14px;border:1px solid var(--ink);background:var(--white);color:var(--ink);box-sizing:border-box;}
+.hb-prodhub-search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(196,136,43,.15);}
+.hb-prodhub-search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--ink2);pointer-events:none;}
+.hb-prodhub-search .kb{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ink2);background:var(--paper2);border:1px solid var(--line);padding:2px 5px;letter-spacing:.04em;text-transform:uppercase;pointer-events:none;}
+.hb-prodhub-cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.hb-prodhub-cats button{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;padding:6px 11px;border:1px solid var(--line);background:var(--paper2);color:var(--ink2);cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:6px;}
+.hb-prodhub-cats button:hover{border-color:var(--ink2);color:var(--ink);}
+.hb-prodhub-cats button.on{background:var(--ink);color:var(--paper2);border-color:var(--ink);}
+.hb-prodhub-cats .count{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ink2);background:var(--paper);padding:1px 5px;}
+.hb-prodhub-cats button.on .count{background:rgba(255,255,255,.18);color:var(--paper2);}
+.hb-prodhub-grid{display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;}@media(max-width:560px){.hb-prodhub-grid{grid-template-columns:repeat(2,1fr);}}
+.hb-prodhub-tile{position:relative;display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line);background:var(--paper2);cursor:pointer;text-align:left;font-family:inherit;color:var(--ink);transition:all .12s;}
+.hb-prodhub-tile:hover{border-color:var(--ink);background:var(--white);box-shadow:0 2px 0 var(--accent);}
+.hb-prodhub-tile.solo{border-color:var(--accent);background:#FBF4E8;}
+.hb-prodhub-tile .icn{font-size:18px;line-height:1;flex-shrink:0;}
+.hb-prodhub-tile .lab{font-size:13px;font-weight:500;line-height:1.25;}
+.hb-prodhub-tile .pop{position:absolute;bottom:calc(100% + 6px);left:0;background:var(--ink);color:var(--paper2);font-size:11.5px;line-height:1.4;padding:9px 11px;font-weight:400;opacity:0;pointer-events:none;transition:opacity .12s;z-index:50;font-family:inherit;letter-spacing:0;text-transform:none;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.22);width:220px;}
+.hb-prodhub-tile:hover .pop{opacity:1;}
+.hb-prodhub-empty{padding:18px 14px;border:1px dashed var(--line);background:var(--paper2);text-align:center;font-size:12.5px;color:var(--ink2);font-style:italic;}
+.hb-prodhub-empty button{background:none;border:none;color:var(--accent-d);font-family:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;padding:0;}
+.hb-prodhub-enter{margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent-d);text-transform:uppercase;letter-spacing:.06em;}
 .hb-spec{background:var(--ink);color:var(--paper2);}
 .hb-spec-h{padding:15px 18px;border-bottom:1px solid #2B3947;font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);}
 .hb-spec-b{padding:16px 18px;}
@@ -1340,6 +1378,9 @@ export default function App() {
   const [dueEdit, setDueEdit] = useState(false);   // per-part: rep clicked "Change for this item"
   const [editingCell, setEditingCell] = useState(null);   // Review-stage inline edit: { sku, field } | null
   const [savedFlash, setSavedFlash] = useState(null);     // { sku, field } | null — shows "✓ Saved" briefly
+  const [productSearch, setProductSearch] = useState("");
+  const [productCategory, setProductCategory] = useState("All");
+  const productSearchRef = useRef(null);
   const [quoteView, setQuoteView] = useState("rep");
   const [emailSent, setEmailSent] = useState(false);
   const [customerApproved, setCustomerApproved] = useState(false);
@@ -1365,6 +1406,15 @@ export default function App() {
   const [fbList, setFbList] = useState(false);
   useEffect(() => { try { setFb(JSON.parse(localStorage.getItem("hb_feedback") || "[]")); } catch { /* in-memory only */ } }, []);
   useEffect(() => { if (!savedFlash) return; const t = setTimeout(() => setSavedFlash(null), 1600); return () => clearTimeout(t); }, [savedFlash]);
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "/") {
+        if (productSearchRef.current) { e.preventDefault(); productSearchRef.current.focus(); productSearchRef.current.select(); }
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
   const pageLabel = useMemo(() => {
     if (stage === 0) return "Customer";
     if (stage === 1) return "Job setup";
@@ -1858,11 +1908,69 @@ export default function App() {
                       <p className="hb-help" style={{ marginTop: 8, marginBottom: 0, fontSize: 11 }}>Tap one to open its full spec with the rough details pre-filled.</p>
                     </div>
                   )}
-                  <div className="hb-prodgrid">
-                    {Object.entries(PRODUCTS).map(([key, p]) => (
-                      <button key={key} className="hb-prod" onClick={() => startProduct(key)}><div className="pn">{p.label}</div><div className="pb">{p.blurb}</div></button>
-                    ))}
-                  </div>
+                  {(() => {
+                    const q = productSearch.trim().toLowerCase();
+                    const allKeys = Object.keys(PRODUCTS);
+                    const matchesSearch = (key) => {
+                      if (!q) return true;
+                      const p = PRODUCTS[key];
+                      const meta = PRODUCT_META[key] || { keywords: [] };
+                      const subs = (SUBSTRATE_OPTIONS[key] || []).map((id) => MATERIAL_KB[id]?.name || "").filter(Boolean);
+                      return [p.label, p.blurb, ...subs, ...(meta.keywords || [])].join(" ").toLowerCase().includes(q);
+                    };
+                    const matchesCat = (key, c) => c === "All" || PRODUCT_META[key]?.category === c;
+                    const visible = allKeys.filter((k) => matchesCat(k, productCategory) && matchesSearch(k));
+                    const catCount = (c) => allKeys.filter((k) => matchesCat(k, c) && matchesSearch(k)).length;
+                    return (
+                      <div className="hb-prodhub">
+                        <div className="hb-prodhub-search">
+                          <span className="ic">🔍</span>
+                          <input
+                            ref={productSearchRef}
+                            type="text"
+                            value={productSearch}
+                            onChange={(e) => setProductSearch(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && visible.length === 1) { e.preventDefault(); startProduct(visible[0]); }
+                              if (e.key === "Escape") { setProductSearch(""); e.currentTarget.blur(); }
+                            }}
+                            placeholder="Type to search products, substrates, or applications…"
+                            aria-label="Search products"
+                          />
+                          <span className="kb">⌘ /</span>
+                        </div>
+                        <div className="hb-prodhub-cats">
+                          {PRODUCT_CATEGORIES.map((c) => (
+                            <button key={c} type="button" className={productCategory === c ? "on" : ""} onClick={() => setProductCategory(c)}>
+                              {c}<span className="count">{catCount(c)}</span>
+                            </button>
+                          ))}
+                        </div>
+                        {visible.length === 0 ? (
+                          <div className="hb-prodhub-empty">
+                            No matches. <button type="button" onClick={() => { setProductSearch(""); setProductCategory("All"); }}>Clear filters</button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="hb-prodhub-grid">
+                              {visible.map((key) => {
+                                const p = PRODUCTS[key];
+                                const meta = PRODUCT_META[key] || {};
+                                return (
+                                  <button key={key} type="button" className={"hb-prodhub-tile" + (visible.length === 1 && q ? " solo" : "")} onClick={() => startProduct(key)}>
+                                    <span className="icn">{meta.icon || "📦"}</span>
+                                    <span className="lab">{p.label}</span>
+                                    <span className="pop">{p.blurb}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {visible.length === 1 && q && <div className="hb-prodhub-enter">↵ Enter to open {PRODUCTS[visible[0]].label}</div>}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div className="hb-nav">
                     <button className="hb-btn ghost" onClick={() => setStage(1)}>← Back</button>
                     {products.length > 0 && <button className="hb-btn" onClick={() => setStage(3)}>Done — review job →</button>}
