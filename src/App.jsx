@@ -84,6 +84,15 @@ const MATERIAL_KB = {
   "polycarbonate": { name: "Polycarbonate sheet", body: "Impact-resistant rigid sheet substrate — used where breakage risk matters (high-traffic POP, industrial signage, glazing-adjacent). More durable than acrylic to impact; slightly less clear. Direct-flatbed printable." },
   "honeycomb-paperboard": { name: "Falconboard / honeycomb paperboard", body: "Eco-positioned rigid board substrate — recyclable, paper-based core with print-receptive face. Used for sustainability-spec POP, event displays, and short-to-medium-term rigid printing where eco messaging matters. Indoor only — moisture-sensitive." },
   "wood-substrate": { name: "Wood panel substrate", body: "Premium natural-material rigid panel (typically baltic birch ply, MDF, or finished wood face). Used for high-end retail, hospitality, premium architectural rigid signage where natural-material aesthetic matters. Direct flatbed printable; CNC routable." },
+  // ----- Step-and-repeat, T3VersaFrame, tradeshow, vehicle decals, wall art, protection, wayfinding, yard signs -----
+  "t3versaframe-system": { name: "T3VersaFrame (HONBLUE proprietary modular display)", body: "HONBLUE's tool-free modular display frame system — twist-lock assembly, magnetic-compatible inserts, Litebox / Wandlite illuminated variants, hanging hardware. Accepts ACM, PVC, acrylic, SEG fabric inserts. Differentiated by single-vendor frame + graphic production. Reusable across multiple campaigns; insert refresh is the recurring touchpoint." },
+  "retractable-banner-stand": { name: "Retractable banner stand hardware", body: "Self-contained retractable banner stand chassis — typically vendor-turnkey hardware (Orbus, WS Display, Testrite). HONBLUE produces the fabric or vinyl insert; the chassis is the long-life capital. Tradeshow + event use; one-person setup, fits in a carrying case." },
+  "vista-system-modular": { name: "Vista wayfinding modular system", body: "Vista System modular wayfinding hardware — curved-profile aluminum extrusions with insertable graphic panels. HONBLUE is a Vista System Partner. Designed for adaptability (room/function/tenant changes via insert swap). Healthcare + hospitality + institutional standard." },
+  "artist-photo-paper": { name: "Artist photo paper (gloss / matte)", body: "Premium photo print substrate — gloss (Artist Photo Paper 2063) or matte (2064). Used for wall art, gallery prints, hospitality decor, residential photo prints. Latex print compatible. Optional overlaminate for fade protection in sun-exposed display." },
+  "clearshield-wall-armor": { name: "ClearShield Wall Armor (ASTM F793 Type II)", body: "Liquid-applied protective coating — ASTM F793 Type II Certified. Cures in place. Compatible with specific wall substrates (DreamScape, KoroGraphics Abaco Beach, PhotoTex, UltraFlex Wallscapes). Roll-to-Roll application (Marabu StarLam 1600R). Stain / scratch / abrasion resistance for high-traffic public areas." },
+  "3m-8991-protection-film": { name: "3M 8991 polyester hardcoat protection film", body: "Substrate-agnostic protection film — anti-graffiti and chemical resistance via polyester hardcoat surface. Applied as overlaminate on existing wall graphics or wallcoverings. Alternative to liquid coating when substrate is not on ClearShield compatible list." },
+  "h-wire-stake": { name: "H-wire stake (yard sign hardware)", body: "Galvanized wire H-stake for ground-deploy yard signs — slots into the bottom of 4mm or 6mm Coroplast. Customer self-deploy: push the stake into the lawn or soft ground; the sign drops into the wire slots. Real estate, political, event, garage-sale standard. Hawaii trade winds: angle stakes leeward, weight bottom on hard-pack ground." },
+  "fabric-poster-substrate": { name: "Fabric poster / fabric backdrop substrate", body: "Lightweight dye-sub polyester fabric — wrinkle-free, lays flat, packable. Used as a budget alternative to SEG fabric for single-use event backdrops and pop-up displays where the silicone-edge gasket isn't needed." },
 };
 
 /* substrate override options per product — what the rep can swap to in Review */
@@ -112,6 +121,15 @@ const SUBSTRATE_OPTIONS = {
   pop_retail: ["corrugated-polypropylene", "foam-board", "honeycomb-paperboard", "pvc-sheet-6mm"],
   pos_menu_signage: ["pvc-sheet-6mm", "acrylic-sheet", "corrugated-polypropylene"],
   rigid_board_print: ["corrugated-polypropylene", "foam-board", "honeycomb-paperboard", "pvc-sheet-6mm", "acm", "acrylic-sheet", "polycarbonate", "aluminum-sheet", "wood-substrate"],
+  step_and_repeat_backdrop: ["seg-fabric", "vinyl-banner-13oz", "fabric-poster-substrate"],
+  t3versaframe: ["t3versaframe-system", "acm", "seg-fabric", "acrylic-sheet"],
+  tradeshow_display: ["seg-fabric", "vinyl-banner-13oz", "retractable-banner-stand"],
+  tradeshow_hardware_rental: ["retractable-banner-stand", "seg-frame-aluminum"],
+  vehicle_decal: ["3m-ij180cv3", "3m-ij40", "3m-7125-cut-vinyl", "3m-8170-perforated-window", "magnetic-vinyl"],
+  wall_art_poster_print: ["artist-photo-paper", "acrylic-sheet", "acm"],
+  wall_protection_coating: ["clearshield-wall-armor", "3m-8991-protection-film"],
+  wayfinding_system: ["vista-system-modular", "acm", "pvc-sheet-6mm", "cast-acrylic-ada"],
+  yard_sign: ["corrugated-polypropylene", "acm"],
 };
 
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
@@ -191,6 +209,15 @@ const CONFIG = {
     pop_retail: { proof: 3, production: 5, install: 1 },
     pos_menu_signage: { proof: 3, production: 5, install: 1 },
     rigid_board_print: { proof: 2, production: 4, install: 1 },
+    step_and_repeat_backdrop: { proof: 3, production: 7, install: 1 },
+    t3versaframe: { proof: 4, production: 10, install: 2 },
+    tradeshow_display: { proof: 4, production: 10, install: 2 },
+    tradeshow_hardware_rental: { proof: 1, production: 2, install: 1 },
+    vehicle_decal: { proof: 3, production: 5, install: 2 },
+    wall_art_poster_print: { proof: 2, production: 4, install: 1 },
+    wall_protection_coating: { proof: 3, production: 7, install: 2 },
+    wayfinding_system: { proof: 6, production: 15, install: 5 },
+    yard_sign: { proof: 1, production: 2, install: 0 },
   },
   surveyBuffer: 3, // extra business days when a site survey is needed before production
   designBuffer: 4, // extra when HONBLUE is creating the artwork (needs_design)
@@ -456,6 +483,94 @@ const CONFIG = {
       care: ["Clean with soft cloth and mild soap; avoid solvents on PVC, foam, and Falconboard.", "Wood substrate: protect from moisture; finish per spec.", "Acrylic: avoid abrasive cleaners that scratch the surface.", "Outdoor ACM / aluminum: annual fastener inspection for Hawaii salt-air corrosion."],
       tcStatus: "kb-derived",
     },
+    step_and_repeat_backdrop: {
+      lifespanByComp: {
+        "SEG Fabric Step-and-Repeat (Reusable)": "Multi-event reusable — 5+ yrs with care",
+        "Vinyl Banner Backdrop (Single-Use)": "Single event (days)",
+        "Premium Red-Carpet Multi-Panel Backdrop": "Multi-event reusable — 5+ yrs",
+      },
+      care: ["Roll fabric backdrops loosely; avoid creases.", "Spot-clean with mild soap; never wash in a washing machine.", "Store in a fabric bag, out of direct sunlight.", "Vinyl banner backdrops are single-use — recycle after the event."],
+      tcStatus: "kb-derived",
+    },
+    t3versaframe: {
+      lifespanByComp: {
+        "T3VersaFrame Retail Display (Magnetic ACM)": "Indoor multi-year · frame 10+ yrs · ACM swap-out per refresh",
+        "T3VersaFrame Tradeshow Backwall (SEG)": "Multi-event reusable — 5+ yrs",
+        "T3 Litebox / Wandlite (Illuminated)": "Indoor 5–10 yrs (LED modules separate warranty)",
+        "T3VersaFrame Hanging Merchandiser": "Indoor multi-year",
+        "T3VersaFrame Multi-Panel / Custom": "Per-spec",
+      },
+      care: ["Wipe frames with soft cloth; avoid solvents.", "Magnetic ACM inserts swap cleanly — store flat between rotations.", "Litebox / Wandlite: LED modules have separate warranty; refer to fixture spec.", "Frame system is long-life; insert refresh drives the recurring touchpoint."],
+      tcStatus: "kb-derived",
+    },
+    tradeshow_display: {
+      lifespanByComp: {
+        "Retractable Banner Stand": "Multi-event reusable — fabric / vinyl 3–5 yrs",
+        "Standard SEG Tradeshow Backwall": "Multi-event reusable — 5+ yrs",
+        "Vinyl Banner Tradeshow Display": "Single-use to short campaign",
+        "Hybrid Multi-Component Booth": "Per-component lifespan",
+      },
+      care: ["SEG fabric: spot-clean only; fold + store in fabric bag.", "Retractable stands: keep chassis clean; replace fabric when faded.", "Multi-component booths: catalog each piece for storage / re-deployment.", "Confirm storage between events to extend fabric and frame life."],
+      tcStatus: "kb-derived",
+    },
+    tradeshow_hardware_rental: {
+      lifespanByComp: {
+        "Retractable Banner Stand Rental": "Per-event rental",
+        "SEG Frame Rental": "Per-event rental",
+        "Modular Booth Kit Rental": "Per-event rental",
+      },
+      care: ["Return condition matters — inspect at pickup.", "Coordinate setup / teardown with event timeline.", "Insert graphics are typically customer-provided OR HONBLUE produces fabric + frame as a combined rental."],
+      tcStatus: "kb-derived",
+    },
+    vehicle_decal: {
+      lifespanByComp: {
+        "Partial Vehicle Wrap": "Hawaii 3–5 yrs (cast vinyl)",
+        "Spot Graphics (Door Logos / Side Branding)": "Hawaii 5–7 yrs (cast) · 3–5 yrs (calendered)",
+        "Cut Vinyl Lettering": "Hawaii 5–7 yrs (solid-color cast)",
+        "Vehicle Window Perforated": "Hawaii 1–2 yrs (vehicle window exposure)",
+        "Magnetic Vehicle Sign": "1–3 yrs (UV + removal cycles)",
+      },
+      care: ["Hand-wash only — avoid pressure washing and automated brush car washes.", "Park in shade when possible; Hawaii UV accelerates wear.", "Magnetic signs: remove weekly to wipe both sides.", "Inspect edges every 6 months; reseal as needed."],
+      tcStatus: "customer-approved",
+    },
+    wall_art_poster_print: {
+      lifespanByComp: {
+        "Standard Poster Print": "Indoor 5–7 yrs (photo paper)",
+        "Face-Mount Acrylic Print": "Indoor 10+ yrs (premium gallery)",
+        "ACM-Backed Print": "Indoor 10+ yrs (durable commercial)",
+        "Local Artist Reproduction (Design Partners)": "Indoor 5–10 yrs per substrate",
+      },
+      care: ["Dust with a soft dry cloth; avoid glass cleaners that damage face-mount finish.", "Avoid direct sun for extended periods — UV fades all photo prints over time.", "Face-mount acrylic: handle by edges to avoid fingerprints on the face.", "ACM-backed: clean with mild soap and water on the print surface."],
+      tcStatus: "kb-derived",
+    },
+    wall_protection_coating: {
+      lifespanByComp: {
+        "ClearShield Wall Armor (Type II Certified)": "5–10 yrs heavy-traffic protection",
+        "3M 8991 Anti-Graffiti Film": "5–7 yrs anti-graffiti / chemical resistance",
+      },
+      care: ["ClearShield: clean with mild soap; the coating handles stains and chemicals.", "3M 8991: anti-graffiti — paint and ink wipe off with appropriate solvents.", "Inspect annually for coverage gaps in heavy-traffic zones; spot-treat as needed.", "Re-apply per-spec when the protective layer wears."],
+      tcStatus: "kb-derived",
+    },
+    wayfinding_system: {
+      lifespanByComp: {
+        "Commercial Office / TI Program": "Indoor 10+ yrs (small program)",
+        "Standard Vista Wayfinding": "Indoor 10+ yrs · insert swap-out for changes",
+        "Healthcare Hospital Wayfinding": "Indoor 10+ yrs · ADA compliance throughout",
+        "Hospitality Resort Wayfinding": "Indoor 10+ yrs · brand-integrated aesthetic",
+      },
+      care: ["Clean with soft cloth and mild soap.", "Vista System: swap inserts for room / tenant / function changes — frame stays put.", "ADA mounting heights verified at install; re-verify if any sign is moved.", "Coordinate sign refresh with facility update cycles."],
+      tcStatus: "kb-derived",
+    },
+    yard_sign: {
+      lifespanByComp: {
+        "Standard Real Estate Yard Sign": "6–18 months (4mm Coroplast)",
+        "Political Campaign Yard Sign": "Election cycle (months)",
+        "Event / Promotional Yard Sign": "Days to weeks",
+        "Premium Real Estate Sign": "Multi-year (6mm Coroplast or ACM)",
+      },
+      care: ["Bring inside ahead of major storms — wind catches yard signs easily.", "Wipe with mild soap; rinse to remove salt residue (coastal placement).", "Real estate: rotate listings via Quick-Change blank swap.", "H-stake placement: angle leeward in trade-wind exposure."],
+      tcStatus: "kb-derived",
+    },
   },
 
   // shared roadmap + general terms (window draft is the basis; universal enough to apply across products)
@@ -502,6 +617,15 @@ const PRODUCT_META = {
   pop_retail: { icon: "🛒", category: "Rigid Signs", keywords: ["pop", "point of purchase", "retail", "endcap", "shelf talker", "aisle", "campaign", "in-store", "pop signage", "point-of-purchase", "point-of-purchase display", "retail graphics", "retail signage", "endcap display", "aisle sign", "hang tag", "hang tag signage", "retail display", "in-store signage", "promotional retail signage", "sandwich-board sign", "a-frame sign"] },
   pos_menu_signage: { icon: "🍽️", category: "Rigid Signs", keywords: ["menu", "menu board", "pos", "restaurant", "beverage", "cooler", "translite", "menu signage", "beverage menu", "table tent", "table-tent card", "bar menu", "drink menu", "cocktail menu", "distributor pos", "liquor pos", "bottle glorifier", "shelf strip", "case card", "back-bar sign", "cooler door cling", "hyble menumaker program", "chain-restaurant menu program", "qsr menu board", "translite menu"] },
   rigid_board_print: { icon: "🟪", category: "Rigid Signs", keywords: ["rigid", "board", "flatbed", "pvc", "acm", "acrylic", "falconboard", "coroplast", "foam", "wood", "polycarbonate", "aluminum", "sintra", "celtec", "dibond", "rigid board print", "rigid board sign", "rigid board", "rigid boards", "rigid display board", "rigid panel", "rigid sign", "printed board", "printed boards", "print on board", "print on rigid", "direct print rigid", "direct print on rigid", "direct-to-rigid print", "direct print sign", "rigid display", "pvc sign", "pvc board", "pvc panel", "pvc print", "sintra board", "sintra sign", "sintra panel", "sintra print", "celtec", "celtec board", "print on pvc", "print on sintra", "3mm pvc sign"] },
+  step_and_repeat_backdrop: { icon: "📸", category: "Fabric/SEG", keywords: ["step and repeat", "step-and-repeat", "backdrop", "photo backdrop", "press conference backdrop", "press backdrop", "red carpet backdrop", "red-carpet backdrop", "media backdrop", "media wall", "photo wall", "branded backdrop", "corporate backdrop", "corporate launch backdrop", "awards backdrop", "awards show backdrop", "product launch backdrop", "wedding backdrop", "fundraiser backdrop", "charity event backdrop", "photo booth backdrop", "selfie wall", "selfie backdrop", "influencer photo wall", "branded photo wall", "pr backdrop", "publicity backdrop", "sponsor wall", "sponsor backdrop"] },
+  t3versaframe: { icon: "🟧", category: "Fabric/SEG", keywords: ["t3versaframe", "t3 versaframe", "versaframe", "t3 frame", "modular display frame", "honblue modular display system", "tool-free display frame", "twist-lock display frame", "magnetic display", "litebox", "wandlite", "hanging merchandiser"] },
+  tradeshow_display: { icon: "🎪", category: "Fabric/SEG", keywords: ["tradeshow", "trade show", "exhibition", "booth", "backwall", "retractable banner stand", "pull-up banner", "pop-up display", "seg backwall", "tradeshow booth", "tradeshow backwall", "exhibition booth", "convention display", "expo booth", "branded booth"] },
+  tradeshow_hardware_rental: { icon: "🎫", category: "Fabric/SEG", keywords: ["rental", "tradeshow rental", "booth rental", "hardware rental", "event hardware rental", "rent tradeshow booth", "rental booth", "seg frame rental", "retractable rental"] },
+  vehicle_decal: { icon: "🚗", category: "Banners & Wraps", keywords: ["vehicle decal", "partial wrap", "spot graphics", "cut vinyl lettering", "vehicle lettering", "door decal", "vehicle window perf", "perforated vehicle window vinyl", "vehicle window decal", "vehicle logo", "fleet decal", "vehicle graphics", "partial vehicle wrap"] },
+  wall_art_poster_print: { icon: "🎨", category: "Wall & Glass", keywords: ["wall art", "custom wall art", "poster", "custom poster", "poster print", "large format poster", "photo print", "photo poster", "canvas print", "art print", "fine art print", "fine art reproduction", "giclee print", "decor print", "decorative print", "art reproduction", "photographic print", "hospitality wall art", "hotel wall art", "residential wall art", "interior design wall art", "gallery print", "framed print", "face-mounted acrylic print", "acrylic photo print", "aluminum mounted print", "dibond print", "acm mounted art", "photo collage", "photo wall"] },
+  wall_protection_coating: { icon: "🛡️", category: "Wall & Glass", keywords: ["wall protection", "wall coating", "protective coating", "wall armor", "anti-graffiti coating", "anti-graffiti film", "anti-graffiti", "graffiti-resistant coating", "graffiti protection", "stain-resistant coating", "stain resistant coating", "scratch-resistant coating", "abrasion-resistant coating", "fire-retardant wall coating", "clearshield wall armor", "clearshield", "3m 8991", "3m 8991 anti-graffiti film", "3m 8993", "pctfe protection film", "astm f793 type ii certified solution", "type ii protection", "commercial wall protection", "high-traffic wall protection", "heavy-use wall protection", "public area wall coating", "institutional wall coating", "school wall protection"] },
+  wayfinding_system: { icon: "🧭", category: "ADA & Compliance", keywords: ["wayfinding", "wayfinding signage", "wayfinding program", "directional signage system", "wayfinding system", "building directory", "room identification system", "vista wayfinding", "vista system signs", "modular wayfinding", "architectural wayfinding", "campus wayfinding", "hospital wayfinding", "hotel wayfinding"] },
+  yard_sign: { icon: "🪴", category: "Rigid Signs", keywords: ["yard sign", "lawn sign", "lawn signage", "real estate sign", "real estate yard sign", "for sale sign", "for sale yard sign", "open house yard sign", "just listed sign", "just sold sign", "political sign", "political yard sign", "campaign sign", "election sign", "vote sign", "garage sale sign", "yard sale sign", "estate sale sign", "moving sale sign", "lost pet sign", "missing pet sign", "event yard sign", "promotional yard sign", "sidewalk yard sign", "bandit sign", "h-stake sign", "h-wire stake sign", "coroplast yard sign", "corrugated plastic yard sign", "custom yard sign"] },
 };
 
 /* ============================================================================
@@ -1811,6 +1935,409 @@ const PRODUCTS = {
         if (a.tier === "premium") return { product: "Rigid Board — Premium Acrylic / Wood", substrate: a.eco === "yes" ? "wood-substrate" : "acrylic-sheet", lifespanKey: "Rigid Board — Premium Acrylic / Wood" };
         if (a.tier === "economy") return { product: "Rigid Board — Economy (Coroplast / Foam)", substrate: "foam-board", lifespanKey: "Rigid Board — Economy (Coroplast / Foam)" };
         return { product: "Rigid Board — Standard (PVC / Falconboard)", substrate: a.eco === "yes" ? "honeycomb-paperboard" : "pvc-sheet-6mm", lifespanKey: "Rigid Board — Standard (PVC / Falconboard)" };
+      },
+    },
+  },
+
+  /* -------------------------------- STEP & REPEAT BACKDROP -------------------------------- */
+  step_and_repeat_backdrop: {
+    label: "Step-and-Repeat Backdrop",
+    blurb: "Event backdrops — press conferences, red carpets, photo booths, sponsor walls. Reusable SEG or budget vinyl.",
+    flow: {
+      questions: {
+        reuse: {
+          order: 1, label: "Reusable across events or single-use?",
+          help: "Reusable = SEG fabric, packs flat, multi-event lifecycle. Single-use = vinyl banner backdrop, budget, recyclable after the event.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "reusable", defaultFlag: "Defaulted to reusable SEG — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "reusable", label: "Reusable (SEG fabric)" },
+            { value: "single", label: "Single-use (vinyl banner)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        scale: {
+          order: 2, label: "Scale?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "standard", defaultFlag: "Defaulted to standard 8×8 — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "small", label: "Photo booth / selfie wall (5×6, 6×6)" },
+            { value: "standard", label: "Standard (8×8, 8×10)" },
+            { value: "premium", label: "Red carpet / awards (10×30+)", note: "multi-panel sequenced" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "backdrops" },
+        install: { order: 4, label: "Setup scope?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer self-deploy — confirm",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE on-site setup" }, { value: "customer", label: "Customer self-deploy" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.scale === "premium") return { product: "Premium Red-Carpet Multi-Panel Backdrop", substrate: "seg-fabric", lifespanKey: "Premium Red-Carpet Multi-Panel Backdrop", forced: [{ id: "seg-frame-aluminum", reason: "Matched SEG aluminum-extrusion frame" }] };
+        if (a.reuse === "single") return { product: "Vinyl Banner Backdrop (Single-Use)", substrate: "vinyl-banner-13oz", lifespanKey: "Vinyl Banner Backdrop (Single-Use)" };
+        return { product: "SEG Fabric Step-and-Repeat (Reusable)", substrate: "seg-fabric", lifespanKey: "SEG Fabric Step-and-Repeat (Reusable)", forced: [{ id: "seg-frame-aluminum", reason: "Matched SEG aluminum-extrusion frame" }] };
+      },
+    },
+  },
+
+  /* -------------------------------- T3VERSAFRAME -------------------------------- */
+  t3versaframe: {
+    label: "T3VersaFrame",
+    blurb: "HONBLUE proprietary modular display — tool-free, magnetic-compatible, illuminated and hanging variants.",
+    flow: {
+      questions: {
+        insert: {
+          order: 1, label: "Insert material?",
+          help: "Magnetic ACM = retail seasonal rotation. SEG fabric = tradeshow / hospitality premium. Illuminated = parking garage / lobby / day-night. Hanging = ceiling-suspended merchandiser.",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "magnetic", label: "Magnetic ACM swap-out", note: "retail seasonal rotation" },
+            { value: "fabric", label: "SEG fabric insert", note: "tradeshow / hospitality" },
+            { value: "illuminated", label: "Illuminated (Litebox / Wandlite)", note: "specialty + electrical" },
+            { value: "hanging", label: "Hanging merchandiser", note: "ceiling-suspended" },
+            { value: "custom", label: "Multi-panel / custom configuration", note: "specialist engineering" },
+          ],
+        },
+        scale: {
+          order: 2, label: "Single panel or multi-panel?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "single", defaultFlag: "Defaulted to single panel — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "single", label: "Single panel" },
+            { value: "multi", label: "Multi-panel coordinated" },
+            { value: "architectural", label: "Architectural (pillar / arch)", note: "HONBLUE engineering" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size (per panel)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
+        install: { order: 4, label: "Who installs?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — modular system assembly",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer (tool-free assembly)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.insert === "illuminated") return { product: "T3 Litebox / Wandlite (Illuminated)", substrate: "t3versaframe-system", lifespanKey: "T3 Litebox / Wandlite (Illuminated)", specialist: true };
+        if (a.insert === "custom" || a.scale === "architectural") return { product: "T3VersaFrame Multi-Panel / Custom", substrate: "t3versaframe-system", lifespanKey: "T3VersaFrame Multi-Panel / Custom", specialist: true };
+        if (a.insert === "hanging") return { product: "T3VersaFrame Hanging Merchandiser", substrate: "t3versaframe-system", lifespanKey: "T3VersaFrame Hanging Merchandiser" };
+        if (a.insert === "fabric") return { product: "T3VersaFrame Tradeshow Backwall (SEG)", substrate: "seg-fabric", lifespanKey: "T3VersaFrame Tradeshow Backwall (SEG)", forced: [{ id: "t3versaframe-system", reason: "T3VersaFrame system frame" }] };
+        return { product: "T3VersaFrame Retail Display (Magnetic ACM)", substrate: "acm", lifespanKey: "T3VersaFrame Retail Display (Magnetic ACM)", forced: [{ id: "t3versaframe-system", reason: "T3VersaFrame system frame with magnetic backing" }] };
+      },
+    },
+  },
+
+  /* -------------------------------- TRADESHOW DISPLAY -------------------------------- */
+  tradeshow_display: {
+    label: "Tradeshow Display",
+    blurb: "Booth backwalls + retractable stands + multi-component displays. Customer-portable; reusable across events.",
+    flow: {
+      questions: {
+        scope: {
+          order: 1, label: "Retractable stand or larger booth?",
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "retractable", label: "Retractable banner stand", note: "vendor-turnkey hardware + insert" },
+            { value: "booth", label: "Larger booth setup" },
+          ],
+        },
+        tier: {
+          order: 2, label: "Premium SEG or entry-tier vinyl?",
+          showIf: { scope: ["booth"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "seg", defaultFlag: "Defaulted to premium SEG — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "seg", label: "Premium SEG fabric", note: "multi-event reuse" },
+            { value: "vinyl", label: "Entry-tier vinyl", note: "short-term / single-use" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        multi: {
+          order: 3, label: "Single backwall or multi-component booth?",
+          showIf: { scope: ["booth"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "single", defaultFlag: "Defaulted to single backwall — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "single", label: "Single backwall" },
+            { value: "multi", label: "Multi-component (backwall + sides + dimensional)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "displays" },
+        install: { order: 5, label: "Who installs?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — tradeshow displays are customer-portable",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.scope === "retractable") return { product: "Retractable Banner Stand", substrate: "seg-fabric", lifespanKey: "Retractable Banner Stand", forced: [{ id: "retractable-banner-stand", reason: "Retractable banner stand chassis" }] };
+        if (a.multi === "multi") return { product: "Hybrid Multi-Component Booth", substrate: "seg-fabric", lifespanKey: "Hybrid Multi-Component Booth", specialist: true };
+        if (a.tier === "vinyl") return { product: "Vinyl Banner Tradeshow Display", substrate: "vinyl-banner-13oz", lifespanKey: "Vinyl Banner Tradeshow Display" };
+        return { product: "Standard SEG Tradeshow Backwall", substrate: "seg-fabric", lifespanKey: "Standard SEG Tradeshow Backwall", forced: [{ id: "seg-frame-aluminum", reason: "Matched SEG aluminum-extrusion frame" }] };
+      },
+    },
+  },
+
+  /* -------------------------------- TRADESHOW HARDWARE RENTAL -------------------------------- */
+  tradeshow_hardware_rental: {
+    label: "Tradeshow Hardware Rental",
+    blurb: "Rent the booth chassis — retractable stands, SEG frames, modular booth kits. Per-event rental coordination.",
+    flow: {
+      questions: {
+        component: {
+          order: 1, label: "What hardware?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "retractable", label: "Retractable banner stand" },
+            { value: "seg_frame", label: "SEG frame system" },
+            { value: "booth_kit", label: "Modular booth kit" },
+          ],
+        },
+        graphics: {
+          order: 2, label: "Insert graphics?",
+          help: "Rental can be hardware-only (customer provides graphics) OR HONBLUE produces matching fabric / vinyl as a combined package.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE-produced insert — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "honblue", label: "HONBLUE produces inserts" },
+            { value: "customer", label: "Customer provides graphics" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Booth footprint", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "kits" },
+        install: { order: 4, label: "Setup scope?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer self-setup — confirm",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE setup at venue" }, { value: "customer", label: "Customer self-setup" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.component === "retractable") return { product: "Retractable Banner Stand Rental", substrate: "retractable-banner-stand", lifespanKey: "Retractable Banner Stand Rental" };
+        if (a.component === "booth_kit") return { product: "Modular Booth Kit Rental", substrate: "seg-frame-aluminum", lifespanKey: "Modular Booth Kit Rental" };
+        return { product: "SEG Frame Rental", substrate: "seg-frame-aluminum", lifespanKey: "SEG Frame Rental" };
+      },
+    },
+  },
+
+  /* -------------------------------- VEHICLE DECAL -------------------------------- */
+  vehicle_decal: {
+    label: "Vehicle Decal",
+    blurb: "Partial wraps, spot graphics, cut vinyl lettering, window perf, magnetic vehicle signs. Sibling of Fleet Wrap.",
+    flow: {
+      questions: {
+        coverage: {
+          order: 1, label: "How much coverage?",
+          help: "Most of vehicle = use Fleet Wrap instead. Partial = 25–75% (rear panel, side, hood). Spot = door logos / contact info / side branding. Cut vinyl = text/lettering only.",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "partial", label: "Partial wrap (25–75%)" },
+            { value: "spot", label: "Spot graphics (door logos / branding)" },
+            { value: "cut_vinyl", label: "Cut vinyl lettering only" },
+            { value: "window", label: "Vehicle window (perforated)" },
+            { value: "magnetic", label: "Magnetic (removable / shared vehicle)" },
+            { value: "full", label: "Full wrap — use Fleet Wrap instead", routeOut: true },
+          ],
+        },
+        tier: {
+          order: 2, label: "Substrate tier?",
+          showIf: { coverage: ["partial", "spot"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "cast", defaultFlag: "Defaulted to cast vinyl (premium) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "cast", label: "Premium cast", note: "compound curves / multi-year" },
+            { value: "calendered", label: "Calendered (flat panels)", note: "cost-sensitive" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "vehicles" },
+        install: { order: 4, label: "Who installs?",
+          help: "HONBLUE PDAA-certified install crew handles partial wraps and spot graphics. Cut vinyl lettering is simpler — customer can apply.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — vehicle install is specialty work",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE (certified install)" }, { value: "customer", label: "Customer applies (cut vinyl / magnetic)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.coverage === "magnetic") return { product: "Magnetic Vehicle Sign", substrate: "magnetic-vinyl", lifespanKey: "Magnetic Vehicle Sign" };
+        if (a.coverage === "window") return { product: "Vehicle Window Perforated", substrate: "3m-8170-perforated-window", lifespanKey: "Vehicle Window Perforated" };
+        if (a.coverage === "cut_vinyl") return { product: "Cut Vinyl Lettering", substrate: "3m-7125-cut-vinyl", lifespanKey: "Cut Vinyl Lettering" };
+        if (a.coverage === "partial") return { product: "Partial Vehicle Wrap", substrate: a.tier === "calendered" ? "3m-ij40" : "3m-ij180cv3", lifespanKey: "Partial Vehicle Wrap", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate" }] };
+        return { product: "Spot Graphics (Door Logos / Side Branding)", substrate: a.tier === "calendered" ? "3m-ij40" : "3m-ij180cv3", lifespanKey: "Spot Graphics (Door Logos / Side Branding)", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate" }] };
+      },
+    },
+  },
+
+  /* -------------------------------- WALL ART / POSTER PRINT -------------------------------- */
+  wall_art_poster_print: {
+    label: "Wall Art / Poster Print",
+    blurb: "Photo prints + custom wall art — hospitality, residential, gallery. Standard poster, face-mount acrylic, ACM-backed.",
+    flow: {
+      questions: {
+        tier: {
+          order: 1, label: "Substrate tier?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "poster", label: "Standard poster", note: "photo paper" },
+            { value: "acrylic", label: "Premium face-mount acrylic", note: "gallery / hotel lobby" },
+            { value: "acm", label: "Durable ACM-backed", note: "hospitality corridor / corporate" },
+            { value: "artist", label: "Local artist licensed reproduction", note: "Design Partners program" },
+          ],
+        },
+        laminate: {
+          order: 2, label: "Add protective laminate?",
+          help: "Recommended for sun-exposed display. Gloss luster (8519) or matte (8520) per customer aesthetic preference.",
+          showIf: { tier: ["poster", "artist"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no laminate — confirm; recommend for sun exposure",
+          type: "single", pill: true,
+          options: [
+            { value: "yes", label: "Yes (luster / matte)" },
+            { value: "no", label: "No" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size (per print)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "prints" },
+        install: { order: 4, label: "Who installs?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most wall art is will-call pickup",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer (will-call)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.tier === "acrylic") return { product: "Face-Mount Acrylic Print", substrate: "acrylic-sheet", lifespanKey: "Face-Mount Acrylic Print" };
+        if (a.tier === "acm") return { product: "ACM-Backed Print", substrate: "acm", lifespanKey: "ACM-Backed Print" };
+        if (a.tier === "artist") return { product: "Local Artist Reproduction (Design Partners)", substrate: "artist-photo-paper", lifespanKey: "Local Artist Reproduction (Design Partners)", forced: a.laminate === "yes" ? [{ id: "3m-overlaminate", reason: "Protective laminate for sun-exposed display" }] : [] };
+        return { product: "Standard Poster Print", substrate: "artist-photo-paper", lifespanKey: "Standard Poster Print", forced: a.laminate === "yes" ? [{ id: "3m-overlaminate", reason: "Protective laminate for sun-exposed display" }] : [] };
+      },
+    },
+  },
+
+  /* -------------------------------- WALL PROTECTION COATING -------------------------------- */
+  wall_protection_coating: {
+    label: "Wall Protection Coating",
+    blurb: "Wall armor + anti-graffiti — heavy-traffic public areas, schools, healthcare. Liquid coating or film overlay.",
+    flow: {
+      questions: {
+        cert: {
+          order: 1, label: "ASTM F793 Type II Certification required?",
+          help: "Type II = highest spec for commercial wall protection (healthcare, school, public area). Requires ClearShield Wall Armor with Marabu StarLam Roll-to-Roll application.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no Type II spec — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "yes", label: "Yes — Type II Certified", note: "ClearShield" },
+            { value: "no", label: "No" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        format: {
+          order: 2, label: "Liquid coating or film overlay?",
+          help: "Liquid cures in place — substrate must be on ClearShield compatible list (DreamScape, KoroGraphics Abaco Beach, PhotoTex, UltraFlex Wallscapes). Film is substrate-agnostic — 3M 8991 polyester hardcoat.",
+          showIf: { cert: ["no", "unknown"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "film", defaultFlag: "Defaulted to 3M 8991 film (substrate-agnostic) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "liquid", label: "Liquid coating", note: "ClearShield (substrate must be compatible)" },
+            { value: "film", label: "Film overlay (3M 8991)", note: "substrate-agnostic" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Coverage area", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "walls" },
+        install: { order: 4, label: "Who applies?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — specialty coating application",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE applies" }, { value: "customer", label: "Customer applies" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.cert === "yes" || a.format === "liquid") return { product: "ClearShield Wall Armor (Type II Certified)", substrate: "clearshield-wall-armor", lifespanKey: "ClearShield Wall Armor (Type II Certified)" };
+        return { product: "3M 8991 Anti-Graffiti Film", substrate: "3m-8991-protection-film", lifespanKey: "3M 8991 Anti-Graffiti Film" };
+      },
+    },
+  },
+
+  /* -------------------------------- WAYFINDING SYSTEM -------------------------------- */
+  wayfinding_system: {
+    label: "Wayfinding System",
+    blurb: "Multi-sign wayfinding programs — campus, hospital, hotel, corporate. Vista modular or custom fabrication.",
+    flow: {
+      questions: {
+        scale: {
+          order: 1, label: "Program scale?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "small", label: "Small (5–20 signs, single building)" },
+            { value: "medium", label: "Medium (20–100 signs, multi-floor)" },
+            { value: "large", label: "Large (100+ signs, multi-building campus)", note: "specialist program coordination" },
+          ],
+        },
+        industry: {
+          order: 2, label: "Industry context?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "commercial", defaultFlag: "Defaulted to commercial — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "healthcare", label: "Healthcare (hospital / clinic)", note: "ADA throughout + color-coding" },
+            { value: "hospitality", label: "Hospitality (resort / hotel)", note: "brand-integrated aesthetic" },
+            { value: "commercial", label: "Commercial / office" },
+            { value: "institutional", label: "Mixed-use / institutional" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        adaptability: {
+          order: 3, label: "Adaptability requirement?",
+          help: "Vista System modular = insert swap-out as tenants / rooms change function. Custom fabrication = fully brand-controlled aesthetic, less adaptable.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "high", defaultFlag: "Defaulted to high-adaptability (Vista modular) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "high", label: "High — Vista modular", note: "tenants / functions change" },
+            { value: "low", label: "Low — permanent custom fabrication" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Sign size (typical)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
+        install: { order: 5, label: "Who installs?",
+          help: "Wayfinding programs need a multi-day coordinated install with ADA mounting-height verification throughout. HONBLUE strongly preferred.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — multi-day program coordination",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.scale === "large") {
+          if (a.industry === "healthcare") return { product: "Healthcare Hospital Wayfinding", substrate: "vista-system-modular", lifespanKey: "Healthcare Hospital Wayfinding", specialist: true };
+          if (a.industry === "hospitality") return { product: "Hospitality Resort Wayfinding", substrate: "vista-system-modular", lifespanKey: "Hospitality Resort Wayfinding", specialist: true };
+        }
+        if (a.adaptability === "low") return { product: "Commercial Office / TI Program", substrate: "acm", lifespanKey: "Commercial Office / TI Program" };
+        return { product: "Standard Vista Wayfinding", substrate: "vista-system-modular", lifespanKey: "Standard Vista Wayfinding" };
+      },
+    },
+  },
+
+  /* -------------------------------- YARD SIGN -------------------------------- */
+  yard_sign: {
+    label: "Yard Sign",
+    blurb: "Coroplast yard signs with H-stake — real estate, political, event, garage sale. High-volume fast turnaround.",
+    flow: {
+      questions: {
+        use: {
+          order: 1, label: "Use case?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "real_estate", label: "Real estate listing" },
+            { value: "political", label: "Political campaign", note: "volume + tight turnaround" },
+            { value: "event", label: "Event / promotional" },
+            { value: "premium", label: "Premium brokerage brand", note: "6mm Coroplast or ACM" },
+          ],
+        },
+        duration: {
+          order: 2, label: "Duration?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "weekend", defaultFlag: "Defaulted to weekend / short-cycle — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "weekend", label: "Single weekend" },
+            { value: "cycle", label: "Election cycle / months" },
+            { value: "multi_year", label: "Multi-year brokerage brand" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size (per sign)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
+        install: { order: 4, label: "Who deploys?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer self-deploy — H-stake push-in",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer (will-call + DIY deploy)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.use === "premium" || a.duration === "multi_year") return { product: "Premium Real Estate Sign", substrate: "acm", lifespanKey: "Premium Real Estate Sign", forced: [{ id: "h-wire-stake", reason: "H-wire stake hardware for ground deploy" }] };
+        if (a.use === "political") return { product: "Political Campaign Yard Sign", substrate: "corrugated-polypropylene", lifespanKey: "Political Campaign Yard Sign", forced: [{ id: "h-wire-stake", reason: "H-wire stake hardware for ground deploy" }] };
+        if (a.use === "event") return { product: "Event / Promotional Yard Sign", substrate: "corrugated-polypropylene", lifespanKey: "Event / Promotional Yard Sign", forced: [{ id: "h-wire-stake", reason: "H-wire stake hardware for ground deploy" }] };
+        return { product: "Standard Real Estate Yard Sign", substrate: "corrugated-polypropylene", lifespanKey: "Standard Real Estate Yard Sign", forced: [{ id: "h-wire-stake", reason: "H-wire stake hardware for ground deploy" }] };
       },
     },
   },
