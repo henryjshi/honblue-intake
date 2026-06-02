@@ -71,6 +71,13 @@ const MATERIAL_KB = {
   "acm": { name: "ACM (aluminum composite material)", body: "Premium architectural rigid sign panel — aluminum-skin sandwich panel with polymer core (Dibond, AlumaPanel, etc.). Lightweight, flat, durable for permanent commercial signage. CNC-routable, paint-receptive. Multi-year outdoor durability for project announcements and storefront signs." },
   "3m-7125-cut-vinyl": { name: "3M 7125 cut vinyl (solid color cast)", body: "Premium cast vinyl in solid colors for plotter-cut text and shapes — no printer required. Used for cut-vinyl stickers, vehicle lettering, window text, simple-graphic decals. 5–7 year outdoor durability." },
   "3m-overlaminate": { name: "3M overlaminate (general)", body: "Clear protective overlaminate that extends graphic life and adds scratch/UV resistance. Standard finishing layer on premium long-life outdoor stickers, decals, and architectural graphics. Glossy or matte finish options." },
+  // ----- Dimensional letters, dry-erase, event floor mat, flat sign -----
+  "cast-acrylic-letters": { name: "Cast acrylic (1/2\"–3/4\" for letters)", body: "Cast acrylic blanks CNC-routed into letter outlines for premium dimensional letters. Flame-polished or buff-polished edges. Stand-off mounting most common for the premium architectural look. 10+ year indoor service life; cast acrylic does not yellow." },
+  "pvc-sheet-6mm": { name: "PVC sheet 6mm (Sintra)", body: "Mid-weight rigid PVC sheet — the interior commercial signage workhorse. CNC-routed to size, paint- and vinyl-receptive face. 10+ year indoor service life. Used for wayfinding, TI signage, identification panels, and routed dimensional letters at the standard tier." },
+  "walltalkers-wallcovering": { name: "Walltalkers premium dry-erase wallcovering", body: "Koroseal Walltalkers — 6-variant family: Matte-Rite / Nu-Vu-Rite (standard dry-erase, CA IAQ 01350), Project-Rite (projectable), Mag-Rite / Mag-Rite 59 (magnetic content), Projectable Mag-Rite (all three combined). Premium tier for corporate, institutional, hospitality. Requires ≥3-year-experience installer for warranty." },
+  "hb-dry-erase-vinyl": { name: "HB Dry Erase vinyl (FDC 4 mil)", body: "Promotional-grade dry-erase vinyl — cost-effective tier for retail, café, classroom, interactive POP environments. 4 mil printed vinyl with dry-erase surface. Lower premium than Walltalkers but appropriate for shorter-cycle or budget-constrained applications." },
+  "seal-write-laminate": { name: "SEAL Write dry-erase conversion laminate", body: "Clear over-laminate that converts an existing printed wall graphic into a dry-erase surface. Used when the customer wants both branded graphic AND dry-erase functionality on the same wall — applied as a finishing layer over a standard printed wall mural." },
+  "jessup-matador-floor-mat": { name: "Jessup Matador floor mat (40 mil fine-texture vinyl)", body: "Reverse-printed 40 mil fine-texture vinyl floor mat (Jessup item 6511). Lays flat without adhesive — no floor residue at event end. Reusable across multiple deployments. Optional clear non-slip backer (item 6015) adds placement security for high-traffic booths. Standard tradeshow floor-mat substrate." },
 };
 
 /* substrate override options per product — what the rep can swap to in Review */
@@ -89,6 +96,11 @@ const SUBSTRATE_OPTIONS = {
   barricade_graphic: ["mesh-banner-standard", "corrugated-polypropylene", "pvc-sheet-10mm", "acm"],
   building_wrap: ["mesh-banner-heavy", "vinyl-banner-13oz"],
   custom_sticker: ["3m-ij40", "3m-ij180cv3", "3m-7125-cut-vinyl"],
+  dimensional_letters: ["cast-acrylic-letters", "pvc-sheet-6mm", "acm", "channel-letter-can"],
+  dry_erase_wall: ["walltalkers-wallcovering", "hb-dry-erase-vinyl", "seal-write-laminate"],
+  event_floor_mat: ["jessup-matador-floor-mat"],
+  flat_sign: ["acm", "pvc-sheet-6mm", "cast-acrylic-letters", "corrugated-polypropylene"],
+  fleet_wrap: ["3m-ij180cv3", "3m-envision-lx480mc", "3m-ij180mc-10ur"],
 };
 
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
@@ -158,6 +170,11 @@ const CONFIG = {
     barricade_graphic: { proof: 3, production: 5, install: 2 },
     building_wrap: { proof: 5, production: 12, install: 4 }, // engineering + permit + scaffolding partner
     custom_sticker: { proof: 2, production: 4, install: 1 },
+    dimensional_letters: { proof: 4, production: 10, install: 3 },
+    dry_erase_wall: { proof: 3, production: 7, install: 2 },
+    event_floor_mat: { proof: 2, production: 5, install: 0 },
+    flat_sign: { proof: 3, production: 6, install: 2 },
+    fleet_wrap: { proof: 4, production: 7, install: 3 },
   },
   surveyBuffer: 3, // extra business days when a site survey is needed before production
   designBuffer: 4, // extra when HONBLUE is creating the artwork (needs_design)
@@ -325,6 +342,54 @@ const CONFIG = {
       care: ["Apply to clean, dry, smooth surface — adhesion fails on oils, dust, or texture.", "Avoid extreme heat for the first 24 hours of cure.", "Clean with mild soap; avoid solvents and ammonia-based cleaners.", "Outdoor: rinse periodically to remove salt and dust buildup."],
       tcStatus: "kb-derived",
     },
+    dimensional_letters: {
+      lifespanByComp: {
+        "Premium Routed Acrylic Letters": "Indoor 10+ yrs (cast acrylic non-yellowing)",
+        "Standard Routed PVC Letters": "Indoor 10+ yrs; paint/vinyl face 5–7 yrs",
+        "Exterior ACM Letters": "Outdoor 10+ yrs substrate; surface 5–7 yrs in Hawaii",
+        "Backlit Channel Letters": "10+ yrs substrate; LED modules 5–10 yrs",
+      },
+      care: ["Dust with a soft dry cloth; avoid abrasive cleaners on acrylic edges.", "Exterior letters: annual fastener inspection for corrosion (Hawaii salt-air).", "Painted faces may need refresh every 5–7 years; substrate carries longer.", "Replace LED modules proactively when illumination becomes uneven."],
+      tcStatus: "kb-derived",
+    },
+    dry_erase_wall: {
+      lifespanByComp: {
+        "Walltalkers Premium Dry-Erase": "Indoor 10+ yrs (commercial wallcovering)",
+        "Walltalkers Projectable / Magnetic Variant": "Indoor 10+ yrs",
+        "HB Dry Erase (Promo Tier)": "Indoor 3–5 yrs",
+        "SEAL Write Conversion Laminate": "Adds dry-erase to existing graphic — lifespan matches underlying mural",
+      },
+      care: ["Use dry-erase markers only — permanent markers may stain.", "Erase frequently to avoid ghosting; condition the surface periodically per manufacturer guidance.", "Walltalkers and SEAL Write are Class A fire-rated; do not modify the surface.", "Avoid abrasive scrubbing — damages the dry-erase surface."],
+      tcStatus: "kb-derived",
+    },
+    event_floor_mat: {
+      lifespanByComp: {
+        "Standard Tradeshow Booth Floor Mat": "Multi-event reusable — 3–5+ yrs with care",
+        "Floor Mat with Non-Slip Backer": "Multi-event reusable — 3–5+ yrs",
+      },
+      care: ["Roll for storage — avoid sharp creases.", "Spot-clean with mild soap and damp cloth.", "Avoid leaving rolled in direct sunlight or heat.", "Use the optional clear backer for high-traffic booths to prevent slippage."],
+      tcStatus: "kb-derived",
+    },
+    flat_sign: {
+      lifespanByComp: {
+        "Standard Exterior Building Identification": "10+ yrs substrate; 5–7 yrs graphic surface in Hawaii",
+        "Construction Site / Short-Term Yard Sign": "6–18 months",
+        "Premium Architectural Flat Sign": "10+ yrs interior",
+        "Standard Interior Commercial Signage": "10+ yrs interior",
+      },
+      care: ["Clean with soft cloth and mild soap; avoid solvents on PVC and ACM.", "Annual fastener inspection for exterior signs (Hawaii salt-air).", "Re-skin exterior graphic surface every 5–7 yrs; substrate carries longer.", "Coroplast yard signs: bring inside ahead of major storms."],
+      tcStatus: "kb-derived",
+    },
+    fleet_wrap: {
+      lifespanByComp: {
+        "Standard Full Vehicle Wrap": "Hawaii fleet 3–5 yrs (vs. mainland 5–7)",
+        "Premium Sustainability Fleet Wrap": "Hawaii fleet 3–5 yrs · supports GREENGUARD spec",
+        "Short-Term Promotional Fleet Wrap": "1–3 yrs designed for clean removal",
+        "Marine-Adjacent Fleet Wrap": "2–4 yrs (salt exposure accelerates wear)",
+      },
+      care: ["Hand-wash only — avoid pressure washing and automated brush car washes.", "Use pH-neutral car wash soap; rinse thoroughly to remove salt.", "Park in shade when possible — Hawaii UV is the dominant wear factor.", "Inspect edges every 6 months; reseal as needed (especially marine-adjacent fleets)."],
+      tcStatus: "customer-approved",
+    },
   },
 
   // shared roadmap + general terms (window draft is the basis; universal enough to apply across products)
@@ -360,6 +425,11 @@ const PRODUCT_META = {
   barricade_graphic: { icon: "🚧", category: "Banners & Wraps", keywords: ["barricade", "construction", "jobsite", "fence", "scaffolding", "coroplast", "pvc", "acm", "project announcement"] },
   building_wrap: { icon: "🏢", category: "Banners & Wraps", keywords: ["building", "wrap", "scaffolding", "multi-story", "exterior", "mesh", "facade", "permit"] },
   custom_sticker: { icon: "🏷️", category: "Wall & Glass", keywords: ["sticker", "decal", "label", "kiss-cut", "die-cut", "cut vinyl", "asset tag", "packaging", "promotional"] },
+  dimensional_letters: { icon: "🔤", category: "Rigid Signs", keywords: ["dimensional", "letters", "channel", "halo", "routed", "acrylic", "pvc", "acm", "stand-off", "lobby", "building id", "corporate"] },
+  dry_erase_wall: { icon: "📝", category: "Wall & Glass", keywords: ["dry erase", "whiteboard", "walltalkers", "projectable", "magnetic", "training", "classroom", "corporate", "seal write", "koroseal"] },
+  event_floor_mat: { icon: "🟦", category: "Wall & Glass", keywords: ["floor mat", "tradeshow", "booth", "event", "matador", "jessup", "reusable", "non-slip"] },
+  flat_sign: { icon: "🪪", category: "Rigid Signs", keywords: ["flat sign", "rigid", "acm", "pvc", "dibond", "wayfinding", "exterior", "interior", "fire rated", "fr core"] },
+  fleet_wrap: { icon: "🚚", category: "Banners & Wraps", keywords: ["fleet", "vehicle", "wrap", "mcs", "3m", "ij180", "envision", "removable", "marine", "pdaa", "certified install"] },
 };
 
 /* ============================================================================
@@ -1164,6 +1234,260 @@ const PRODUCTS = {
         if (a.format === "sheet") return { product: "Sheet Sticker (multi-up)", substrate: a.duration === "long" ? "3m-ij180cv3" : "3m-ij40", lifespanKey: "Sheet Sticker (multi-up)" };
         if (a.duration === "long") return { product: "Premium Long-Life Outdoor Sticker", substrate: "3m-ij180cv3", lifespanKey: "Premium Long-Life Outdoor Sticker", forced: [{ id: "3m-overlaminate", reason: "Overlaminate extends life on premium outdoor stickers" }] };
         return { product: "Standard Printed Sticker", substrate: "3m-ij40", lifespanKey: "Standard Printed Sticker" };
+      },
+    },
+  },
+
+  /* -------------------------------- DIMENSIONAL LETTERS -------------------------------- */
+  dimensional_letters: {
+    label: "Dimensional Letters",
+    blurb: "Routed letters and logos — corporate lobbies, exterior building ID, illuminated channel letters.",
+    flow: {
+      questions: {
+        placement: {
+          order: 1, label: "Indoor or outdoor?", upfront: true,
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor" },
+          ],
+        },
+        tier: {
+          order: 2, label: "Premium or standard?",
+          showIf: { placement: ["indoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "standard", defaultFlag: "Defaulted to standard PVC — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "premium", label: "Premium routed acrylic", note: "cast acrylic; corporate / hospitality" },
+            { value: "standard", label: "Standard routed PVC", note: "interior commercial" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        illum: {
+          order: 3, label: "Illuminated or non-illuminated?",
+          help: "Illuminated = channel letters with internal LEDs (electrical + permit scope). Non-illuminated = routed ACM building identification.",
+          showIf: { placement: ["outdoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "non_illum", defaultFlag: "Defaulted to non-illuminated ACM — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "illum", label: "Illuminated (channel letters)", note: "specialty — electrical + permit" },
+            { value: "non_illum", label: "Non-illuminated (routed ACM)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Letter height + set size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "letters" },
+        install: { order: 5, label: "Who installs?",
+          help: "Dimensional letters install needs a 2-person crew with stand-off hardware or pad-mount alignment. Illuminated letters require licensed electrician coordination.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.placement === "outdoor") {
+          if (a.illum === "illum") return { product: "Backlit Channel Letters", substrate: "channel-letter-can", lifespanKey: "Backlit Channel Letters", specialist: true };
+          return { product: "Exterior ACM Letters", substrate: "acm", lifespanKey: "Exterior ACM Letters" };
+        }
+        if (a.tier === "premium") return { product: "Premium Routed Acrylic Letters", substrate: "cast-acrylic-letters", lifespanKey: "Premium Routed Acrylic Letters" };
+        return { product: "Standard Routed PVC Letters", substrate: "pvc-sheet-6mm", lifespanKey: "Standard Routed PVC Letters" };
+      },
+    },
+  },
+
+  /* -------------------------------- DRY-ERASE WALL SYSTEM -------------------------------- */
+  dry_erase_wall: {
+    label: "Dry-Erase Wall System",
+    blurb: "Whiteboard-functional wall surfaces — corporate training, classrooms, retail, interactive POP.",
+    flow: {
+      questions: {
+        tier: {
+          order: 1, label: "Commercial, promo, or conversion?",
+          help: "Commercial = Walltalkers premium wallcovering (corporate / institutional). Promo = HB Dry Erase budget vinyl. Conversion = SEAL Write laminate over an existing printed wall graphic.",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "commercial", label: "Commercial (Walltalkers premium)", note: "≥3-yr-experienced installer required" },
+            { value: "promo", label: "Promo (HB Dry Erase)", note: "retail / café / classroom" },
+            { value: "conversion", label: "Conversion (SEAL Write over existing mural)", note: "adds dry-erase to printed graphic" },
+          ],
+        },
+        variant: {
+          order: 2, label: "Walltalkers variant?",
+          help: "Standard dry-erase is the typical commercial spec. Projectable surface adds projection compatibility. Magnetic adds magnetic content attachment. Combined variant has all three.",
+          showIf: { tier: ["commercial"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "standard", defaultFlag: "Defaulted to standard dry-erase — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "standard", label: "Standard dry-erase" },
+            { value: "projectable", label: "Projectable" },
+            { value: "magnetic", label: "Magnetic" },
+            { value: "combo", label: "Projectable + magnetic" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Wall area", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "walls" },
+        install: { order: 4, label: "Who installs?",
+          help: "Walltalkers warranty requires an installer with ≥3 years wallcovering experience. HB Dry Erase and SEAL Write use standard wall-graphic install.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.tier === "promo") return { product: "HB Dry Erase (Promo Tier)", substrate: "hb-dry-erase-vinyl", lifespanKey: "HB Dry Erase (Promo Tier)" };
+        if (a.tier === "conversion") return { product: "SEAL Write Conversion Laminate", substrate: "seal-write-laminate", lifespanKey: "SEAL Write Conversion Laminate" };
+        if (a.variant && a.variant !== "standard" && a.variant !== "unknown") return { product: "Walltalkers Projectable / Magnetic Variant", substrate: "walltalkers-wallcovering", lifespanKey: "Walltalkers Projectable / Magnetic Variant" };
+        return { product: "Walltalkers Premium Dry-Erase", substrate: "walltalkers-wallcovering", lifespanKey: "Walltalkers Premium Dry-Erase" };
+      },
+    },
+  },
+
+  /* -------------------------------- EVENT FLOOR MAT -------------------------------- */
+  event_floor_mat: {
+    label: "Event Floor Mat",
+    blurb: "Reusable tradeshow / event booth floor mats — reverse-print on Matador vinyl. Lays flat, no adhesive.",
+    flow: {
+      questions: {
+        context: {
+          order: 1, label: "Where is it going?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "tradeshow", defaultFlag: "Defaulted to tradeshow booth — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "tradeshow", label: "Tradeshow / event booth" },
+            { value: "retail_event", label: "Retail / pop-up event" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        backer: {
+          order: 2, label: "Add non-slip clear backer?",
+          help: "Optional clear backer (Jessup 6015) adds placement security for high-traffic booths — prevents the mat from creeping.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to no backer — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "yes", label: "Yes (high-traffic security)" },
+            { value: "no", label: "No (lays flat on its own)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Mat size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "mats" },
+        install: { order: 4, label: "Who deploys?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — mats roll out at event setup",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer (will-call)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.backer === "yes") return { product: "Floor Mat with Non-Slip Backer", substrate: "jessup-matador-floor-mat", lifespanKey: "Floor Mat with Non-Slip Backer" };
+        return { product: "Standard Tradeshow Booth Floor Mat", substrate: "jessup-matador-floor-mat", lifespanKey: "Standard Tradeshow Booth Floor Mat" };
+      },
+    },
+  },
+
+  /* -------------------------------- FLAT SIGN -------------------------------- */
+  flat_sign: {
+    label: "Flat Sign",
+    blurb: "Rigid flat signs — building ID, wayfinding, construction yard signs, premium architectural panels.",
+    flow: {
+      questions: {
+        placement: {
+          order: 1, label: "Indoor or outdoor?", upfront: true,
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor" },
+          ],
+        },
+        duration: {
+          order: 2, label: "Permanent or temporary?",
+          help: "Permanent = multi-year, ACM substrate. Temporary = months to a year, Coroplast yard sign.",
+          showIf: { placement: ["outdoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "permanent", defaultFlag: "Defaulted to permanent — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "permanent", label: "Permanent (multi-year)" },
+            { value: "temporary", label: "Temporary (months to 1 yr)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        tier: {
+          order: 3, label: "Premium architectural or standard interior?",
+          showIf: { placement: ["indoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "standard", defaultFlag: "Defaulted to standard interior — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "premium", label: "Premium architectural", note: "cast acrylic — corporate / hospitality" },
+            { value: "standard", label: "Standard interior commercial", note: "PVC 6mm" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
+        install: { order: 5, label: "Who installs?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.placement === "outdoor") {
+          if (a.duration === "temporary") return { product: "Construction Site / Short-Term Yard Sign", substrate: "corrugated-polypropylene", lifespanKey: "Construction Site / Short-Term Yard Sign" };
+          return { product: "Standard Exterior Building Identification", substrate: "acm", lifespanKey: "Standard Exterior Building Identification" };
+        }
+        if (a.tier === "premium") return { product: "Premium Architectural Flat Sign", substrate: "cast-acrylic-letters", lifespanKey: "Premium Architectural Flat Sign" };
+        return { product: "Standard Interior Commercial Signage", substrate: "pvc-sheet-6mm", lifespanKey: "Standard Interior Commercial Signage" };
+      },
+    },
+  },
+
+  /* -------------------------------- FLEET WRAP -------------------------------- */
+  fleet_wrap: {
+    label: "Fleet Wrap",
+    blurb: "Vehicle wraps — full or partial. PDAA-certified install. 3M MCS warranty path. HONBLUE's flagship category.",
+    flow: {
+      questions: {
+        sustain: {
+          order: 1, label: "Non-PVC / GREENGUARD requirement?",
+          help: "Sustainability-positioned customers (LEED / WELL specs, eco-brands) need the Envision LX480mC non-PVC film. Most fleet work uses standard IJ180Cv3.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to standard 3M Controltac — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "yes", label: "Yes — non-PVC / GREENGUARD", note: "Envision LX480mC" },
+            { value: "no", label: "No — standard film is fine" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        removability: {
+          order: 2, label: "Will it be removed cleanly within 1–3 years?",
+          help: "Promotional campaigns, seasonal sponsorships, sports activations, short-term lease vehicles. Ultra-removable film prevents adhesive damage at end-of-campaign.",
+          showIf: { sustain: ["no", "unknown"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to permanent — confirm; campaign / lease work needs the ultra-removable",
+          type: "single", pill: true,
+          options: [
+            { value: "yes", label: "Yes — promo / campaign", note: "IJ180mC-10UR ultra-removable" },
+            { value: "no", label: "No — permanent" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        marine: {
+          order: 3, label: "Marine-adjacent operation?",
+          help: "Harbor / coastal / fishing fleet routes — salt exposure accelerates edge lift. Enhanced edge-sealing added to the standard recipe.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "no", defaultFlag: "Defaulted to standard — confirm; marine routes get enhanced edge prep",
+          type: "single", pill: true,
+          options: [
+            { value: "yes", label: "Yes — marine / coastal" },
+            { value: "no", label: "No — standard inland" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        coverage: {
+          order: 4, label: "Full wrap or partial?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "full", defaultFlag: "Defaulted to full wrap — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "full", label: "Full vehicle wrap" },
+            { value: "partial", label: "Partial wrap / large decal" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 5, label: "Vehicle size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "vehicles" },
+        install: { order: 6, label: "Who installs?",
+          help: "HONBLUE is PDAA Master Certified — the only Hawaii shop with both 3M MCS manufacturing AND 3M install certification (per company materials). Customer install voids the MCS warranty.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — MCS warranty requires certified install",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE (PDAA certified)" }, { value: "customer", label: "Customer install", note: "voids MCS warranty" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.sustain === "yes") return { product: "Premium Sustainability Fleet Wrap", substrate: "3m-envision-lx480mc", lifespanKey: "Premium Sustainability Fleet Wrap", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate for MCS warranty path" }] };
+        if (a.removability === "yes") return { product: "Short-Term Promotional Fleet Wrap", substrate: "3m-ij180mc-10ur", lifespanKey: "Short-Term Promotional Fleet Wrap", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate for MCS warranty path" }] };
+        if (a.marine === "yes") return { product: "Marine-Adjacent Fleet Wrap", substrate: "3m-ij180cv3", lifespanKey: "Marine-Adjacent Fleet Wrap", forced: [{ id: "3m-overlaminate", reason: "Enhanced edge-sealing on standard MCS recipe" }] };
+        return { product: "Standard Full Vehicle Wrap", substrate: "3m-ij180cv3", lifespanKey: "Standard Full Vehicle Wrap", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate for MCS warranty path" }] };
       },
     },
   },
