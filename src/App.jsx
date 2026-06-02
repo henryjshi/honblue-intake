@@ -62,6 +62,15 @@ const MATERIAL_KB = {
   // ----- Banner Fabric (SEG) -----
   "seg-fabric": { name: "SEG dye-sublimation fabric", body: "Polyester knit fabric with sewn silicone-edge gasket. Dye-sub printed — vibrant, fabric-look, no visible mounting hardware. Designed for repeated install/remove cycles in a matching aluminum-extrusion SEG frame. Standard tradeshow backwall + architectural fabric panel substrate." },
   "seg-frame-aluminum": { name: "SEG aluminum-extrusion frame", body: "Aluminum-extrusion frame system with silicone-edge slot (4.5mm standard) that holds SEG fabric in tension. Tradeshow systems are customer-portable; architectural systems are wall-mounted. Frame is a long-life capital purchase; fabric panel rotates with brand refresh." },
+  // ----- Banner / mesh / wraps -----
+  "mesh-banner-standard": { name: "Mesh banner (standard 260–300 g/m²)", body: "Perforated PVC mesh banner — ~70:30 vinyl-to-holes ratio for wind permeability. Standard grade for construction fence wraps and short-to-medium duration outdoor work. Welded edges, grommets at ~20\" intervals. Not laminated — would defeat wind permeability." },
+  "mesh-banner-heavy": { name: "Mesh banner heavyweight (300+ g/m²)", body: "Heavyweight mesh for multi-year service: stadium exteriors, multi-story building wraps. Multi-year UV-resistant grade with reinforced grommets at engineered mounting points. Often paired with wind-load engineering for high-elevation installs." },
+  "vinyl-banner-13oz": { name: "13oz scrim vinyl banner", body: "Industry-standard outdoor vinyl banner — commodity LFG category. Latex or UVgel printed on roll-to-roll press; hemmed edges, grommets at 24–36\" intervals. ~1–2 year outdoor life. Available up to ~15–16 ft seamless; larger sizes have sewn seams." },
+  "vinyl-banner-18oz-blockout": { name: "18oz blockout vinyl (double-sided)", body: "Heavy 18oz vinyl with opaque blockout middle layer — required for true double-sided banner printing (pole banners, hanging banners). Reinforced pole pockets sewn top and bottom; longer service life than 13oz." },
+  "pvc-sheet-10mm": { name: "PVC sheet 10mm (premium rigid)", body: "Premium rigid PVC sheet for project-announcement signs and high-tier construction barricade graphics. CNC-routed to size; mounting hardware for freestanding posts or fence-mount. 1–3 year service life through construction-to-completion timelines." },
+  "acm": { name: "ACM (aluminum composite material)", body: "Premium architectural rigid sign panel — aluminum-skin sandwich panel with polymer core (Dibond, AlumaPanel, etc.). Lightweight, flat, durable for permanent commercial signage. CNC-routable, paint-receptive. Multi-year outdoor durability for project announcements and storefront signs." },
+  "3m-7125-cut-vinyl": { name: "3M 7125 cut vinyl (solid color cast)", body: "Premium cast vinyl in solid colors for plotter-cut text and shapes — no printer required. Used for cut-vinyl stickers, vehicle lettering, window text, simple-graphic decals. 5–7 year outdoor durability." },
+  "3m-overlaminate": { name: "3M overlaminate (general)", body: "Clear protective overlaminate that extends graphic life and adds scratch/UV resistance. Standard finishing layer on premium long-life outdoor stickers, decals, and architectural graphics. Glossy or matte finish options." },
 };
 
 /* substrate override options per product — what the rep can swap to in Review */
@@ -75,6 +84,11 @@ const SUBSTRATE_OPTIONS = {
   ada_signage: ["cast-acrylic-ada", "pvc-sheet-ada"],
   backlit_signage: ["channel-letter-can", "3m-3635-blockout", "3m-3635-diffuser", "3m-3635-daynight", "backlit-acrylic"],
   banner_fabric: ["seg-fabric"],
+  banner_mesh: ["mesh-banner-standard", "mesh-banner-heavy"],
+  banner_vinyl: ["vinyl-banner-13oz", "vinyl-banner-18oz-blockout"],
+  barricade_graphic: ["mesh-banner-standard", "corrugated-polypropylene", "pvc-sheet-10mm", "acm"],
+  building_wrap: ["mesh-banner-heavy", "vinyl-banner-13oz"],
+  custom_sticker: ["3m-ij40", "3m-ij180cv3", "3m-7125-cut-vinyl"],
 };
 
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
@@ -139,6 +153,11 @@ const CONFIG = {
     ada_signage: { proof: 4, production: 8, install: 2 },
     backlit_signage: { proof: 5, production: 14, install: 3 }, // electrical + permit + LED specialty
     banner_fabric: { proof: 4, production: 10, install: 2 }, // dye-sub often outsourced
+    banner_mesh: { proof: 3, production: 5, install: 2 },
+    banner_vinyl: { proof: 2, production: 4, install: 1 },
+    barricade_graphic: { proof: 3, production: 5, install: 2 },
+    building_wrap: { proof: 5, production: 12, install: 4 }, // engineering + permit + scaffolding partner
+    custom_sticker: { proof: 2, production: 4, install: 1 },
   },
   surveyBuffer: 3, // extra business days when a site survey is needed before production
   designBuffer: 4, // extra when HONBLUE is creating the artwork (needs_design)
@@ -257,6 +276,55 @@ const CONFIG = {
       care: ["SEG fabric is washable; spot-clean with mild soap.", "Fold and store in a fabric bag between events; avoid sharp creases.", "Avoid steam and direct sunlight during storage.", "Reinsert into the frame gently to avoid stretching the silicone-edge gasket."],
       tcStatus: "kb-derived",
     },
+    banner_mesh: {
+      lifespanByComp: {
+        "Construction Fence Wrap": "6–24 months (matches construction timeline)",
+        "Stadium / Arena Exterior": "Multi-year (3–5 yrs) with heavyweight mesh",
+        "Multi-Story Building Wrap (Mesh)": "1–3 yrs (per substrate grade + Hawaii UV)",
+        "Outdoor Event Perimeter Wrap": "Days to weeks (event use)",
+      },
+      care: ["Inspect grommets and welded edges before each redeployment.", "Remove ahead of major storms or hurricane watches.", "Rinse to remove salt buildup periodically (Hawaii coastal exposure).", "Roll for storage — avoid sharp creases; store dry."],
+      tcStatus: "kb-derived",
+    },
+    banner_vinyl: {
+      lifespanByComp: {
+        "Standard Outdoor Vinyl Banner": "1–2 yrs outdoor (Hawaii UV-adjusted)",
+        "Short-Term Event Banner": "Days to weeks (event-rated)",
+        "Indoor Hanging Banner": "Multi-year indoor (5+ yrs)",
+        "Double-Sided Pole Banner": "1–2 yrs outdoor with reinforced finishing",
+      },
+      care: ["Clean with soft cloth and mild soap; avoid pressure washing.", "Remove during major storms — vinyl banners catch wind.", "Inspect grommets for tears; reinforce or replace as needed.", "Store rolled, dry, out of direct sunlight."],
+      tcStatus: "kb-derived",
+    },
+    barricade_graphic: {
+      lifespanByComp: {
+        "Construction Fence Wrap (Mesh)": "Project duration (6–24 months)",
+        "Jobsite ID Sign (Coroplast)": "6–18 months",
+        "Premium Project Announcement Sign": "1–3 yrs (matches construction-to-completion)",
+        "Short-Term Event Barricade": "Days to weeks",
+      },
+      care: ["Inspect at project phase transitions — refresh at groundbreaking / midpoint / completion.", "Coordinate removal with GC during high-wind / storm events.", "Power-wash carefully (low-pressure, soft brush) to remove dust before redeployment.", "PVC and ACM panels: clean with mild soap; avoid solvents."],
+      tcStatus: "kb-derived",
+    },
+    building_wrap: {
+      lifespanByComp: {
+        "Multi-Story Building Exterior Wrap": "1–3 yrs (Hawaii UV + trade winds)",
+        "Construction Scaffolding Wrap": "Project duration (6–24 months)",
+        "Solid Vinyl Building Wrap (Sheltered)": "2–3 yrs in sheltered location",
+      },
+      care: ["Annual structural inspection of mounting hardware (high-elevation install).", "Plan for inspection / re-tensioning after major storm events.", "Coordinate with property management for facade access during inspections.", "Replace at end-of-life or earlier if mesh shows degradation."],
+      tcStatus: "kb-derived",
+    },
+    custom_sticker: {
+      lifespanByComp: {
+        "Standard Printed Sticker": "Indoor multi-year · Outdoor 1–3 yrs",
+        "Premium Long-Life Outdoor Sticker": "Outdoor 5–7 yrs with overlaminate",
+        "Cut Vinyl Sticker": "Outdoor 5–7 yrs (solid-color cast vinyl)",
+        "Sheet Sticker (multi-up)": "Per individual sticker substrate",
+      },
+      care: ["Apply to clean, dry, smooth surface — adhesion fails on oils, dust, or texture.", "Avoid extreme heat for the first 24 hours of cure.", "Clean with mild soap; avoid solvents and ammonia-based cleaners.", "Outdoor: rinse periodically to remove salt and dust buildup."],
+      tcStatus: "kb-derived",
+    },
   },
 
   // shared roadmap + general terms (window draft is the basis; universal enough to apply across products)
@@ -276,7 +344,7 @@ const CONFIG = {
 };
 
 /* ----------------------- product picker metadata (category + search keywords + icon) ----------------------- */
-const PRODUCT_CATEGORIES = ["All", "Rigid Signs", "Wall & Glass", "Fabric/SEG", "ADA & Compliance", "Digital Display"];
+const PRODUCT_CATEGORIES = ["All", "Rigid Signs", "Wall & Glass", "Fabric/SEG", "Banners & Wraps", "ADA & Compliance", "Digital Display"];
 const PRODUCT_META = {
   window_graphic: { icon: "🪟", category: "Wall & Glass", keywords: ["glass", "window", "decal", "perforated", "fasara", "privacy", "frost", "storefront", "vinyl", "vehicle"] },
   wall_graphic: { icon: "🧱", category: "Wall & Glass", keywords: ["wall", "mural", "vinyl", "indoor", "outdoor", "exterior", "interior", "removable", "greenguard", "textured", "cast film"] },
@@ -287,6 +355,11 @@ const PRODUCT_META = {
   ada_signage: { icon: "♿", category: "ADA & Compliance", keywords: ["ada", "braille", "accessibility", "compliance", "photopolymer", "raster", "acrylic", "pvc", "room id", "wayfinding"] },
   backlit_signage: { icon: "💡", category: "Digital Display", keywords: ["backlit", "illuminated", "channel letter", "halo", "light box", "led", "edge-lit", "3m 3635", "neon", "day night"] },
   banner_fabric: { icon: "🎏", category: "Fabric/SEG", keywords: ["seg", "fabric", "dye sub", "tradeshow", "banner", "polyester", "silicone edge", "reskin", "backwall"] },
+  banner_mesh: { icon: "🏗️", category: "Banners & Wraps", keywords: ["mesh", "banner", "construction", "fence", "wrap", "stadium", "scaffolding", "wind-permeable", "perforated"] },
+  banner_vinyl: { icon: "🎌", category: "Banners & Wraps", keywords: ["banner", "vinyl", "13oz", "18oz", "blockout", "pole banner", "scrim", "outdoor", "indoor hanging", "hemmed", "grommet"] },
+  barricade_graphic: { icon: "🚧", category: "Banners & Wraps", keywords: ["barricade", "construction", "jobsite", "fence", "scaffolding", "coroplast", "pvc", "acm", "project announcement"] },
+  building_wrap: { icon: "🏢", category: "Banners & Wraps", keywords: ["building", "wrap", "scaffolding", "multi-story", "exterior", "mesh", "facade", "permit"] },
+  custom_sticker: { icon: "🏷️", category: "Wall & Glass", keywords: ["sticker", "decal", "label", "kiss-cut", "die-cut", "cut vinyl", "asset tag", "packaging", "promotional"] },
 };
 
 /* ============================================================================
@@ -856,6 +929,241 @@ const PRODUCTS = {
         if (a.use === "tradeshow") return { product: "Tradeshow SEG Backwall (fabric + frame)", substrate: "seg-fabric", lifespanKey: "Tradeshow SEG Backwall (fabric + frame)", forced };
         if (!needFrame) return { product: "Architectural SEG Reskin", substrate: "seg-fabric", lifespanKey: "Architectural SEG Reskin" };
         return { product: "Architectural SEG Panel (fabric + frame)", substrate: "seg-fabric", lifespanKey: "Architectural SEG Panel (fabric + frame)", forced };
+      },
+    },
+  },
+
+  /* -------------------------------- BANNER (MESH) -------------------------------- */
+  banner_mesh: {
+    label: "Banner — Mesh",
+    blurb: "Wind-permeable mesh banner — construction fencing, stadium exteriors, building wraps, event perimeters.",
+    flow: {
+      questions: {
+        context: {
+          order: 1, label: "Where is it going?",
+          help: "Mesh is the right call when wind exposure or large scale matters. Standard outdoor with low wind is usually solid vinyl instead.",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "construction", label: "Construction fence" },
+            { value: "stadium", label: "Stadium / arena exterior" },
+            { value: "building", label: "Multi-story building", note: "specialty install partner; permit + engineering" },
+            { value: "event", label: "Event perimeter (short-term)" },
+          ],
+        },
+        duration: {
+          order: 2, label: "How long does it need to last?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "mid", defaultFlag: "Defaulted to months-to-year — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "short", label: "Days to weeks" },
+            { value: "mid", label: "Months to year" },
+            { value: "long", label: "Multi-year (heavyweight mesh)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "sections" },
+        install: { order: 4, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        const sub = a.duration === "long" || a.context === "stadium" || a.context === "building" ? "mesh-banner-heavy" : "mesh-banner-standard";
+        if (a.context === "building") return { product: "Multi-Story Building Wrap (Mesh)", substrate: sub, lifespanKey: "Multi-Story Building Wrap (Mesh)", specialist: true };
+        if (a.context === "stadium") return { product: "Stadium / Arena Exterior", substrate: sub, lifespanKey: "Stadium / Arena Exterior" };
+        if (a.context === "event") return { product: "Outdoor Event Perimeter Wrap", substrate: "mesh-banner-standard", lifespanKey: "Outdoor Event Perimeter Wrap" };
+        return { product: "Construction Fence Wrap", substrate: sub, lifespanKey: "Construction Fence Wrap" };
+      },
+    },
+  },
+
+  /* -------------------------------- BANNER (VINYL) -------------------------------- */
+  banner_vinyl: {
+    label: "Banner — Vinyl",
+    blurb: "Standard vinyl banner — the commodity workhorse. Indoor hanging, outdoor pole, single or double-sided.",
+    flow: {
+      questions: {
+        placement: {
+          order: 1, label: "Indoor or outdoor?", upfront: true,
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "indoor", label: "Indoor hanging / display" },
+            { value: "outdoor", label: "Outdoor" },
+          ],
+        },
+        sides: {
+          order: 2, label: "Single-sided or double-sided?",
+          help: "Double-sided needs 18oz blockout vinyl (opaque middle layer prevents bleed-through). Common on pole banners and ceiling-hung banners.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "single", defaultFlag: "Defaulted to single-sided — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "single", label: "Single-sided" },
+            { value: "double", label: "Double-sided", note: "18oz blockout" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        duration: {
+          order: 3, label: "How long does it need to last?",
+          showIf: { placement: ["outdoor"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "standard", defaultFlag: "Defaulted to weeks-to-permanent — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "event", label: "Single event (days)" },
+            { value: "standard", label: "Weeks to permanent" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "banners" },
+        install: { order: 5, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — banners are typically self-install",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.sides === "double") return { product: "Double-Sided Pole Banner", substrate: "vinyl-banner-18oz-blockout", lifespanKey: "Double-Sided Pole Banner" };
+        if (a.placement === "indoor") return { product: "Indoor Hanging Banner", substrate: "vinyl-banner-13oz", lifespanKey: "Indoor Hanging Banner" };
+        if (a.duration === "event") return { product: "Short-Term Event Banner", substrate: "vinyl-banner-13oz", lifespanKey: "Short-Term Event Banner" };
+        return { product: "Standard Outdoor Vinyl Banner", substrate: "vinyl-banner-13oz", lifespanKey: "Standard Outdoor Vinyl Banner" };
+      },
+    },
+  },
+
+  /* -------------------------------- BARRICADE GRAPHIC -------------------------------- */
+  barricade_graphic: {
+    label: "Barricade Graphic",
+    blurb: "Construction barricade signage — fence wraps, jobsite ID, project announcement signs.",
+    flow: {
+      questions: {
+        tier: {
+          order: 1, label: "What kind of barricade?",
+          unknown: "show_stopper", type: "single",
+          options: [
+            { value: "fence_wrap", label: "Full-perimeter fence wrap", note: "mesh banner" },
+            { value: "jobsite_id", label: "Basic jobsite ID / safety", note: "Coroplast" },
+            { value: "premium", label: "Premium project announcement", note: "PVC / ACM" },
+            { value: "event_short", label: "Short-term event barricade" },
+          ],
+        },
+        duration: {
+          order: 2, label: "How long does it need to last?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "mid", defaultFlag: "Defaulted to up-to-project-end — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "short", label: "Months" },
+            { value: "mid", label: "Up to project end (1–2 yrs)" },
+            { value: "long", label: "Multi-year permanent" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
+        install: { order: 4, label: "Who installs?",
+          help: "Construction sites need GC coordination for access. HONBLUE typical for branded programs; customer / GC crew for basic jobsite ID.",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — confirm",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / GC crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.tier === "fence_wrap") return { product: "Construction Fence Wrap (Mesh)", substrate: "mesh-banner-standard", lifespanKey: "Construction Fence Wrap (Mesh)" };
+        if (a.tier === "premium") return { product: "Premium Project Announcement Sign", substrate: "acm", lifespanKey: "Premium Project Announcement Sign" };
+        if (a.tier === "event_short") return { product: "Short-Term Event Barricade", substrate: "corrugated-polypropylene", lifespanKey: "Short-Term Event Barricade" };
+        return { product: "Jobsite ID Sign (Coroplast)", substrate: "corrugated-polypropylene", lifespanKey: "Jobsite ID Sign (Coroplast)" };
+      },
+    },
+  },
+
+  /* -------------------------------- BUILDING WRAP -------------------------------- */
+  building_wrap: {
+    label: "Building Wrap",
+    blurb: "Multi-story exterior wraps. Permit + engineering + high-elevation install — specialty work.",
+    flow: {
+      questions: {
+        scale: {
+          order: 1, label: "Scale?",
+          help: "Multi-story wraps almost always need a permit, wind-load engineering, and a scaffolding / specialty high-elevation install partner.",
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "single_story", label: "Single-floor / smaller scale" },
+            { value: "multi_story", label: "Multi-story", note: "specialty install partner" },
+          ],
+        },
+        phase: {
+          order: 2, label: "Active construction or completed building?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "completed", defaultFlag: "Defaulted to completed building — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "construction", label: "Active construction (scaffold present)" },
+            { value: "completed", label: "Completed building" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        wind: {
+          order: 3, label: "Wind exposure?",
+          help: "High-wind exposure forces mesh substrate (solid vinyl is only acceptable in genuinely sheltered locations).",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "high", defaultFlag: "Defaulted to high-wind (mesh required) — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "high", label: "High-wind / exposed", note: "mesh required" },
+            { value: "sheltered", label: "Sheltered (atrium / covered)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
+        install: { order: 5, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE coordinating; high-elevation install partner typical",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE (with partner)" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.scale === "multi_story") {
+          if (a.phase === "construction") return { product: "Construction Scaffolding Wrap", substrate: "mesh-banner-heavy", lifespanKey: "Construction Scaffolding Wrap", specialist: true };
+          return { product: "Multi-Story Building Exterior Wrap", substrate: "mesh-banner-heavy", lifespanKey: "Multi-Story Building Exterior Wrap", specialist: true };
+        }
+        return { product: "Solid Vinyl Building Wrap (Sheltered)", substrate: "vinyl-banner-13oz", lifespanKey: "Solid Vinyl Building Wrap (Sheltered)" };
+      },
+    },
+  },
+
+  /* -------------------------------- CUSTOM STICKER -------------------------------- */
+  custom_sticker: {
+    label: "Custom Sticker",
+    blurb: "Stickers and decals — promotional, branding, asset tags, packaging labels, kiss-cut sheets.",
+    flow: {
+      questions: {
+        print: {
+          order: 1, label: "Printed graphic or cut vinyl?",
+          help: "Printed = full-color graphic on white vinyl. Cut vinyl = solid-color text + simple shapes plotter-cut (no printer needed — premium cast vinyl).",
+          unknown: "show_stopper", type: "single", pill: true,
+          options: [
+            { value: "printed", label: "Custom printed graphic" },
+            { value: "cut", label: "Cut vinyl (text / shapes)", note: "solid-color cast" },
+          ],
+        },
+        duration: {
+          order: 2, label: "Service life expectation?",
+          showIf: { print: ["printed"] }, unknown: "default", resolvedBy: "confirm", defaultValue: "short", defaultFlag: "Defaulted to indoor / short-term outdoor — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "short", label: "Indoor + short-term outdoor (1–3 yrs)" },
+            { value: "long", label: "Premium long-life outdoor (5+ yrs)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        format: {
+          order: 3, label: "Individual stickers or multi-up sheet?",
+          unknown: "default", resolvedBy: "confirm", defaultValue: "single", defaultFlag: "Defaulted to individual stickers — confirm",
+          type: "single", pill: true,
+          options: [
+            { value: "single", label: "Individual stickers" },
+            { value: "sheet", label: "Multi-up sheet (kiss-cut)" },
+            { value: "unknown", label: "Not sure", isUnknown: true },
+          ],
+        },
+        dimensions: { order: 4, label: "Size (per sticker)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "stickers" },
+        install: { order: 5, label: "Who applies?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — stickers are self-apply",
+          type: "single", pill: true,
+          options: [{ value: "honblue", label: "HONBLUE applies" }, { value: "customer", label: "Customer applies" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
+      },
+      resolve: (a) => {
+        if (a.print === "cut") return { product: "Cut Vinyl Sticker", substrate: "3m-7125-cut-vinyl", lifespanKey: "Cut Vinyl Sticker" };
+        if (a.format === "sheet") return { product: "Sheet Sticker (multi-up)", substrate: a.duration === "long" ? "3m-ij180cv3" : "3m-ij40", lifespanKey: "Sheet Sticker (multi-up)" };
+        if (a.duration === "long") return { product: "Premium Long-Life Outdoor Sticker", substrate: "3m-ij180cv3", lifespanKey: "Premium Long-Life Outdoor Sticker", forced: [{ id: "3m-overlaminate", reason: "Overlaminate extends life on premium outdoor stickers" }] };
+        return { product: "Standard Printed Sticker", substrate: "3m-ij40", lifespanKey: "Standard Printed Sticker" };
       },
     },
   },
