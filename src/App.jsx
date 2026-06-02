@@ -301,6 +301,62 @@ function kbCommitFlags(productKey, comp, answers) {
   return out;
 }
 
+/* ============================================================================
+   SUBSTRATE + FINISHING — generated from the KB (every products/*.md eligible_substrates,
+   substrates/*.md display_name + spec, and composition workflows). Drives the exact-material
+   (i) and the KB-accurate finishing options per product. Regenerate from KB on KB changes.
+   ========================================================================== */
+const PRODUCT_SUBSTRATES = {"a_frame_sign":[{"id":"corrugated-polypropylene","tier":"budget","notes":"Standard A-frame insert; 4mm or 6mm"},{"id":"pvc-sheet","tier":"standard","notes":"Premium insert; longer service life"}],"acoustic_panel":[{"id":"polysorb-acoustic-panel","tier":"standard","notes":"Walltalkers Soundgard or similar acoustic-rated substrate; v"}],"ada_signage":[{"id":"pvc-sheet","tier":"standard","notes":"Standard ADA panel substrate"},{"id":"aluminum-composite-material","tier":"premium","notes":"Premium ADA panel"},{"id":"acrylic-sheet","tier":"premium","notes":"Premium acrylic ADA"}],"backlit_signage":[{"id":"acrylic-sheet","tier":"standard","notes":"Standard face material for channel letters and light boxes"},{"id":"aluminum-sheet","tier":"standard","notes":"Channel letter can / return material"},{"id":"3m-ij40","tier":"standard","notes":"Translite film for backlit window / light box graphic"},{"id":"polycarbonate","tier":"specialty","notes":"Impact-resistant alternative to acrylic for vulnerable locat"}],"banner_fabric":[{"id":"fabric-seg-banner","tier":"standard","notes":"Polyester SEG fabric; dye-sub printed"}],"banner_mesh":[{"id":"mesh-banner","tier":"standard","notes":"Standard 8oz mesh; high-wind exterior"}],"banner_vinyl":[{"id":"scrim-banner","tier":"standard","notes":"Industry workhorse outdoor banner"},{"id":"blockout-banner","tier":"premium","notes":"Heavy-duty double-sided opaque"}],"barricade_graphic":[{"id":"scrim-banner","tier":"standard","notes":"Standard 12-18 month CIP barricade"},{"id":"blockout-banner","tier":"premium","notes":"Heavy-duty multi-year barricade"},{"id":"mesh-banner","tier":"specialty","notes":"High-wind / hurricane-prone barricade"},{"id":"corrugated-polypropylene","tier":"budget","notes":"Rigid barricade panel for short-cycle"}],"building_wrap":[{"id":"scrim-banner","tier":"standard","notes":"Standard short-to-medium term wrap"},{"id":"blockout-banner","tier":"premium","notes":"Heavy-duty multi-year wrap"},{"id":"mesh-banner","tier":"specialty","notes":"High-wind / scaffolded buildings"}],"custom_sticker":[{"id":"3m-ij35","tier":"budget","notes":"Economy short-cycle sticker"},{"id":"3m-ij40","tier":"standard","notes":"Standard sticker vinyl"},{"id":"3m-ij180cv3","tier":"premium","notes":"Premium long-life sticker / decal"},{"id":"3m-ij180mc-10ur","tier":"premium","notes":"Ultra-removable specialty sticker"}],"dimensional_letters":[{"id":"pvc-sheet","tier":"standard","notes":"Routed PVC; standard interior dimensional"},{"id":"aluminum-composite-material","tier":"premium","notes":"Routed ACM; durable exterior"},{"id":"acrylic-sheet","tier":"premium","notes":"Clear / colored acrylic; backlit-capable"},{"id":"aluminum-sheet","tier":"premium","notes":"Brushed / anodized aluminum; channel letter face / premium"},{"id":"wood-substrate","tier":"specialty","notes":"Architectural / custom dimensional"}],"dry_erase_wall":[{"id":"koroseal-walltalkers-wallcovering","tier":"standard","notes":"Walltalkers dry-erase wallcovering"},{"id":"seal-write-dry-erase-laminate","tier":"specialty","notes":"SEAL Write laminate for branded-background dry-erase"}],"event_floor_mat":[{"id":"jessup-matador-floor-mat","tier":"standard","notes":"Jessup Matador 40 mil reverse-print (no adhesive)"}],"flat_sign":[{"id":"corrugated-polypropylene","tier":"budget","notes":"Cheapest rigid; 4mm and 6mm common; weeks-to-months service "},{"id":"foam-board","tier":"budget","notes":"Lightweight; indoor only; trade show / retail back-bar"},{"id":"pvc-sheet","tier":"standard","notes":"Mid-tier workhorse; 3-5 year service; standard rigid panel"},{"id":"aluminum-composite-material","tier":"premium","notes":"Premium aesthetic; 7-10 year outdoor service; brand-grade"},{"id":"acrylic-sheet","tier":"premium","notes":"Premium aesthetic; backlit / edge-lit; clear and colored opt"},{"id":"polycarbonate","tier":"specialty","notes":"Impact-resistant; security / vandalism-prone areas"},{"id":"aluminum-sheet","tier":"specialty","notes":"Marine-grade; chemical / UV resistant; longest outdoor life"},{"id":"wood-substrate","tier":"specialty","notes":"MDF / hardwood / plywood; routed dimensional / custom archit"}],"fleet_wrap":[{"id":"3m-ij35","tier":"budget","notes":"Calendered economy vinyl; short-to-medium term"},{"id":"3m-ij40","tier":"standard","notes":"Polymeric calendered; mid-tier workhorse fleet film"},{"id":"3m-ij180cv3","tier":"premium","notes":"Cast vinyl; full-vehicle wrap standard; MCS-paired"},{"id":"3m-ij180mc-10ur","tier":"premium","notes":"Ultra-removable cast; premium for short-term promotional and"},{"id":"3m-envision-lx480mc","tier":"specialty","notes":"Non-PVC cast; GREENGUARD Gold; sustainability-driven buyers"}],"floor_graphic":[{"id":"3m-ij40","tier":"standard","notes":"Standard floor graphic film"},{"id":"3m-ij180cv3","tier":"premium","notes":"Premium floor film; longer service life"},{"id":"3m-3645-floor-laminate","tier":"standard","notes":"REQUIRED - UL410-rated luster floor laminate"}],"kiosk_wrap":[{"id":"3m-ij35","tier":"budget","notes":"Calendered economy vinyl; short-to-medium term"},{"id":"3m-ij40","tier":"standard","notes":"Polymeric calendered; mid-tier workhorse fleet film"},{"id":"3m-ij180cv3","tier":"premium","notes":"Cast vinyl; full-vehicle wrap standard; MCS-paired"},{"id":"3m-ij180mc-10ur","tier":"premium","notes":"Ultra-removable cast; premium for short-term promotional and"},{"id":"3m-envision-lx480mc","tier":"specialty","notes":"Non-PVC cast; GREENGUARD Gold; sustainability-driven buyers"}],"magnetic_sign":[{"id":"magnetic-sheet","tier":"standard","notes":"Printable magnetic sheet; standard non-vehicle magnetic"}],"pop_retail":[{"id":"corrugated-polypropylene","tier":"budget","notes":"Cheapest POP / shelf talker / hang tag"},{"id":"foam-board","tier":"budget","notes":"Lightweight aisle / endcap"},{"id":"pvc-sheet","tier":"standard","notes":"Premium POP panel"},{"id":"3m-ij40","tier":"standard","notes":"Window cling / floor decal POP"},{"id":"aluminum-composite-material","tier":"specialty","notes":"Premium endcap / magnetic POP"}],"pos_menu_signage":[{"id":"pvc-sheet","tier":"standard","notes":"Standard menu board insert"},{"id":"aluminum-composite-material","tier":"premium","notes":"Premium menu board panel"},{"id":"corrugated-polypropylene","tier":"budget","notes":"Budget table tent / promotional"},{"id":"magnetic-sheet","tier":"standard","notes":"Magnetic menu inserts for receptive frames"},{"id":"3m-ij40","tier":"standard","notes":"Translite for backlit menu board"}],"rigid_board_print":[{"id":"corrugated-polypropylene","tier":"budget","notes":"Cheapest rigid; 4mm and 6mm common; weeks-to-months service "},{"id":"foam-board","tier":"budget","notes":"Lightweight; indoor only; trade show / retail back-bar"},{"id":"pvc-sheet","tier":"standard","notes":"Mid-tier workhorse; 3-5 year service; standard rigid panel"},{"id":"aluminum-composite-material","tier":"premium","notes":"Premium aesthetic; 7-10 year outdoor service; brand-grade"},{"id":"acrylic-sheet","tier":"premium","notes":"Premium aesthetic; backlit / edge-lit; clear and colored opt"},{"id":"polycarbonate","tier":"specialty","notes":"Impact-resistant; security / vandalism-prone areas"},{"id":"aluminum-sheet","tier":"specialty","notes":"Marine-grade; chemical / UV resistant; longest outdoor life"},{"id":"wood-substrate","tier":"specialty","notes":"MDF / hardwood / plywood; routed dimensional / custom archit"}],"step_and_repeat_backdrop":[{"id":"fabric-seg-banner","tier":"premium","notes":"SEG fabric (premium reusable backdrop)"},{"id":"scrim-banner","tier":"budget","notes":"Vinyl backdrop (single-event)"}],"t3versaframe":[{"id":"aluminum-composite-material","tier":"standard","notes":"Magnetic ACM insert standard"},{"id":"fabric-seg-banner","tier":"premium","notes":"SEG fabric panel option"},{"id":"magnetic-sheet","tier":"standard","notes":"Magnetic graphic insert (swap-out)"}],"tradeshow_display":[{"id":"fabric-seg-banner","tier":"standard","notes":"SEG fabric booth backdrop and panels"},{"id":"scrim-banner","tier":"budget","notes":"Vinyl banner for budget booth"},{"id":"aluminum-composite-material","tier":"specialty","notes":"Rigid premium booth panels"}],"tradeshow_hardware_rental":[{"id":"fabric-seg-banner","tier":"standard","notes":"SEG fabric graphic (rental hardware needs new graphic per ev"}],"vehicle_decal":[{"id":"3m-ij35","tier":"budget","notes":"Calendered economy vinyl; short-to-medium term"},{"id":"3m-ij40","tier":"standard","notes":"Polymeric calendered; mid-tier workhorse fleet film"},{"id":"3m-ij180cv3","tier":"premium","notes":"Cast vinyl; full-vehicle wrap standard; MCS-paired"}],"wall_art_poster_print":[{"id":"commercial-vinyl-wallcovering","tier":"premium","notes":"DreamScape premium wallcovering for fine-art reproduction"},{"id":"artist-photo-paper","tier":"standard","notes":"Standard photo poster paper"},{"id":"3m-ij40","tier":"budget","notes":"Adhesive vinyl for short-cycle poster work"}],"wall_graphic":[{"id":"3m-ij35","tier":"budget","notes":"Short-cycle promotional / event wall work"},{"id":"3m-ij40","tier":"standard","notes":"Standard wall vinyl; mid-tier interior"},{"id":"3m-ij180cv3","tier":"premium","notes":"Premium wall vinyl; durable indoor / exterior wall"},{"id":"3m-ij180mc-10ur","tier":"premium","notes":"Ultra-removable for tenant-rental / short-cycle commercial w"},{"id":"3m-envision-lx480mc","tier":"specialty","notes":"Non-PVC; GREENGUARD; specifier-driven projects"}],"wall_protection_coating":[{"id":"clearshield-wall-armor","tier":"standard","notes":"ASTM F793 Type II certified protective coating"},{"id":"3m-8991-protection-film","tier":"standard","notes":"3M anti-graffiti / protective laminate film"}],"wallpaper":[{"id":"commercial-vinyl-wallcovering","tier":"standard","notes":"CCC-W-408D Type II; commercial workhorse"},{"id":"non-woven-wallcovering","tier":"premium","notes":"Paste-the-wall; lower-VOC; premium aesthetic"},{"id":"peel-and-stick-wallcovering","tier":"budget","notes":"DIY-friendly; short-cycle / tenant-rental"},{"id":"textile-wallcovering","tier":"specialty","notes":"Premium architectural (Phillip Jeffries tier)"},{"id":"antimicrobial-wallcovering","tier":"specialty","notes":"Healthcare-spec (ISO 22196 / EPA-registered)"}],"wayfinding_system":[{"id":"aluminum-sheet","tier":"premium","notes":"Vista System curved aluminum profile; standard for partner p"},{"id":"acrylic-sheet","tier":"standard","notes":"Insert face material; replaceable"},{"id":"pvc-sheet","tier":"standard","notes":"Budget insert face"},{"id":"aluminum-composite-material","tier":"premium","notes":"Exterior wayfinding panel"}],"window_graphic":[{"id":"3m-ij40","tier":"standard","notes":"Standard printed window vinyl"},{"id":"3m-ij8150-clearview","tier":"premium","notes":"Optically clear cast; high-end window work"},{"id":"3m-8170-perforated-window","tier":"specialty","notes":"One-way vision (P40 / P50 perforated)"},{"id":"3m-fasara-glass-finishes","tier":"specialty","notes":"Pre-decorated polyester decorative film (not printable)"}],"yard_sign":[{"id":"corrugated-polypropylene","tier":"budget","notes":"Default; 4mm; standard yard sign"},{"id":"foam-board","tier":"budget","notes":"Indoor variants only; not weather-rated"},{"id":"pvc-sheet","tier":"standard","notes":"Premium yard sign substrate; longer service"}]};
+const SUBSTRATE_DETAIL = {"3m-1080":{"n":"3M Wrap Film Series 1080","s":"3M; long durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-3635":{"n":"3M Light Management Film Series 3635","s":"3M; long durability; indoor"},"3m-3645-floor-laminate":{"n":"3M Scotchcal Luster Overlaminate 3645","s":"3M; short durability; indoor; certs: 3m_mcs,astm_slip_resistant,ul_listed"},"3m-3647-matte-floor-laminate":{"n":"3M Scotchcal Matte Overlaminate 3647","s":"3M; short durability; outdoor; certs: 3m_mcs,astm_slip_resistant,ul_listed"},"3m-3662":{"n":"3M Scotchcal Pavement Graphic Film 3662-10","s":"3M; short durability; outdoor; certs: 3m_mcs"},"3m-680cr":{"n":"3M Scotchlite Removable Reflective Graphic Film with Comply Adhesive - Series 680CR","s":"3M; long durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-7125":{"n":"3M Scotchcal ElectroCut Graphic Film - Series 7125","s":"3M; long durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-7725":{"n":"3M Scotchcal ElectroCut Graphic Film - Series 7725","s":"3M; long durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-8170-perforated-window":{"n":"3M Scotchcal Perforated Window Graphic Film 8170","s":"3M; medium durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-8518-laminate":{"n":"3M Scotchcal Gloss Overlaminate 8518","s":"3M; long durability; indoor/outdoor/fleet/marine_adjacent; certs: 3m_mcs"},"3m-8519-laminate":{"n":"3M Scotchcal Luster Overlaminate 8519","s":"3M; long durability; indoor/outdoor/fleet/marine_adjacent; certs: 3m_mcs"},"3m-8520-laminate":{"n":"3M Scotchcal Matte Overlaminate 8520","s":"3M; long durability; indoor/outdoor/fleet/marine_adjacent; certs: 3m_mcs"},"3m-8991-protection-film":{"n":"3M Scotchgard Graphic and Surface Protection Films - 8991 / 8991R / 8993","s":"3M; long durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-barricade-vinyl":{"n":"3M Barricade Vinyl","s":"3M; medium durability; outdoor"},"3m-di-noc":{"n":"3M DI-NOC Architectural Finishes","s":"3M; long durability; indoor; certs: class_a_fire"},"3m-envision-lx480mc":{"n":"3M Envision Print Wrap Film LX480mC / SV480mC","s":"3M; long durability; indoor/outdoor/fleet/marine_adjacent; certs: 3m_mcs"},"3m-fasara-glass-finishes":{"n":"3M Fasara Glass Finishes","s":"3M; long durability; indoor; certs: class_a_fire"},"3m-ij180cv3":{"n":"3M Controltac Graphic Film with Comply v3 Adhesive - IJ180Cv3","s":"3M; long durability; indoor/outdoor/fleet/marine_adjacent; certs: 3m_mcs,class_a_fire"},"3m-ij180mc-10ur":{"n":"3M Controltac Ultra Removable Graphic Film IJ180mC-10UR","s":"3M; medium durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-ij35":{"n":"3M Scotchcal Graphic Film with Comply Adhesive - IJ35C","s":"3M; medium durability; indoor/outdoor"},"3m-ij39":{"n":"3M Scotchcal High Tack Graphic Film - IJ39","s":"3M; medium durability; indoor/outdoor"},"3m-ij40":{"n":"3M Controltac Print Film 40C","s":"3M; medium durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-ij48c":{"n":"3M Envision Print Film Series 48 / 48C","s":"3M; medium durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-ij8150-clearview":{"n":"3M Scotchcal Clear View Graphic Film IJ8150","s":"3M; medium durability; indoor/outdoor/fleet; certs: 3m_mcs"},"3m-ij8624":{"n":"3M Scotchcal Graphic Film for Textured Surfaces - IJ8624","s":"3M; short durability; indoor/outdoor"},"3m-primer-94":{"n":"3M Tape Primer 94","s":"3M; medium durability; indoor/outdoor/fleet/marine_adjacent; certs: 3m_mcs"},"acrylic-sheet":{"n":"Acrylic Sheet","s":"multiple; permanent durability; indoor/outdoor"},"aluminum-composite-material":{"n":"Aluminum Composite Material","s":"multiple; permanent durability; indoor/outdoor; certs: class_a_fire"},"aluminum-sheet":{"n":"Aluminum Sheet","s":"multiple; permanent durability; indoor/outdoor"},"antimicrobial-wallcovering":{"n":"Antimicrobial Wallcovering","s":"multiple; long durability; indoor; certs: class_a_fire"},"arlon-dpf-8000":{"n":"Arlon DPF 8000 White Vinyl Film","s":"Arlon Graphics; medium durability; indoor/outdoor"},"artist-photo-paper":{"n":"Artist Photo Paper 230g","s":"multiple; short durability; indoor"},"blockout-banner":{"n":"Blockout Banner","s":"multiple; medium durability; indoor/outdoor"},"clearshield-wall-armor":{"n":"ClearShield Wall Armor","s":"ClearShield Coatings; long durability; indoor; certs: class_a_fire"},"commercial-vinyl-wallcovering":{"n":"Commercial Vinyl Wallcovering","s":"multiple; long durability; indoor; certs: class_a_fire"},"corrugated-polypropylene":{"n":"Corrugated Polypropylene Sheet","s":"multiple; short durability; indoor/outdoor"},"drytac-polar-grip":{"n":"Drytac Polar Grip","s":"Drytac Corporation; short durability; indoor/outdoor; certs: class_a_fire"},"drytac-protac-emerytex":{"n":"Drytac Protac Emerytex","s":"Drytac Corporation; medium durability; indoor/outdoor; certs: astm_slip_resistant,class_a_fire"},"drytac-protac-floortex-200":{"n":"Drytac Protac Floortex 200","s":"Drytac Corporation; short durability; indoor/outdoor; certs: astm_slip_resistant,class_a_fire"},"fabric-seg-banner":{"n":"SEG Fabric Banner","s":"multiple; long durability; indoor; certs: class_a_fire"},"flexcon-6180-window-system":{"n":"FLEXcon FLEXmark 6180 + FLEXmount SELECT DF492211","s":"FLEXcon; short durability; indoor"},"flexcon-jetbond-uvj210":{"n":"FLEXcon JETbond UVJ210","s":"FLEXcon; short durability; indoor"},"foam-board":{"n":"Foam Board","s":"multiple; short durability; indoor"},"hb-dry-erase-vinyl":{"n":"HB Dry Erase Film","s":"FDC Films; short durability; indoor"},"honeycomb-paperboard":{"n":"Honeycomb Paperboard","s":"multiple; short durability; indoor; certs: greenguard"},"jessup-matador-floor-mat":{"n":"Jessup Matador Reverse-Print Floor / Counter Mat","s":"Jessup Manufacturing Company; medium durability; indoor; certs: astm_slip_resistant"},"koroseal-walltalkers-wallcovering":{"n":"Koroseal Walltalkers Dry-Erase Wallcovering","s":"Koroseal Interior Products / RJF I; long durability; indoor; certs: class_a_fire,greenguard"},"legacy-floorguard-laminate":{"n":"Legacy Floor Laminate 5 mil","s":"Legacy; medium durability; indoor/outdoor; certs: astm_slip_resistant,class_a_fire"},"legacy-polycarb-laminate":{"n":"Legacy Polycarbonate 10 Mil Velvet Laminate","s":"Legacy; short durability; indoor/outdoor"},"magnetic-sheet":{"n":"Magnetic Sheet","s":"multiple; medium durability; indoor/outdoor"},"mesh-banner":{"n":"Mesh Banner","s":"multiple; medium durability; outdoor"},"non-woven-wallcovering":{"n":"Non-Woven / PVC-Free Wallcovering","s":"multiple; long durability; indoor; certs: class_a_fire"},"peel-and-stick-wallcovering":{"n":"Peel-and-Stick Wallcovering","s":"multiple; medium durability; indoor; certs: class_a_fire"},"plasticade-a-frame-sign-holder":{"n":"Plasticade A-Frame Sandwich Board Sign Holder Family","s":"Plasticade; long durability; indoor/outdoor"},"polycarbonate":{"n":"Polycarbonate Sheet","s":"multiple; permanent durability; indoor/outdoor"},"polysorb-acoustic-panel":{"n":"Polysorb Acoustic Panel","s":"Polysorb; long durability; indoor; certs: class_a_fire"},"pvc-sheet":{"n":"Expanded PVC Sheet","s":"multiple; medium durability; indoor/outdoor; certs: class_a_fire"},"scrim-banner":{"n":"Scrim Vinyl Banner","s":"multiple; medium durability; indoor/outdoor"},"seal-print-guard-heat-set-laminate":{"n":"SEAL Print Guard + Floor Guard Heat-Set Laminating Films","s":"Neschen Americas; medium durability; indoor/outdoor"},"seal-print-shield-pressure-sensitive-laminate":{"n":"SEAL Print Shield Pressure-Sensitive Laminating Films","s":"Neschen Americas; medium durability; indoor/outdoor; certs: ul_listed"},"seal-write-dry-erase-laminate":{"n":"SEAL Write Dry-Erase Laminating Film","s":"Neschen Americas; medium durability; indoor"},"textile-wallcovering":{"n":"Textile Wallcovering","s":"multiple; long durability; indoor; certs: class_a_fire"},"wood-substrate":{"n":"Wood Substrate","s":"multiple; permanent durability; indoor/outdoor"}};
+const PRODUCT_FINISHING = {"a_frame_sign":["lamination","cut_shape","rigid_edge"],"acoustic_panel":["rigid_edge"],"ada_signage":["rigid_edge"],"backlit_signage":["rigid_edge"],"banner_fabric":["seg_edge"],"banner_mesh":["banner_edge","cut_shape"],"banner_vinyl":["banner_edge","cut_shape"],"barricade_graphic":["lamination","banner_edge","cut_shape","rigid_edge"],"building_wrap":["banner_edge","cut_shape"],"custom_sticker":["lamination","cut_shape"],"dimensional_letters":["rigid_edge"],"dry_erase_wall":["lamination"],"event_floor_mat":["cut_shape"],"flat_sign":["lamination","cut_shape","rigid_edge"],"fleet_wrap":["lamination"],"floor_graphic":["lamination","cut_shape"],"kiosk_wrap":["lamination","cut_shape"],"magnetic_sign":["lamination","cut_shape"],"pop_retail":["lamination","cut_shape","rigid_edge"],"pos_menu_signage":["lamination","cut_shape","rigid_edge"],"rigid_board_print":["lamination","cut_shape","rigid_edge"],"step_and_repeat_backdrop":["banner_edge","seg_edge","cut_shape"],"t3versaframe":["seg_edge","rigid_edge"],"tradeshow_display":["lamination","banner_edge","seg_edge","cut_shape","rigid_edge"],"tradeshow_hardware_rental":["seg_edge"],"vehicle_decal":["lamination","cut_shape"],"wall_art_poster_print":["lamination","rigid_edge"],"wall_graphic":["lamination","cut_shape"],"wall_protection_coating":["lamination"],"wallpaper":[],"wayfinding_system":["rigid_edge"],"window_graphic":["lamination"],"yard_sign":["cut_shape"]};
+
+// Finishing option groups — transcribed from KB sub-modes (laminate-roll-overlaminate finishes;
+// finishing-labor banner/edge/hardware; zund-contour-cut; cnc-router-fabricate + mount-rigid).
+const FINISHING_GROUPS = {
+  lamination: { label: "Laminate / overlaminate finish", note: "Protects vs UV, abrasion, moisture; 3M 8518/8519/8520 in the MCS-paired stack.", options: [
+    { value: "luster", label: "Luster (satin)", note: "low-glare general-purpose — 3M 8519" },
+    { value: "gloss", label: "Gloss", note: "color-saturating; fleet image punch — 3M 8518" },
+    { value: "matte", label: "Matte", note: "retail / gallery low-glare — 3M 8520" },
+    { value: "soft_touch", label: "Soft-touch", note: "velvet hand; hospitality/corporate — SEAL Print Guard" },
+    { value: "anti_graffiti", label: "Anti-graffiti / protective", note: "high-traffic public — ClearShield / 3M 8991" },
+    { value: "uv_only", label: "UV-only", note: "fade protection for fine-art / photo" },
+    { value: "none", label: "No laminate", note: "indoor / short-term — laminate is unneeded cost" },
+  ] },
+  banner_edge: { label: "Banner edge / hardware finishing", note: "finishing-labor banner sub-modes.", options: [
+    { value: "grommets", label: "Grommets", note: "brass/nickel; rope or zip-tie hanging" },
+    { value: "hemming", label: "Hemmed edges", note: "folded + welded/sewn; durability without grommets" },
+    { value: "pole_pocket", label: "Pole pockets", note: "sewn channel for pole / dowel" },
+    { value: "edge_seal", label: "Edge sealing", note: "heat-sealed; weather-exposed" },
+    { value: "reinforced_corners", label: "Reinforced corners", note: "webbing at grommet stress points" },
+    { value: "wind_slits", label: "Wind slits", note: "high-wind exterior scrim" },
+  ] },
+  seg_edge: { label: "SEG fabric finishing", note: "Silicone-edge dye-sub fabric for push-fit frames.", options: [
+    { value: "silicone_edge", label: "Silicone edge (sewn)", note: "sewn gasket for SEG frame channel" },
+    { value: "sewn_hem", label: "Sewn hem (no SEG)", note: "fabric hem for pole / drape" },
+  ] },
+  cut_shape: { label: "Cut / shape (Zund)", note: "zund-contour-cut digital flatbed cutting.", options: [
+    { value: "straight_cut", label: "Straight cut to size", note: "standard trim" },
+    { value: "contour_cut", label: "Contour cut", note: "cut to the graphic's shape" },
+    { value: "kiss_cut", label: "Kiss-cut", note: "decals on liner; peel individually" },
+    { value: "through_cut", label: "Through-cut", note: "fully cut shaped pieces" },
+  ] },
+  rigid_edge: { label: "Rigid edge / mount", note: "cnc-router-fabricate + mount-rigid-to-substrate.", options: [
+    { value: "square_cut", label: "Square cut edges", note: "standard panel trim" },
+    { value: "contour_rout", label: "Contour / shape rout", note: "CNC-routed custom shape" },
+    { value: "radius_corners", label: "Radius corners", note: "rounded corners" },
+    { value: "drill_holes", label: "Drilled holes", note: "for mechanical mounting" },
+    { value: "standoffs", label: "Standoff mounts", note: "dimensional spacers off the wall" },
+    { value: "v_groove", label: "V-groove / fold", note: "dimensional / folded constructions" },
+    { value: "polished_edge", label: "Polished edge", note: "acrylic flame / diamond-polished edge" },
+  ] },
+};
+// Exact-material resolution for the (i): KB SUBSTRATE_DETAIL first, then MATERIAL_KB, then prettified id.
+function substrateInfo(id) {
+  if (SUBSTRATE_DETAIL[id]) return { name: SUBSTRATE_DETAIL[id].n, spec: SUBSTRATE_DETAIL[id].s };
+  if (MATERIAL_KB[id]) return { name: MATERIAL_KB[id].name, spec: "" };
+  return { name: substrateLabel(id), spec: "" };
+}
+
 /* ----------------------- mock HubSpot CRM (existing accounts) ----------------------- */
 // In production: hydrated from HubSpot via a server-side fetch on account selection.
 // Shape mirrors what a real CRM card + AR-aging pull would surface to the rep.
@@ -3409,6 +3465,15 @@ export default function App() {
   function skipOptional(qid, q) {
     setDraft((d) => ({ ...d, answers: { ...d.answers, [qid]: q.defaultValue, ["__skipped_" + qid]: true } }));
   }
+  // KB-driven finishing multi-select: answers._finishing = { groupKey: [values] }
+  function toggleFinishing(group, value) {
+    setDraft((d) => {
+      const fin = { ...(d.answers._finishing || {}) };
+      const cur = fin[group] || [];
+      fin[group] = cur.includes(value) ? cur.filter((x) => x !== value) : [...cur, value];
+      return { ...d, answers: { ...d.answers, _finishing: fin } };
+    });
+  }
   // E-3 · prefill product-spec answers from a prior matching job; tag each as "matched" for confirm/override.
   function applyMatchSpec(ms) {
     setDraft((d) => {
@@ -3516,23 +3581,21 @@ export default function App() {
           const post = productionPosture(selProd);
           const ans = draft?.answers || {};
           const tone = { fontSize: 11, color: "var(--ink2)" };
-          if (!kb) return (
-            <div className="hb-forced" style={{ background: "var(--paper2)" }}>
-              <div className="fl"><span><b>KB sub-batch 22–25:</b> per-product fields not yet transcribed for this product. Production posture: <b>{post.mode}</b>{post.unknownPartner ? " · outsource partner TBD (SME-pending)" : ""}. Division: LFG.</span></div>
-            </div>
-          );
+          const flagColor = (v) => v === "yes" ? "var(--ok)" : v === "limited" ? "var(--warn)" : "var(--ink2)";
           const cur = liveComp?.substrate;
-          const subs = kb.eligible_substrates.slice().sort((a, b) => (TIER_RANK[a.tier] ?? 9) - (TIER_RANK[b.tier] ?? 9));
+          const subs = (PRODUCT_SUBSTRATES[selProd] || []).slice().sort((a, b) => (TIER_RANK[a.tier] ?? 9) - (TIER_RANK[b.tier] ?? 9));
           const curIdx = subs.findIndex((s) => s.id === cur);
           const cheaper = curIdx > 0 ? subs[curIdx - 1] : null;
           const premium = curIdx >= 0 && curIdx < subs.length - 1 ? subs[curIdx + 1] : null;
           const sizeFlags = kbSizeFlags(selProd, ans.dimensions);
-          const cs = kb.customization_scope;
-          const cflags = [["Size", customFlag(cs.custom_size)], ["Shape", customFlag(cs.custom_shape)], ["Finish", customFlag(cs.custom_finish)], ["Substrate", customFlag(cs.custom_substrate)]];
-          const flagColor = (v) => v === "yes" ? "var(--ok)" : v === "limited" ? "var(--warn)" : "var(--ink2)";
+          const cs = kb?.customization_scope;
+          const cflags = cs ? [["Size", customFlag(cs.custom_size)], ["Shape", customFlag(cs.custom_shape)], ["Finish", customFlag(cs.custom_finish)], ["Substrate", customFlag(cs.custom_substrate)]] : null;
+          const ssReq = SITE_SURVEY[selProd] || "never";
+          // open the exact-material detail popup (for advanced clients) from the (i)
+          const showSub = (s) => { const info = substrateInfo(s.id); openInfo(info.name, <><div style={{ marginBottom: 6 }}><b>{TIER_LABEL[s.tier]} tier</b>{info.spec ? <> · {info.spec}</> : null}</div>{s.notes && <div style={{ marginBottom: 6 }}>{s.notes}</div>}<div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 11, color: "var(--ink2)" }}>KB substrate id: {s.id}</div></>); };
           return (
             <div style={{ border: "1px solid var(--line)", background: "var(--white)", padding: "10px 12px", margin: "0 0 10px" }}>
-              <div style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".07em", color: "var(--ink2)", marginBottom: 8, fontWeight: 600 }}>KB intelligence · sub-batch 22–25</div>
+              <div style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".07em", color: "var(--ink2)", marginBottom: 8, fontWeight: 600 }}>KB intelligence · substrate + finishing</div>
 
               {/* production posture + partner attribution */}
               <div style={{ ...tone, marginBottom: 8 }}>
@@ -3542,46 +3605,63 @@ export default function App() {
                   : <span> · via {post.partners.join(", ")}</span>)}
               </div>
 
-              {/* eligible substrates + tier swaps */}
-              <div style={{ marginBottom: 8 }}>
-                <div style={{ ...tone, marginBottom: 4 }}><b style={{ color: "var(--ink)" }}>Substrate tiers</b> {cur && curIdx < 0 && <span style={{ color: "var(--ink2)" }}>(resolved “{substrateLabel(cur)}” not tier-mapped in KB)</span>}</div>
-                {subs.map((s) => (
-                  <div key={s.id} style={{ display: "flex", gap: 6, alignItems: "baseline", fontSize: 11, color: s.id === cur ? "var(--ink)" : "var(--ink2)", fontWeight: s.id === cur ? 600 : 400 }}>
-                    <span style={{ width: 62, flexShrink: 0, color: flagColor("limited"), textTransform: "uppercase", fontSize: 9.5, letterSpacing: ".04em" }}>{TIER_LABEL[s.tier]}</span>
-                    <span>{s.id === cur ? "▸ " : ""}{substrateLabel(s.id)}{!substrateResolved(s.id) && <span title="substrate id not yet in substrates/ — degraded label"> ⚠</span>}</span>
-                  </div>
-                ))}
-                {(cheaper || premium) && (
-                  <div style={{ ...tone, marginTop: 5, fontStyle: "italic" }}>
-                    Offer: {cheaper && <>cheaper → <b>{TIER_LABEL[cheaper.tier]}</b> ({substrateLabel(cheaper.id)})</>}{cheaper && premium && " · "}{premium && <>premium → <b>{TIER_LABEL[premium.tier]}</b> ({substrateLabel(premium.id)})</>}
-                  </div>
-                )}
-              </div>
+              {/* eligible substrates + tier swaps + exact-material (i) */}
+              {subs.length > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div style={{ ...tone, marginBottom: 4 }}><b style={{ color: "var(--ink)" }}>Substrate tiers</b> <span style={{ color: "var(--ink2)" }}>— tap (i) for the exact material</span></div>
+                  {subs.map((s) => (
+                    <div key={s.id} style={{ display: "flex", gap: 6, alignItems: "baseline", fontSize: 11, color: s.id === cur ? "var(--ink)" : "var(--ink2)", fontWeight: s.id === cur ? 600 : 400 }}>
+                      <span style={{ width: 62, flexShrink: 0, color: "var(--warn)", textTransform: "uppercase", fontSize: 9.5, letterSpacing: ".04em" }}>{TIER_LABEL[s.tier]}</span>
+                      <span>{s.id === cur ? "▸ " : ""}{substrateInfo(s.id).name}</span>
+                      <button className="hb-info" style={{ marginLeft: "auto" }} onClick={() => showSub(s)} title="Exact material spec">i</button>
+                    </div>
+                  ))}
+                  {(cheaper || premium) && (
+                    <div style={{ ...tone, marginTop: 5, fontStyle: "italic" }}>
+                      Offer: {cheaper && <>cheaper → <b>{TIER_LABEL[cheaper.tier]}</b> ({substrateInfo(cheaper.id).name})</>}{cheaper && premium && " · "}{premium && <>premium → <b>{TIER_LABEL[premium.tier]}</b> ({substrateInfo(premium.id).name})</>}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {/* live size-constraint check */}
-              <div style={{ ...tone, marginBottom: 8 }}>
-                <b style={{ color: "var(--ink)" }}>Size check:</b>{" "}
-                {!ans.dimensions ? <span>enter size to check seaming / oversize</span>
-                  : sizeFlags.length === 0 ? <span style={{ color: "var(--ok)" }}>within unseamed limits</span>
-                  : sizeFlags.map((f, i) => <div key={i} style={{ color: f.type === "stop" ? "var(--stop)" : "var(--warn)" }}>{f.type === "stop" ? "⛔ " : "✂ "}{f.text}</div>)}
-              </div>
+              {/* live size-constraint check (only where KB carries size_constraints) */}
+              {kb?.size_constraints && (
+                <div style={{ ...tone, marginBottom: 8 }}>
+                  <b style={{ color: "var(--ink)" }}>Size check:</b>{" "}
+                  {!ans.dimensions ? <span>enter size to check seaming / oversize</span>
+                    : sizeFlags.length === 0 ? <span style={{ color: "var(--ok)" }}>within unseamed limits</span>
+                    : sizeFlags.map((f, i) => <div key={i} style={{ color: f.type === "stop" ? "var(--stop)" : "var(--warn)" }}>{f.type === "stop" ? "⛔ " : "✂ "}{f.text}</div>)}
+                </div>
+              )}
+
+              {/* finishing summary (selected) */}
+              {(PRODUCT_FINISHING[selProd] || []).length > 0 && (
+                <div style={{ ...tone, marginBottom: 8 }}>
+                  <b style={{ color: "var(--ink)" }}>Finishing:</b>{" "}
+                  {(() => { const fin = ans._finishing || {}; const picked = Object.values(fin).flat().filter(Boolean); return picked.length ? picked.join(", ") : <span style={{ fontStyle: "italic" }}>none selected yet</span>; })()}
+                </div>
+              )}
 
               {/* site survey */}
               <div style={{ ...tone, marginBottom: 8 }}>
                 <b style={{ color: "var(--ink)" }}>Site survey:</b>{" "}
-                {kb.site_survey.requirement === "always" ? <span style={{ color: "var(--stop)" }}>ALWAYS — auto-schedule a visit</span>
-                  : kb.site_survey.requirement === "conditional" ? <span style={{ color: "var(--warn)" }}>conditional — ask: {kb.site_survey.conditions}</span>
-                  : <span>not required</span>}
+                {ssReq === "always" ? <span style={{ color: "var(--stop)" }}>ALWAYS — HONBLUE survey</span>
+                  : ssReq === "conditional" ? <span style={{ color: "var(--warn)" }}>conditional{kb?.site_survey?.conditions ? ` — ${kb.site_survey.conditions}` : ""}</span>
+                  : <span>not required — client confirms at approval</span>}
               </div>
 
-              {/* customization scope toggles */}
-              <div style={{ ...tone, marginBottom: 4 }}>
-                <b style={{ color: "var(--ink)" }}>Custom:</b>{" "}
-                {cflags.map(([lab, v], i) => <span key={i} style={{ marginRight: 8, color: flagColor(v) }}>{lab}: {v}</span>)}
-              </div>
-              <div style={{ ...tone, fontStyle: "italic", marginBottom: 6 }}>{cs.pricing_implication}</div>
+              {/* customization scope toggles (only where KB carries customization_scope) */}
+              {cflags && (
+                <>
+                  <div style={{ ...tone, marginBottom: 4 }}>
+                    <b style={{ color: "var(--ink)" }}>Custom:</b>{" "}
+                    {cflags.map(([lab, v], i) => <span key={i} style={{ marginRight: 8, color: flagColor(v) }}>{lab}: {v}</span>)}
+                  </div>
+                  <div style={{ ...tone, fontStyle: "italic", marginBottom: 6 }}>{cs.pricing_implication}</div>
+                </>
+              )}
 
-              <div style={{ fontSize: 9.5, color: "var(--ink2)", textTransform: "uppercase", letterSpacing: ".05em" }}>Division: {DIVISION_LABEL[kb.division] || kb.division}</div>
+              <div style={{ fontSize: 9.5, color: "var(--ink2)", textTransform: "uppercase", letterSpacing: ".05em" }}>Division: {DIVISION_LABEL[kb?.division || "lfg"]}</div>
             </div>
           );
         })()}
@@ -4329,6 +4409,30 @@ export default function App() {
                   {liveComp?.catalog && <div className="hb-notice">Decorative film is selected from the Fasara catalog — no artwork file needed. Customer picks a design SKU.</div>}
                   {draft.answers.duration === "long" && selProd === "floor_graphic" && <div className="hb-notice">Heads-up to set with the customer: even long-term floor graphics are ~1-year products due to foot traffic.</div>}
 
+                  {/* Finishing — KB-driven per product (laminate finish / banner edge / SEG / cut / rigid edge) */}
+                  {basicsComplete && (PRODUCT_FINISHING[selProd] || []).length > 0 && (
+                    <div style={{ border: "1px solid var(--line)", padding: "14px 16px", marginBottom: 18 }}>
+                      <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 2 }}>Finishing options</div>
+                      <div style={{ fontSize: 11.5, color: "var(--ink2)", marginBottom: 4 }}>From the KB for {PRODUCTS[selProd].label.toLowerCase()} — pick what applies; (hover a chip for detail).</div>
+                      {(PRODUCT_FINISHING[selProd]).map((gk) => {
+                        const g = FINISHING_GROUPS[gk];
+                        if (!g) return null;
+                        const sel = (draft.answers._finishing || {})[gk] || [];
+                        return (
+                          <div key={gk} style={{ marginTop: 12 }}>
+                            <div style={{ fontSize: 13, fontWeight: 600 }}>{g.label}</div>
+                            {g.note && <div style={{ fontSize: 11, color: "var(--ink2)", marginBottom: 6 }}>{g.note}</div>}
+                            <div className="hb-pills">
+                              {g.options.map((o) => (
+                                <button key={o.value} type="button" className={"hb-pill-btn" + (sel.includes(o.value) ? " sel" : "")} onClick={() => toggleFinishing(gk, o.value)} title={o.note}>{o.label}</button>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {/* F-2 · On-call scheduling capture — install products; skip → portal goes in the quote email */}
                   {basicsComplete && INSTALL_PRODUCTS.has(selProd) && (() => {
                     const s = draft.answers._sched || {};
@@ -4658,6 +4762,7 @@ export default function App() {
                         <span className={"v" + flashClass("install")} onClick={() => startEdit("install")}>{installOpts.find((o) => o.value === p.answers.install)?.label || p.answers.install || "—"}</span>
                       )}
                     </div>
+                    {(() => { const fin = p.answers._finishing || {}; const picked = Object.values(fin).flat().filter(Boolean); return picked.length ? <div className="hb-kv"><span className="k">finishing</span><span>{picked.join(", ")}</span></div> : null; })()}
                   </div>
                   )}
                   {p.flags.length > 0 && p.flags.map((f, j) => {
