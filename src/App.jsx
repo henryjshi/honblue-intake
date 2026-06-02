@@ -2428,6 +2428,26 @@ const STYLE = `
 .hb-prodhub-tile .lab{font-size:13px;font-weight:500;line-height:1.25;display:flex;flex-direction:column;min-width:0;flex:1;}
 .hb-prodhub-tile .matched{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--accent-d);text-transform:none;letter-spacing:0;font-weight:400;margin-top:3px;background:#FBF4E8;padding:1px 5px;border-radius:2px;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .hb-prodhub-tile .matched b{font-weight:600;color:var(--ink);}
+/* Custom / specialist-consult escape hatch */
+.hb-prodhub-tile.custom{border-style:dashed;border-color:var(--accent-d);background:#FBF4E8;grid-column:1 / -1;}
+.hb-prodhub-tile.custom:hover{border-color:var(--accent);background:#F6E9CD;box-shadow:0 2px 0 var(--accent);}
+.hb-prodhub-tile.custom .lab{color:var(--accent-d);font-weight:600;}
+.hb-prodhub-tile.custom .lab small{display:block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:400;color:var(--ink2);margin-top:2px;text-transform:uppercase;letter-spacing:.06em;}
+.hb-custom-banner{background:#FBF4E8;border:1px solid var(--accent-d);border-left:3px solid var(--accent-d);padding:13px 15px;font-size:13px;line-height:1.55;color:#5A3F0E;margin-bottom:16px;}
+.hb-custom-banner b{color:var(--accent-d);}
+.hb-custom-banner .mock{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink2);font-style:italic;margin-top:6px;}
+.hb-custom-route{background:var(--paper2);border:1px dashed var(--line);padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:var(--ink2);}
+.hb-custom-route .lab{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin-bottom:4px;display:block;}
+.hb-custom-route .who{color:var(--ink);font-weight:600;font-size:13px;}
+.hb-custom-route .t{font-family:'IBM Plex Mono',monospace;font-size:10.5px;margin-top:4px;color:var(--accent-d);display:block;}
+.hb-sku.custom{border-style:dashed;border-color:var(--accent-d);background:#FBF4E8;}
+.hb-sku.custom .hb-sku-h{background:#F6E9CD;border-bottom-color:var(--accent-d);}
+.hb-sku.custom .hb-sku-h .nm{color:var(--accent-d);}
+.hb-sku.custom .hb-sku-h .hb-tag{background:var(--accent-d);color:var(--paper2);border-color:var(--accent-d);}
+.hb-sku-custom-b{padding:14px 16px;font-size:12.5px;color:var(--ink2);line-height:1.55;}
+.hb-sku-custom-b .desc{background:var(--white);border-left:3px solid var(--accent-d);padding:10px 12px;font-style:italic;color:var(--ink);margin-bottom:10px;}
+.hb-sku-custom-b .meta{display:flex;gap:18px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);}
+.hb-sku-custom-b .meta b{color:var(--ink);font-weight:600;}
 .hb-prodhub-tile .pop{position:absolute;bottom:calc(100% + 6px);left:0;background:var(--ink);color:var(--paper2);font-size:11.5px;line-height:1.4;padding:9px 11px;font-weight:400;opacity:0;pointer-events:none;transition:opacity .12s;z-index:50;font-family:inherit;letter-spacing:0;text-transform:none;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.22);width:220px;}
 .hb-prodhub-tile:hover .pop{opacity:1;}
 .hb-prodhub-empty{padding:18px 14px;border:1px dashed var(--line);background:var(--paper2);text-align:center;font-size:12.5px;color:var(--ink2);font-style:italic;}
@@ -3024,6 +3044,56 @@ export default function App() {
     setSelProd(key); setDraft({ answers: ans, flags: [] }); setDueEdit(false);
   }
 
+  // Custom / specialist consult — escape hatch for projects that don't fit any of the 33 standard products.
+  function startCustomProduct() {
+    setSelProd("_custom");
+    setDraft({
+      custom: true,
+      answers: {
+        _partDue: job.targetDate || "",
+        _customName: "",
+        _customDesc: "",
+        _customScope: "",
+        _customQty: "",
+        _customNotes: "",
+      },
+      flags: [],
+    });
+    setDueEdit(false);
+  }
+  function commitCustomProduct() {
+    const ans = draft.answers;
+    const flags = [
+      { qid: "_", type: "stop", text: `Custom project flagged — specialist scoping required before quote.` },
+    ];
+    if (ans._customScope.trim()) flags.push({ qid: "_", type: "confirm", text: `Rough scope: ${ans._customScope.trim()}` });
+    if (ans._customNotes.trim()) flags.push({ qid: "_", type: "confirm", text: `Rep notes for specialist: "${ans._customNotes.trim()}"` });
+    const comp = {
+      product: ans._customName.trim() || "Custom Project",
+      substrate: "TBD — specialist scoping",
+      lifespanKey: null,
+      specialist: true,
+      custom: true,
+    };
+    setProducts((p) => [...p, {
+      product: "_custom",
+      label: "Custom",
+      answers: ans,
+      comp,
+      flags,
+      status: "specialist",
+      blockingCount: 1,
+      quantity: { originals: parseInt(ans._customQty) || 0, copies: 0 },
+      partDue: ans._partDue,
+      partArtwork: null,
+      dueInherited: ans._partDue === job.targetDate,
+      clonedFrom: null,
+      custom: true,
+      customDesc: ans._customDesc.trim(),
+    }]);
+    setDraft(null); setSelProd(null); setDueEdit(false);
+  }
+
   // Review-stage inline edit: write a partial update back to products[idx], optionally re-running flag math
   function updateProduct(idx, patch, flashField) {
     setProducts((arr) => arr.map((pp, i) => {
@@ -3364,9 +3434,9 @@ export default function App() {
                 <div style={{ marginBottom: 18 }}>
                   <p className="hb-h">Products on this job ({products.length})</p>
                   {products.map((p, i) => (
-                    <div className="hb-sku" key={i}>
+                    <div className={"hb-sku" + (p.custom ? " custom" : "")} key={i}>
                       <div className="hb-sku-h">
-                        <span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}</span>
+                        <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}</span>
                         <span style={{ display: "inline-flex", alignItems: "center" }}>
                           <span className="ix">SKU {String(i + 1).padStart(2, "0")}</span>
                           <span className="hb-sku-act">
@@ -3374,8 +3444,21 @@ export default function App() {
                           </span>
                         </span>
                       </div>
-                      <div className="hb-sku-b"><div className="hb-kv"><span className="k">qty</span><span>{qtyTotal(p.answers)} ({p.quantity.originals}/{p.quantity.copies})</span></div><div className="hb-kv"><span className="k">size</span><span>{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div></div>
-                      <div style={{ padding: "0 16px 12px" }}><button className="hb-btn ghost sm" onClick={() => cloneProduct(i)}>⎘ Clone this part</button></div>
+                      {p.custom ? (
+                        <div className="hb-sku-custom-b">
+                          {p.customDesc && <div className="desc">"{p.customDesc}"</div>}
+                          <div className="meta">
+                            {p.answers._customScope && <span><b>scope:</b> {p.answers._customScope}</span>}
+                            {p.quantity.originals > 0 && <span><b>qty:</b> ~{p.quantity.originals}</span>}
+                            <span><b>status:</b> specialist consult pending</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="hb-sku-b"><div className="hb-kv"><span className="k">qty</span><span>{qtyTotal(p.answers)} ({p.quantity.originals}/{p.quantity.copies})</span></div><div className="hb-kv"><span className="k">size</span><span>{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div></div>
+                          <div style={{ padding: "0 16px 12px" }}><button className="hb-btn ghost sm" onClick={() => cloneProduct(i)}>⎘ Clone this part</button></div>
+                        </>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -3472,6 +3555,12 @@ export default function App() {
                                   </button>
                                 );
                               })}
+                              {/* Escape hatch — for projects that don't fit any standard product */}
+                              <button type="button" className="hb-prodhub-tile custom" onClick={startCustomProduct}>
+                                <span className="icn">✨</span>
+                                <span className="lab">+ Custom / Specialist Consult<small>doesn't fit any of the above? flag for specialist scoping</small></span>
+                                <span className="pop">For bespoke, complex, or one-off projects (e.g., a 9-story Day/Night Koi tower wrap). Flags for a specialist to scope and quote — covers the ~10% that the standard products won't.</span>
+                              </button>
                             </div>
                             {visible.length === 1 && q && <div className="hb-prodhub-enter">↵ Enter to open {PRODUCTS[visible[0]].label}</div>}
                           </>
@@ -3486,7 +3575,77 @@ export default function App() {
                 </div>
               )}
 
-              {draft && flow && (
+              {draft && draft.custom && (
+                <div className="hb-card">
+                  <p className="hb-h">Custom / Specialist Consult</p>
+                  <div className="hb-custom-banner">
+                    <b>✨ This project doesn't fit a standard product.</b> Capture what the customer is trying to do; a specialist will scope the materials, timeline, and pricing before the quote goes out.
+                    <span className="mock">Mock — real routing wires to scheduling + Slack notification</span>
+                  </div>
+
+                  {/* Inherit the due-bar treatment for consistency */}
+                  {(() => {
+                    const hasJobDate = !!job.targetDate;
+                    const isOverride = hasJobDate && draft.answers._partDue && draft.answers._partDue !== job.targetDate;
+                    const showPicker = !hasJobDate || isOverride || dueEdit;
+                    return (
+                      <div className="hb-duebar">
+                        <span className="lbl">Due:</span>
+                        {!showPicker ? (
+                          <>
+                            <span className="dt">{draft.answers._partDue}</span>
+                            <span className="tag">(Inherited from Job)</span>
+                            <button className="lnk" onClick={() => setDueEdit(true)}>✎ Change</button>
+                          </>
+                        ) : (
+                          <>
+                            <input type="date" value={draft.answers._partDue || ""} onChange={(e) => setBasic("_partDue", e.target.value)} autoFocus={dueEdit} />
+                            {hasJobDate && isOverride && <span className="tag diff">≠ job ({job.targetDate})</span>}
+                            {hasJobDate && <button className="lnk" onClick={() => { setBasic("_partDue", job.targetDate); setDueEdit(false); }}>↩ Reset to job</button>}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  <div className="hb-field" style={{ marginBottom: 14 }}>
+                    <label>Project name <span style={{ color: "var(--stop)" }}>*</span></label>
+                    <input value={draft.answers._customName} onChange={(e) => setBasic("_customName", e.target.value)} placeholder="e.g., Day/Night Koi tower wrap — 9 stories" />
+                  </div>
+                  <div className="hb-pfield" style={{ marginBottom: 14 }}>
+                    <label>What's the customer trying to do? <span style={{ color: "var(--stop)" }}>*</span></label>
+                    <textarea value={draft.answers._customDesc} onChange={(e) => setBasic("_customDesc", e.target.value)} placeholder="Describe the project in their words — what they're trying to accomplish, what inspired them, what constraints they mentioned." />
+                  </div>
+                  <div className="hb-row" style={{ marginBottom: 14 }}>
+                    <div className="hb-field">
+                      <label>Rough scope / size</label>
+                      <input value={draft.answers._customScope} onChange={(e) => setBasic("_customScope", e.target.value)} placeholder="e.g., 9-story facade, ~12 panels" />
+                    </div>
+                    <div className="hb-field">
+                      <label>Approximate quantity</label>
+                      <input value={draft.answers._customQty} onChange={(e) => setBasic("_customQty", e.target.value.replace(/[^0-9]/g, ""))} placeholder="e.g., 1, 12, 500" />
+                    </div>
+                  </div>
+                  <div className="hb-pfield" style={{ marginBottom: 16 }}>
+                    <label>Internal notes for the specialist</label>
+                    <textarea value={draft.answers._customNotes} onChange={(e) => setBasic("_customNotes", e.target.value)} placeholder="Context for the specialist — references, install constraints, deadline pressure, budget signals, anything the customer said in passing." />
+                  </div>
+
+                  {/* Mock routing display */}
+                  <div className="hb-custom-route">
+                    <span className="lab">Routes to</span>
+                    <span className="who">Specialist consult queue · {customer.industry?.includes("Healthcare") ? "Kim (healthcare specialist — mock)" : customer.industry?.includes("Hospitality") ? "Stan (hospitality specialist — mock)" : "Stan / Kim — assigned by triage (mock)"}</span>
+                    <span className="t">+ #lfg-custom-projects Slack notification + SmartSuite opportunity flagged "specialist-pending"</span>
+                  </div>
+
+                  <div className="hb-nav">
+                    <button className="hb-btn ghost" onClick={() => { setDraft(null); setSelProd(null); }}>✕ Cancel</button>
+                    <button className="hb-btn" disabled={!draft.answers._customName.trim() || !draft.answers._customDesc.trim()} onClick={commitCustomProduct}>✓ Route to Specialist</button>
+                  </div>
+                </div>
+              )}
+
+              {draft && !draft.custom && flow && (
                 <div className="hb-card">
                   <p className="hb-h">{PRODUCTS[selProd].label} · Product Spec{draft.clone ? " · Clone" : ""}</p>
 
@@ -3853,9 +4012,9 @@ export default function App() {
               const installOpts = PRODUCTS[p.product]?.flow?.questions?.install?.options || [];
               const subOpts = SUBSTRATE_OPTIONS[p.product] || [];
               return (
-                <div className="hb-sku" key={i}>
+                <div className={"hb-sku" + (p.custom ? " custom" : "")} key={i}>
                   <div className="hb-sku-h">
-                    <span className="nm">{p.comp.product}<span className="hb-tag">{p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}</span>
+                    <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{!p.custom && p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}</span>
                     <span style={{ display: "inline-flex", alignItems: "center" }}>
                       <span className="ix">SKU {String(i + 1).padStart(2, "0")}</span>
                       <span className="hb-sku-act">
@@ -3864,6 +4023,17 @@ export default function App() {
                       </span>
                     </span>
                   </div>
+                  {p.custom ? (
+                    <div className="hb-sku-custom-b">
+                      {p.customDesc && <div className="desc">"{p.customDesc}"</div>}
+                      <div className="meta">
+                        {p.answers._customScope && <span><b>scope:</b> {p.answers._customScope}</span>}
+                        {p.quantity.originals > 0 && <span><b>qty:</b> ~{p.quantity.originals}</span>}
+                        {p.partDue && <span><b>target:</b> {p.partDue}</span>}
+                        <span><b>routes to:</b> specialist consult</span>
+                      </div>
+                    </div>
+                  ) : (
                   <div className="hb-sku-b">
                     {/* SUBSTRATE — manual override (adds a confirm-level flag) */}
                     <div className={"hb-kv ed" + (isEd("substrate") ? " editing" : "")}>
@@ -3977,6 +4147,7 @@ export default function App() {
                       )}
                     </div>
                   </div>
+                  )}
                   {p.flags.length > 0 && p.flags.map((f, j) => {
                     const lvl = flagLevel(f.type);
                     const lv = FLAG_META[lvl];
