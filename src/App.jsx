@@ -1898,7 +1898,9 @@ const STYLE = `
 .hb-prodhub-tile:hover{border-color:var(--ink);background:var(--white);box-shadow:0 2px 0 var(--accent);}
 .hb-prodhub-tile.solo{border-color:var(--accent);background:#FBF4E8;}
 .hb-prodhub-tile .icn{font-size:18px;line-height:1;flex-shrink:0;}
-.hb-prodhub-tile .lab{font-size:13px;font-weight:500;line-height:1.25;}
+.hb-prodhub-tile .lab{font-size:13px;font-weight:500;line-height:1.25;display:flex;flex-direction:column;min-width:0;flex:1;}
+.hb-prodhub-tile .matched{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--accent-d);text-transform:none;letter-spacing:0;font-weight:400;margin-top:3px;background:#FBF4E8;padding:1px 5px;border-radius:2px;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hb-prodhub-tile .matched b{font-weight:600;color:var(--ink);}
 .hb-prodhub-tile .pop{position:absolute;bottom:calc(100% + 6px);left:0;background:var(--ink);color:var(--paper2);font-size:11.5px;line-height:1.4;padding:9px 11px;font-weight:400;opacity:0;pointer-events:none;transition:opacity .12s;z-index:50;font-family:inherit;letter-spacing:0;text-transform:none;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.22);width:220px;}
 .hb-prodhub-tile:hover .pop{opacity:1;}
 .hb-prodhub-empty{padding:18px 14px;border:1px dashed var(--line);background:var(--paper2);text-align:center;font-size:12.5px;color:var(--ink2);font-style:italic;}
@@ -2873,6 +2875,26 @@ export default function App() {
                       const subs = (SUBSTRATE_OPTIONS[key] || []).map((id) => MATERIAL_KB[id]?.name || "").filter(Boolean);
                       return [p.label, p.blurb, ...subs, ...(meta.keywords || [])].join(" ").toLowerCase().includes(q);
                     };
+                    // Find which specific alias / substrate term matched the query (null if the label itself matched)
+                    const matchedTerm = (key) => {
+                      if (!q) return null;
+                      const p = PRODUCTS[key];
+                      if (p.label.toLowerCase().includes(q)) return null;
+                      const meta = PRODUCT_META[key] || { keywords: [] };
+                      const kw = (meta.keywords || []).find((k) => k.toLowerCase().includes(q));
+                      if (kw) return { term: kw, kind: "alias" };
+                      const sub = (SUBSTRATE_OPTIONS[key] || []).map((id) => MATERIAL_KB[id]?.name).filter(Boolean).find((s) => s.toLowerCase().includes(q));
+                      if (sub) return { term: sub, kind: "substrate" };
+                      if (p.blurb.toLowerCase().includes(q)) return null;
+                      return null;
+                    };
+                    // Render the matched term with the query substring bolded for scan-ability
+                    const highlightMatch = (text) => {
+                      if (!q || !text) return text;
+                      const i = text.toLowerCase().indexOf(q);
+                      if (i < 0) return text;
+                      return (<>{text.slice(0, i)}<b>{text.slice(i, i + q.length)}</b>{text.slice(i + q.length)}</>);
+                    };
                     const matchesCat = (key, c) => c === "All" || PRODUCT_META[key]?.category === c;
                     const visible = allKeys.filter((k) => matchesCat(k, productCategory) && matchesSearch(k));
                     const catCount = (c) => allKeys.filter((k) => matchesCat(k, c) && matchesSearch(k)).length;
@@ -2911,10 +2933,14 @@ export default function App() {
                               {visible.map((key) => {
                                 const p = PRODUCTS[key];
                                 const meta = PRODUCT_META[key] || {};
+                                const m = matchedTerm(key);
                                 return (
                                   <button key={key} type="button" className={"hb-prodhub-tile" + (visible.length === 1 && q ? " solo" : "")} onClick={() => startProduct(key)}>
                                     <span className="icn">{meta.icon || "📦"}</span>
-                                    <span className="lab">{p.label}</span>
+                                    <span className="lab">
+                                      {p.label}
+                                      {m && <span className="matched" title={m.kind === "substrate" ? "matched substrate" : "matched alias"}>{m.kind === "substrate" ? "↳ " : "→ "}{highlightMatch(m.term)}</span>}
+                                    </span>
                                     <span className="pop">{p.blurb}</span>
                                   </button>
                                 );
