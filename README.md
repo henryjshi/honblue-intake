@@ -17,6 +17,27 @@ npm run build    # outputs to dist/
 npm run preview  # preview the production build
 ```
 
+## Required env vars
+
+Copy `.env.example` to `.env.local` and fill in real values (`.env.local` is gitignored).
+On Vercel, set the same vars under **Project → Settings → Environment Variables**.
+
+| Variable | Scope | Used for |
+| --- | --- | --- |
+| `VITE_CLERK_PUBLISHABLE_KEY` | client (build) | Clerk auth for the `/review` SME console |
+| `CLERK_SECRET_KEY` | server only | API-side Clerk session verification (R2+) |
+
+Get both keys from the [Clerk Dashboard](https://dashboard.clerk.com) → **API Keys**.
+`CLERK_SECRET_KEY` is a secret — never expose it client-side or prefix it with `VITE_`.
+
+### SME review access (`/review`)
+
+The `/review` route tree is Clerk-authenticated and restricted to **`@honblue.com`** email
+addresses (non-HONBLUE sign-ins land on an access-denied page). For magic-link-only sign-in,
+configure the Clerk instance (**User & Authentication → Email** → enable the email
+verification **link**; disable social connections). The intake app at `/` is unaffected and
+needs no Clerk keys to run.
+
 ---
 
 ## Deploy
