@@ -74,3 +74,9 @@ no server code.
 - This is a **prototype**. Lead-time, rush, and capacity numbers are illustrative
   and clearly labeled in-app; swap them for real NAV/scheduling values later.
 - The page is marked `noindex` so it won't show up in search while you share it.
+
+---
+
+## Knowledge Base
+
+The `lfg-knowledge-base/` folder contains the HONBLUE LFG knowledge base (schema v1.0, 116 entries). See `lfg-knowledge-base/_schema.md` for the schema contract and `lfg-knowledge-base/README.md` for an overview. The KB is the source of truth for substrates, products, workflows, labor, fulfillment, industries, and use cases consumed by the intake form and the SME review app. Lint runs automatically on PRs touching this folder via .github/workflows/kb-lint.yml.
