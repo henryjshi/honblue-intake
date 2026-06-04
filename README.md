@@ -7,15 +7,35 @@ React + Vite. Front-end only — nothing persists to a backend (see Feedback bel
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # http://localhost:5173 — SPA only (api/ routes NOT served)
 ```
+
+### Run locally with the KB API (`vercel dev`)
+
+The `/api/*` routes are Vercel Serverless Functions (Node runtime). Plain
+`vite dev` does **not** mount them — to exercise the SPA and the API together you
+must use the Vercel CLI:
+
+```bash
+npm i -g vercel        # one-time
+vercel dev             # serves the Vite SPA + api/ on one origin (default :3000)
+```
+
+Then the KB endpoints are live, e.g. `curl http://localhost:3000/api/kb/stats`.
 
 ## Build
 
 ```bash
-npm run build    # outputs to dist/
+npm run build    # outputs to dist/ (SPA only)
 npm run preview  # preview the production build
+npm run kb:lint  # lint the KB (cross-platform Python wrapper; see scripts/kb-lint.mjs)
 ```
+
+On Vercel the build command is **`vercel-build`** (`npm run kb:lint && vite build`),
+so a deploy lints the KB before bundling. `kb:lint` needs Python 3 + PyYAML; if no
+interpreter is present it warns and proceeds (the kb-lint GitHub Action is the hard
+gate). The `lfg-knowledge-base/` files are bundled into the API function via the
+`includeFiles` rule in `vercel.json` so the loader can read them at runtime.
 
 ## Required env vars
 
@@ -100,4 +120,32 @@ no server code.
 
 ## Knowledge Base
 
-The `lfg-knowledge-base/` folder contains the HONBLUE LFG knowledge base (schema v1.0, 116 entries). See `lfg-knowledge-base/_schema.md` for the schema contract and `lfg-knowledge-base/README.md` for an overview. The KB is the source of truth for substrates, products, workflows, labor, fulfillment, industries, and use cases consumed by the intake form and the SME review app. Lint runs automatically on PRs touching this folder via .github/workflows/kb-lint.yml.
+The `lfg-knowledge-base/` folder contains the HONBLUE LFG knowledge base (schema v1.0): 84 substrates, 40 products, 13 workflows, 9 labor, 3 fulfillment, 9 industries, 9 use-cases, and 8 reference docs (167 linted entries + 8 references). See `lfg-knowledge-base/_schema.md` for the schema contract, `lfg-knowledge-base/_vocabularies.md` for the controlled enums, and `lfg-knowledge-base/README.md` for an overview. The KB is the source of truth for substrates, products, workflows, labor, fulfillment, industries, and use cases consumed by the intake form and the SME review app. Lint runs automatically on PRs touching this folder via `.github/workflows/kb-lint.yml`.
+
+### KB API (P7-A) — Hono on Vercel Functions
+
+`api/[...route].js` is a single catch-all Vercel Serverless Function (Node runtime,
+Hono). It loads the entire KB at cold start, validates every cross-reference (a
+broken reference fails the load with a `500` listing the unresolved refs), and
+caches it in memory for the warm instance. Loader internals live in
+`api/_lib/kb/` (`parser` → `bodyParser` → `validator` → `cache` → `index`); the
+underscore prefix keeps Vercel from treating it as a separate function.
+
+| Method & path | Returns |
+| --- | --- |
+| `GET /api/kb/stats` | Entry counts by type (`{ substrates, products, workflows, labor, fulfillment, industries, useCases, references, total }`) |
+| `GET /api/kb/all` | Full KB for picker init: every entry's `frontmatter` + `tooltipBlurb` (raw body omitted) |
+| `GET /api/kb/entry/:entryType/:entryId` | One entry: `{ frontmatter, body, bodySections, tooltipBlurb }` (404 if not found). `entryType` is singular: `substrate`, `workflow`, `labor`, `fulfillment`, `product`, `industry`, `useCase`, `reference` |
+| `GET /api/kb/by-parent/:parent` | Products filtered by `product_type.parent` (e.g. `window_graphics`) |
+| `GET /api/kb/search?q=` | Fuzzy match across product `display_name` + `aliases[]` |
+
+`bodySections` splits the entry body by H2 heading and captures the
+`[source_type]` tag embedded in each heading (e.g. `## Hawaii field reality
+[honblue_standard]` → `{ heading: "Hawaii field reality", sourceType:
+"honblue_standard" }`). `tooltipBlurb` is the first non-heading paragraph.
+
+**Frontend wiring:** the app root (`src/main.jsx`) is wrapped in a
+`QueryClientProvider`. Read endpoints through the typed wrapper in `src/lib/api.js`
+(with `queryKeys` for React Query). Closed enum value lists (product parents,
+industries, use-contexts, tiers, …) live in `src/lib/kb-shapes.js`, hardcoded from
+`_vocabularies.md` — the single source of truth for dropdowns and filter chips.
