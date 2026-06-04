@@ -1,0 +1,335 @@
+// ProductSpecForm — KB-driven Stage 3 spec form (P1-B field order + P1-C file
+// gating + P7-B form-from-product engine). Renders fields in spec v3 §4 order:
+//   a. discriminator questions (from productForms[id])
+//   b. qty + size (size_constraints helper + seam warning)
+//   c. substrate tier chips (eligible_substrates)
+//   d. files (gated by whether the resolved composition has a print workflow)
+//   e. indoor / outdoor (only when the product spans both)
+//   f. finishing (laminate options from the resolved composition)
+//   g. install address (collapsed — Prompt 6)
+//   h. scheduling (collapsed — Prompt 5)
+//   i. notes to planner / production
+//
+// Pricing: per the agreed scope, committed parts are marked "pricing pending"
+// (lifespanKey null) — the estimator→KB-composition wiring lands in a later prompt.
+
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchAll, queryKeys } from "../../lib/api.js";
+import { SUBSTRATE_TIER } from "../../lib/kb-shapes.js";
+import { getProductForm, isPriorityProduct } from "../../lib/intake/productForms/index.js";
+
+const TIER_ORDER = SUBSTRATE_TIER.map((t) => t.id); // budget, standard, premium, specialty
+const TIER_LABEL = Object.fromEntries(SUBSTRATE_TIER.map((t) => [t.id, t.label]));
+const isLaminateId = (id) => /laminate|overlaminate/i.test(String(id || ""));
+
+// Parse size_constraints.seaming_required_above ("54_width", "48_or_96", "N/A")
+// into a predicate over width/height inches.
+function seamExceeded(rule, wIn, hIn) {
+  const r = String(rule || "").toLowerCase();
+  if (!r || r === "n/a") return false;
+  const nums = (r.match(/\d+/g) || []).map(Number);
+  if (!nums.length) return false;
+  if (r.includes("_or_") && nums.length >= 2) return wIn > nums[0] || hIn > nums[1];
+  // default: "<n>_width" → width over n (also flag height over n as a safety net)
+  return wIn > nums[0] || hIn > nums[0];
+}
+
+const chip = (active) => ({
+  border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
+  background: active ? "var(--white)" : "var(--paper2)",
+  color: active ? "var(--ink)" : "var(--ink2)",
+  fontWeight: active ? 600 : 400,
+  borderRadius: 8,
+  padding: "8px 12px",
+  fontSize: 13,
+  cursor: "pointer",
+  textAlign: "left",
+  lineHeight: 1.3,
+});
+
+function Section({ n, title, optional, children }) {
+  return (
+    <div style={{ margin: "0 0 20px" }}>
+      <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>
+        {n}. {title}{optional ? <span style={{ textTransform: "none", letterSpacing: 0, opacity: .7 }}> · optional</span> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Collapsed({ label, hint, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen((o) => !o)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "none", border: "none", borderTop: "1px solid var(--line)", padding: "12px 0 2px", cursor: "pointer", color: "var(--ink2)", fontSize: 12.5 }}>
+        <span style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform .15s" }}>›</span>
+        <span>{label}</span>
+        {hint && <span style={{ marginLeft: "auto", fontSize: 11, opacity: .6 }}>{hint}</span>}
+      </button>
+      {open && <div style={{ marginTop: 8 }}>{children}</div>}
+    </div>
+  );
+}
+
+export default function ProductSpecForm({ productId, appKey, productLabel, job, onAddPart, onBack }) {
+  const allQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
+  const [answers, setAnswers] = useState({});
+  const set = (patch) => setAnswers((a) => ({ ...a, ...patch }));
+
+  const form = getProductForm(productId);
+  const isGeneric = !!form.generic;
+
+  // Resolve KB data from the cached /api/kb/all payload.
+  const { entry, compositions, eligible, sizeC, siteSurvey, subName, isPrintWorkflow } = useMemo(() => {
+    const entries = allQ.data?.entries || [];
+    const e = entries.find((x) => x.entryType === "product" && x.id === productId);
+    const subName = {}; const wfCat = {};
+    for (const x of entries) {
+      if (x.entryType === "substrate") subName[x.id] = x.displayName;
+      if (x.entryType === "workflow") wfCat[x.id] = x.frontmatter?.workflow_category;
+    }
+    const fm = e?.frontmatter || {};
+    return {
+      entry: e,
+      compositions: fm.typical_compositions || [],
+      eligible: fm.eligible_substrates || [],
+      sizeC: fm.size_constraints || {},
+      siteSurvey: (fm.site_survey || {}).requirement || "never",
+      subName,
+      isPrintWorkflow: (id) => wfCat[id] === "print",
+    };
+  }, [allQ.data, productId]);
+
+  // Discriminator questions whose showIf is satisfied by current answers.
+  const visibleQs = (form.discriminatorQuestions || []).filter((q) =>
+    !q.showIf || Object.entries(q.showIf).every(([k, vals]) => vals.includes(answers[k]))
+  );
+  const allDiscriminatorsAnswered = visibleQs.length > 0 && visibleQs.every((q) => answers[q.id]);
+
+  const comp = form.resolveComposition(answers, compositions);
+
+  // Substrate tier chips: eligible_substrates minus laminate/finish entries.
+  const tierChips = eligible
+    .filter((s) => !isLaminateId(s.id))
+    .slice()
+    .sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
+  const requiredFinishes = eligible.filter((s) => isLaminateId(s.id) && /required/i.test(s.notes || ""));
+
+  // Default substrate: standard tier matching the resolved composition's use_context, else first standard, else first.
+  const defaultSub = useMemo(() => {
+    if (!tierChips.length) return null;
+    const uc = comp?.use_context;
+    return (
+      tierChips.find((s) => s.tier === "standard" && s.use_context === uc) ||
+      tierChips.find((s) => s.tier === "standard") ||
+      tierChips[0]
+    );
+  }, [tierChips, comp]);
+  const selectedSub = answers.substrateId || defaultSub?.id || "";
+
+  // Indoor/Outdoor field shows only when the product spans both.
+  const spansIO = useMemo(() => {
+    const ucs = compositions.map((c) => String(c.use_context || ""));
+    return ucs.some((u) => u.startsWith("indoor")) && ucs.some((u) => u.startsWith("outdoor"));
+  }, [compositions]);
+  const ioValue = answers.io || form.defaultIndoorOutdoor || "indoor";
+
+  // File gating (P1-C).
+  const fileRelevant = comp ? form.isFileUploadRelevant(comp, { isPrintWorkflow }) : true;
+  const isFasara = !!comp && (/fasara/i.test(comp.name || "") || (comp.substrates || []).some((s) => /fasara/i.test(s.id)));
+
+  // Finishing options = laminate substrates referenced by the resolved composition.
+  const finishOptions = (comp?.substrates || [])
+    .filter((s) => isLaminateId(s.id))
+    .map((s) => ({ id: s.id, name: subName[s.id] || s.id }));
+
+  // Size + seam.
+  const wIn = parseFloat(answers.width) || 0;
+  const hIn = parseFloat(answers.height) || 0;
+  const seam = seamExceeded(sizeC.seaming_required_above, wIn, hIn);
+
+  const qty = parseInt(answers.qty) || 0;
+  const canAdd = qty > 0 && (isGeneric || allDiscriminatorsAnswered) && !!selectedSub;
+
+  function add() {
+    const flags = [];
+    flags.push({ qid: "_", type: "info", text: "KB-spec part — pricing pending (estimator → KB-composition wiring lands in a later prompt)." });
+    if (seam) flags.push({ qid: "_", type: "confirm", text: `Oversize: ${String(sizeC.oversize_handling || "Exceeds unseamed width — will be produced in seamed panels.").trim()}` });
+    if (siteSurvey === "always") flags.push({ qid: "_", type: "stop", text: "Site survey required before quoting (per KB site_survey: always)." });
+    else if (siteSurvey === "conditional") flags.push({ qid: "_", type: "info", text: "Site survey may be required — confirm scope." });
+    if (!fileRelevant) flags.push({ qid: "_", type: "info", text: isFasara ? "Catalog selection (Fasara) — no artwork upload needed; customer picks design SKU." : "Fabricated / routed option — no printed file needed." });
+
+    const blocking = flags.filter((f) => f.type === "stop");
+    const status = siteSurvey === "always" ? "specialist" : "pending";
+    const dimensions = { mode: "measured", w_ft: 0, w_in: wIn, h_ft: 0, h_in: hIn };
+    const partAnswers = {
+      ...answers,
+      _partDue: job?.targetDate || "",
+      _originals: String(qty),
+      _copies: "0",
+      dimensions,
+      _partArtwork: !fileRelevant ? "catalog" : answers.fileMode === "design_help" ? "needs_design" : answers.fileMode === "not_sure" ? "unknown" : "have",
+    };
+    onAddPart({
+      product: appKey || productId,
+      label: productLabel || entry?.displayName || productId,
+      answers: partAnswers,
+      comp: {
+        product: comp?.name || productLabel || productId,
+        substrate: selectedSub,
+        substrateName: subName[selectedSub] || selectedSub,
+        lifespanKey: null,
+        kbProductId: productId,
+        kbComposition: comp?.name || null,
+        specialist: siteSurvey === "always",
+        pricingPending: true,
+        finishing: answers.finishing || [],
+      },
+      flags,
+      status,
+      blockingCount: blocking.length,
+      quantity: { originals: qty, copies: 0 },
+      partDue: partAnswers._partDue,
+      partArtwork: partAnswers._partArtwork,
+      dueInherited: partAnswers._partDue === job?.targetDate,
+      clonedFrom: null,
+      kbSpec: true,
+    });
+  }
+
+  if (allQ.isLoading) return <div className="hb-card"><p className="hb-h">Loading spec…</p></div>;
+  if (allQ.isError || !entry) return <div className="hb-card"><p className="hb-h">Couldn't load this product from the KB.</p><button className="hb-btn ghost" onClick={onBack}>← Back</button></div>;
+
+  return (
+    <div className="hb-card">
+      <p className="hb-h">Spec — {productLabel || entry.displayName}{isPriorityProduct(productId) ? "" : <span className="hb-mono" style={{ fontSize: 11, marginLeft: 8, opacity: .6 }}>(generic form)</span>}</p>
+
+      {/* Generic products: a single freeform prompt instead of branching discriminators. */}
+      {isGeneric && (
+        <Section n="1" title="Tell us about this product">
+          <textarea value={answers.tellUs || ""} onChange={(e) => set({ tellUs: e.target.value })} placeholder="What does the customer want? Describe the application, look, and any constraints — we'll spec the details with a specialist." style={{ width: "100%", minHeight: 80 }} />
+        </Section>
+      )}
+
+      {/* a. Discriminator questions (priority products). */}
+      {!isGeneric && visibleQs.map((q, i) => (
+        <Section key={q.id} n={String.fromCharCode(97)} title={i === 0 ? "What are we making?" : "…"}>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{q.label}</div>
+          {q.help && <p className="hb-help" style={{ marginTop: -4, marginBottom: 8, fontSize: 11.5 }}>{q.help}</p>}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 520 }}>
+            {q.options.map((o) => (
+              <button key={o.value} type="button" style={chip(answers[q.id] === o.value)} onClick={() => set({ [q.id]: o.value })}>
+                {o.label}{o.note && <span style={{ display: "block", fontSize: 11, opacity: .7, fontWeight: 400 }}>{o.note}</span>}
+              </button>
+            ))}
+          </div>
+        </Section>
+      ))}
+
+      {/* b. Qty + Size. */}
+      <Section n="b" title="Quantity + size">
+        <div className="hb-row" style={{ gap: 14, flexWrap: "wrap", alignItems: "flex-end" }}>
+          <div className="hb-field" style={{ maxWidth: 120 }}><label>Quantity</label><input value={answers.qty || ""} onChange={(e) => set({ qty: e.target.value.replace(/[^0-9]/g, "") })} placeholder="1" /></div>
+          <div className="hb-field" style={{ maxWidth: 110 }}><label>Width (in)</label><input value={answers.width || ""} onChange={(e) => set({ width: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="W" /></div>
+          <div className="hb-field" style={{ maxWidth: 110 }}><label>Height (in)</label><input value={answers.height || ""} onChange={(e) => set({ height: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="H" /></div>
+        </div>
+        {sizeC.max_unsemmed_in && <p className="hb-help" style={{ fontSize: 11.5, marginTop: 6 }}>Max unseamed: <b>{sizeC.max_unsemmed_in}</b>{sizeC.max_practical_in ? ` · max practical: ${sizeC.max_practical_in}` : ""}</p>}
+        {seam && (
+          <div className="hb-notice stop" style={{ marginTop: 8, fontSize: 12 }}>
+            ⚠ Exceeds unseamed size. {String(sizeC.oversize_handling || "Produced in seamed panels.").trim()}
+          </div>
+        )}
+      </Section>
+
+      {/* c. Substrate tier. */}
+      <Section n="c" title={isGeneric ? "Substrate" : "Substrate tier"}>
+        {tierChips.length === 0 ? (
+          <p className="hb-help" style={{ fontSize: 12 }}>No substrate options listed for this product — a specialist will spec the material.</p>
+        ) : isGeneric ? (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" style={chip(true)}>{subName[defaultSub?.id] || defaultSub?.id} <span style={{ opacity: .6 }}>({TIER_LABEL[defaultSub?.tier] || "default"})</span></button>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 8 }}>
+            {tierChips.map((s) => (
+              <button key={s.id} type="button" style={chip(selectedSub === s.id)} onClick={() => set({ substrateId: s.id })}>
+                <span style={{ display: "block" }}>{subName[s.id] || s.id} <span style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".05em", opacity: .65 }}>{TIER_LABEL[s.tier] || s.tier}</span></span>
+                {s.notes && <span style={{ display: "block", fontSize: 11, opacity: .7, fontWeight: 400, marginTop: 2 }}>{s.notes}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {requiredFinishes.map((s) => (
+          <p key={s.id} className="hb-help" style={{ fontSize: 11.5, marginTop: 8, color: "var(--accent-d, #b00)" }}>Required: <b>{subName[s.id] || s.id}</b> — {s.notes}</p>
+        ))}
+      </Section>
+
+      {/* d. Files (gated). */}
+      <Section n="d" title="Files for this part">
+        {!fileRelevant ? (
+          isFasara ? (
+            <div>
+              <p style={{ fontSize: 13, margin: "0 0 8px" }}>Selecting from a catalog — Fasara design selected by SKU. <b>No file needed.</b></p>
+              <div className="hb-field" style={{ maxWidth: 320 }}><label>Fasara design SKU</label><input value={answers.fasaraSku || ""} onChange={(e) => set({ fasaraSku: e.target.value })} placeholder="e.g. SH2FGCH Charcoal" /></div>
+            </div>
+          ) : (
+            <p style={{ fontSize: 13, margin: 0 }}>This option is fabricated / routed — no printed file needed.</p>
+          )
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 520 }}>
+            {[
+              { v: "upload", label: "I'll provide print-ready files" },
+              { v: "design_help", label: "Selecting from catalog — design help", msg: "We'll provide design support; no file required." },
+              { v: "not_sure", label: "Not sure yet", msg: "No worries — we'll sort files with you later." },
+            ].map((o) => (
+              <div key={o.v}>
+                <button type="button" style={chip((answers.fileMode || "upload") === o.v)} onClick={() => set({ fileMode: o.v })}>{o.label}</button>
+                {o.msg && (answers.fileMode || "upload") === o.v && <p className="hb-help" style={{ fontSize: 11.5, margin: "4px 0 0 2px" }}>{o.msg}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* e. Indoor / Outdoor (only when product spans both). */}
+      {spansIO && (
+        <Section n="e" title="Indoor / outdoor">
+          <div className="hb-toggle" style={{ maxWidth: 280 }}>
+            <button className={ioValue === "indoor" ? "on" : ""} onClick={() => set({ io: "indoor" })}>Indoor</button>
+            <button className={ioValue === "outdoor" ? "on" : ""} onClick={() => set({ io: "outdoor" })}>Outdoor</button>
+          </div>
+        </Section>
+      )}
+
+      {/* f. Finishing. */}
+      <Section n="f" title="Finishing" optional>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {finishOptions.map((f) => {
+            const sel = (answers.finishing || []).includes(f.id);
+            return (
+              <button key={f.id} type="button" style={chip(sel)} onClick={() => set({ finishing: sel ? (answers.finishing || []).filter((x) => x !== f.id) : [...(answers.finishing || []), f.id] })}>{f.name}</button>
+            );
+          })}
+          <button type="button" style={chip((answers.finishing || []).length === 0)} onClick={() => set({ finishing: [] })}>No laminate</button>
+        </div>
+      </Section>
+
+      {/* g. Install address (collapsed — Prompt 6). */}
+      <Collapsed label="Install address" hint="Prompt 6"><p className="hb-help" style={{ fontSize: 12 }}>Per-product install address is captured in a later prompt (P6).</p></Collapsed>
+      {/* h. Scheduling (collapsed — Prompt 5). */}
+      <Collapsed label="Scheduling" hint="Prompt 5"><p className="hb-help" style={{ fontSize: 12 }}>On-call scheduling is captured in a later prompt (P5).</p></Collapsed>
+
+      {/* i. Notes to planner / production. */}
+      <Section n="i" title="Notes to planner / production" optional>
+        <textarea value={answers.notes || ""} onChange={(e) => set({ notes: e.target.value })} placeholder="Internal notes for production / planning (not shown to the customer)." style={{ width: "100%", minHeight: 60 }} />
+      </Section>
+
+      <div className="hb-nav">
+        <button className="hb-btn ghost" onClick={onBack}>← Back</button>
+        <button className="hb-btn" disabled={!canAdd} onClick={add}>✓ Add this part</button>
+      </div>
+    </div>
+  );
+}
