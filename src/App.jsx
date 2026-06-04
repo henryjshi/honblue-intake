@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { fetchEntry, fetchAll, queryKeys } from "./lib/api.js";
 import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
+import { getEstimate, ESTIMATOR_SOURCE } from "./lib/estimator/index.js";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -292,6 +293,51 @@ function AccHeader({ label, open, onToggle, right }) {
   );
 }
 const mdFmt = (ymd) => { if (!ymd) return ""; const p = String(ymd).split("-"); return p.length === 3 ? `${parseInt(p[1])}/${parseInt(p[2])}` : ymd; };
+
+// P2-A: pricing chip in the Live Spec sidebar. Calls the estimator (stub today,
+// n8n webhook later) via React Query; refetches when qty/size/substrate/finish change.
+const usd = (x) => `$${Math.round(x).toLocaleString()}`;
+function PricingChip({ req }) {
+  const fa = req.formAnswers || {};
+  const queryKey = ["estimate", req.product?.id, req.composition?.id, JSON.stringify({
+    q: fa.qtyNew, r: fa.qtyReprint, w: fa.widthIn, h: fa.heightIn, s: fa.substrateId, f: fa.finishingId, io: fa.indoorOutdoor, st: fa.surveyTriggered,
+    pm: req.composition?.production_mode, cx: req.composition?.complexity, ss: req.product?.site_survey?.requirement,
+  })];
+  const q = useQuery({ queryKey, queryFn: () => getEstimate(req) });
+  const [open, setOpen] = useState(false);
+  const est = q.data;
+  const dev = !!(import.meta.env && import.meta.env.DEV);
+  const tag = dev ? ` [${est?.source || ESTIMATOR_SOURCE}]` : "";
+  if (q.isLoading || !est) return <span style={{ fontSize: 11.5, color: "#9BA8B5", fontStyle: "italic" }}>estimating…</span>;
+
+  const PILL = {
+    PRICED: { bg: "#16361F", bd: "#2E7D32", fg: "#A5D6A7" },
+    PRELIMINARY: { bg: "#3A2E0A", bd: "#B9860B", fg: "#FFD970" },
+    NEEDS_QUOTE: { bg: "#2A323A", bd: "#4A5763", fg: "#B0BEC5" },
+  }[est.state] || { bg: "#2A323A", bd: "#4A5763", fg: "#B0BEC5" };
+  const label = est.state === "PRICED" ? `Est. ${usd(est.amount)} — locks on approval`
+    : est.state === "PRELIMINARY" ? `Est. ${usd(est.rangeLow)}–${usd(est.rangeHigh)} — final on ${est.reasonText}`
+    : `Manual quote required — ${est.reasonText}`;
+
+  return (
+    <div>
+      <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 600, lineHeight: 1.35, color: PILL.fg, background: PILL.bg, border: `1px solid ${PILL.bd}`, borderRadius: 12, padding: "5px 11px" }}>{label}{tag}</span>
+      <div style={{ marginTop: 6 }}>
+        <button type="button" onClick={() => setOpen((o) => !o)} style={{ background: "none", border: "none", padding: 0, color: "#9BA8B5", textDecoration: "underline", cursor: "pointer", fontSize: 11 }}>{open ? "hide breakdown" : "(see breakdown)"}</button>
+      </div>
+      {open && (
+        <div style={{ marginTop: 6, fontSize: 11.5, color: "#C5D0DA" }}>
+          {(est.breakdown || []).map((b, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "2px 0" }}>
+              <span style={{ color: "#9BA8B5" }}>{b.label}</span><span>{usd(b.amount)}</span>
+            </div>
+          ))}
+          <div style={{ marginTop: 4, fontStyle: "italic", color: "#7E8B98", fontSize: 10.5 }}>Stubbed — n8n integration pending</div>
+        </div>
+      )}
+    </div>
+  );
+}
 // Collapsed scheduling-accordion summary, by Hybrid A state.
 function schedHeaderLabel(s, needsSurvey) {
   s = s || {};
@@ -3989,6 +4035,47 @@ export default function App() {
   function SpecSidebar() {
     const ans = draft?.answers || {};
     const artLabel = CONFIG.artworkOptions.find((a) => a.value === ans._partArtwork)?.label;
+    // P2-A: build the estimator request from the KB product entry + resolved composition
+    // (matches the contract the future n8n webhook will receive). Falls back to the
+    // transcribed PRODUCT_KB / SITE_SURVEY when the /api/kb/all payload hasn't resolved.
+    const estimateReq = (() => {
+      const kbEntry = (kbAllQ.data?.entries || []).find((e) => e.entryType === "product" && kbIdToAppKey(e.id) === selProd);
+      const fm = kbEntry?.frontmatter || {};
+      const comps = fm.typical_compositions || [];
+      const toks = String(liveComp?.product || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+      let comp = comps[0] || {}, bestScore = 0;
+      for (const c of comps) { const name = String(c.name || "").toLowerCase(); const score = toks.filter((t) => name.includes(t)).length; if (score > bestScore) { bestScore = score; comp = c; } }
+      const lkb = PRODUCT_KB[selProd] || {};
+      return {
+        product: {
+          id: kbEntry?.id || selProd,
+          default_production_mode: fm.default_production_mode || lkb.default_production_mode || "in_house",
+          site_survey: fm.site_survey || lkb.site_survey || { requirement: SITE_SURVEY[selProd] || "never" },
+          size_constraints: fm.size_constraints || lkb.size_constraints || {},
+          customization_scope: fm.customization_scope || lkb.customization_scope || {},
+          isCustom: false,
+        },
+        composition: {
+          name: comp.name || liveComp?.product || PRODUCTS[selProd]?.label,
+          id: comp.name || liveComp?.lifespanKey || liveComp?.product || selProd,
+          production_mode: comp.production_mode || "in_house",
+          complexity: comp.complexity || "standard",
+          substrates: liveComp?.substrate ? [{ id: liveComp.substrate }] : [],
+        },
+        formAnswers: {
+          qtyNew: parseInt(ans._originals) || 0,
+          qtyReprint: parseInt(ans._copies) || 0,
+          widthIn: parseFloat(ans.dimensions?.w_in) || 0,
+          heightIn: parseFloat(ans.dimensions?.h_in) || 0,
+          substrateTier: liveComp?.tier,
+          substrateId: liveComp?.substrate,
+          finishingId: Object.values(ans._finishing || {}).flat().filter(Boolean)[0],
+          indoorOutdoor: exposureQ ? ans[exposureQ.id] : undefined,
+          surveyTriggered: (SITE_SURVEY[selProd] || "never") === "conditional" && surveyConditionalTriggered(ans),
+        },
+        customer: { industry: customer.industry, installAddress: ans._installAddr || null },
+      };
+    })();
     return (
       <div className="hb-spec">
         <div className="hb-spec-h">Live Spec — {selProd ? PRODUCTS[selProd].label : ""}</div>
@@ -4026,7 +4113,7 @@ export default function App() {
         {/* Pricing chip — placeholder; estimator → composition wiring lands in Prompt 8. */}
         <div style={{ padding: "12px 18px", borderTop: "1px solid #2B3947" }}>
           <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".12em", color: "#8A98A6", marginBottom: 6 }}>Pricing</div>
-          <span style={{ display: "inline-block", fontSize: 11.5, color: "#9BA8B5", fontStyle: "italic", border: "1px dashed #3A4753", borderRadius: 4, padding: "4px 8px" }}>Computed at quote · estimator wiring (Prompt 8)</span>
+          <PricingChip req={estimateReq} />
         </div>
         {liveComp?.forced?.length > 0 && (
           <div className="hb-forced">
