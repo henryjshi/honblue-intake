@@ -18,7 +18,6 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchAll, queryKeys } from "../../lib/api.js";
 import { SUBSTRATE_TIER } from "../../lib/kb-shapes.js";
 import { getProductForm, isPriorityProduct } from "../../lib/intake/productForms/index.js";
-import SchedulePicker from "./SchedulePicker.jsx";
 
 const TIER_ORDER = SUBSTRATE_TIER.map((t) => t.id); // budget, standard, premium, specialty
 const TIER_LABEL = Object.fromEntries(SUBSTRATE_TIER.map((t) => [t.id, t.label]));
@@ -77,7 +76,6 @@ function Collapsed({ label, hint, children }) {
 export default function ProductSpecForm({ productId, appKey, productLabel, job, onAddPart, onBack }) {
   const allQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
   const [answers, setAnswers] = useState({});
-  const [schedOpen, setSchedOpen] = useState(false); // P1-D scheduling accordion (collapsed by default)
   const set = (patch) => setAnswers((a) => ({ ...a, ...patch }));
 
   const form = getProductForm(productId);
@@ -162,10 +160,6 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
     if (siteSurvey === "always") flags.push({ qid: "_", type: "stop", text: "Site survey required before quoting (per KB site_survey: always)." });
     else if (siteSurvey === "conditional") flags.push({ qid: "_", type: "info", text: "Site survey may be required — confirm scope." });
     if (!fileRelevant) flags.push({ qid: "_", type: "info", text: isFasara ? "Catalog selection (Fasara) — no artwork upload needed; customer picks design SKU." : "Fabricated / routed option — no printed file needed." });
-    // P1-D scheduling: default is auto-send a link unless the rep captured slots on the call.
-    const schedulingMode = (answers.schedSlots || []).length > 0 ? "rep_specified" : (answers.schedulingMode || "send_link");
-    if (schedulingMode === "rep_specified") flags.push({ qid: "_", type: "info", text: `Scheduling captured on call — ${(answers.schedSlots || []).length} window(s) offered.` });
-    else flags.push({ qid: "_", type: "info", text: "Scheduling — sending the customer a scheduling link." });
 
     const blocking = flags.filter((f) => f.type === "stop");
     const status = siteSurvey === "always" ? "specialist" : "pending";
@@ -202,8 +196,6 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
       dueInherited: partAnswers._partDue === job?.targetDate,
       clonedFrom: null,
       kbSpec: true,
-      schedulingMode, // P1-D: "send_link" (auto) | "rep_specified"
-      scheduling: schedulingMode === "rep_specified" ? { slots: answers.schedSlots || [], onsite: answers.schedOnsite || "", access: answers.schedAccess || "" } : null,
     });
   }
 
@@ -326,41 +318,8 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
 
       {/* g. Install address (collapsed — Prompt 6). */}
       <Collapsed label="Install address" hint="Prompt 6"><p className="hb-help" style={{ fontSize: 12 }}>Per-product install address is captured in a later prompt (P6).</p></Collapsed>
-      {/* h. Scheduling (P1-D) — defaults to "skip → auto-send a scheduling link". The rep can
-          open the accordion to capture details on the call using the SAME picker the customer sees. */}
-      <Section n="h" title="Scheduling" optional>
-        {answers.schedulingMode === "send_link" ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
-            <span style={{ color: "#1B5E20", fontWeight: 600 }}>✓ We'll send a scheduling link to the customer.</span>
-            <button type="button" className="hb-btn ghost sm" onClick={() => set({ schedulingMode: undefined })}>change</button>
-          </div>
-        ) : (
-          <>
-            <button type="button" onClick={() => setSchedOpen((o) => !o)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "none", border: "none", padding: "8px 0", cursor: "pointer", color: "var(--ink2)", fontSize: 12.5 }}>
-              <span style={{ transform: schedOpen ? "rotate(90deg)" : "none", transition: "transform .15s" }}>›</span>
-              <span>Add scheduling details (optional) — or skip and we'll send a scheduling link to the customer</span>
-            </button>
-            {schedOpen && (
-              <div style={{ marginTop: 8 }}>
-                <SchedulePicker
-                  mode="rep_capture"
-                  value={answers.schedSlots || []}
-                  onChange={(v) => set({ schedSlots: v, schedulingMode: v.length ? "rep_specified" : undefined })}
-                  maxDate={job?.targetDate || ""}
-                />
-                <div className="hb-field" style={{ marginTop: 10, maxWidth: 420 }}><label>On-site contact for install day</label><input value={answers.schedOnsite || ""} onChange={(e) => set({ schedOnsite: e.target.value })} placeholder="Name + phone" /></div>
-                <div className="hb-field" style={{ marginTop: 8, maxWidth: 420 }}><label>Access notes</label><textarea value={answers.schedAccess || ""} onChange={(e) => set({ schedAccess: e.target.value })} placeholder="e.g. Gate code 4421 · check in at security desk" style={{ minHeight: 50 }} /></div>
-              </div>
-            )}
-            {/* Skip button — visible by default; hides once the rep has specified slots. */}
-            {(answers.schedSlots || []).length === 0 && (
-              <button type="button" className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => { setSchedOpen(false); set({ schedulingMode: "send_link", schedSlots: [] }); }}>
-                Skip — send scheduling to customer
-              </button>
-            )}
-          </>
-        )}
-      </Section>
+      {/* h. Scheduling (collapsed — Prompt 5). */}
+      <Collapsed label="Scheduling" hint="Prompt 5"><p className="hb-help" style={{ fontSize: 12 }}>On-call scheduling is captured in a later prompt (P5).</p></Collapsed>
 
       {/* i. Notes to planner / production. */}
       <Section n="i" title="Notes to planner / production" optional>
