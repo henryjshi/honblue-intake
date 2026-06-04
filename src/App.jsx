@@ -232,6 +232,51 @@ const SITE_SURVEY = {
   tradeshow_hardware_rental: "never", vehicle_decal: "never", wall_art_poster_print: "never",
   wall_protection_coating: "conditional", wayfinding_system: "always", yard_sign: "never",
 };
+
+// P1-E/P1-F legacy: site-survey need for the F-2 framing question. "always" → always
+// needs a survey; "conditional" → triggered by the rep's manual survey toggle
+// (dimensions.mode === "survey") OR a large-format size (≥120 in / 10 ft on a side).
+function surveyConditionalTriggered(ans) {
+  const d = ans?.dimensions || {};
+  if (d.mode === "survey") return true;
+  const maxSide = Math.max(parseInt(d.w_in) || 0, parseInt(d.h_in) || 0);
+  return maxSide >= 120;
+}
+function surveyNeeded(selProd, ans) {
+  const req = SITE_SURVEY[selProd] || "never";
+  if (req === "always") return true;
+  if (req === "conditional") return surveyConditionalTriggered(ans);
+  return false;
+}
+
+// Neighbor-island detection for the delivery smart-default. O'ahu addresses use the
+// same 967xx ZIP band as some neighbor-island towns, so we key off island + principal
+// neighbor-island town names (Big Island matched via its towns, not the word "Hawaii",
+// to avoid colliding with O'ahu's "Hawai'i Kai"). Stub-grade heuristic.
+const NEIGHBOR_ISLAND_RE = /\b(maui|kaua'?i|moloka'?i|lana'?i|big island|lahaina|kahului|kihei|wailea|makawao|pa'?ia|kapalua|kona|kailua-kona|hilo|waikoloa|waimea|kamuela|lihu'?e|kapa'?a|princeville|po'?ipu|hanalei|kaunakakai)\b/i;
+const NEIGHBOR_ISLAND_ZIPS = new Set(["96732", "96733", "96753", "96761", "96763", "96767", "96768", "96779", "96790", "96793", "96708", "96748", "96757", "96770", "96720", "96721", "96740", "96743", "96749", "96750", "96755", "96766", "96746", "96756", "96796", "96741", "96714"]);
+function isNeighborIslandAddr(ia) {
+  if (!ia) return false;
+  const zip = (String(ia.stateZip || "").match(/\d{5}/) || [])[0];
+  if (zip && NEIGHBOR_ISLAND_ZIPS.has(zip)) return true;
+  return NEIGHBOR_ISLAND_RE.test(`${ia.city || ""} ${ia.stateZip || ""}`);
+}
+
+// Delivery smart-default. INSTALL_PRODUCTS are on-site installs (their KB composition
+// fulfillment[] includes install-fulfillment-oahu), so they default to install-on-site
+// unless the address is neighbor-island (→ freight). Non-install → will-call.
+function defaultFulfillment(selProd, ia) {
+  if (isNeighborIslandAddr(ia)) return "neighbor-island-freight";
+  if (INSTALL_PRODUCTS.has(selProd)) return "install-fulfillment-oahu";
+  return "will-call-oahu";
+}
+// Fallback labels if /api/kb/all hasn't resolved yet (real display_names override these).
+const FULFILLMENT_FALLBACK = [
+  { id: "will-call-oahu", displayName: "Will Call - Customer Pickup at HONBLUE O'ahu" },
+  { id: "install-fulfillment-oahu", displayName: "Install Delivery - O'ahu (Crew brings work to install site)" },
+  { id: "neighbor-island-freight", displayName: "Neighbor Island Freight (Maui, Big Island, Kaua'i, Moloka'i, Lana'i)" },
+];
+const FULFILLMENT_ORDER = ["will-call-oahu", "install-fulfillment-oahu", "neighbor-island-freight"];
 // File options are KB-driven: the "catalog — no file needed" option only applies where the
 // product's KB roster includes a pre-decorated / non-printable (catalog-selected) substrate.
 function productSupportsCatalog(key) {
@@ -3136,6 +3181,18 @@ const INDUSTRY_LABEL_TO_KB_ID = {
   "Other": null,
 };
 
+// P1-E legacy: multi-property hospitality stub. Statewide consistency across properties
+// is the defining hospitality requirement (KB industries/hospitality.md). Real properties
+// would come from the CRM; until then, hospitality customers get two example properties
+// (one O'ahu, one Maui) so the F-1 property picker + neighbor-island delivery default work.
+function hospitalityProperties(industryLabel) {
+  if (INDUSTRY_LABEL_TO_KB_ID[industryLabel] !== "hospitality") return [];
+  return [
+    { label: "Marriott Waikiki", street: "2375 Kalia Rd", city: "Honolulu", stateZip: "HI 96815" },
+    { label: "Marriott Maui", street: "100 Nohea Kai Dr", city: "Lahaina", stateZip: "HI 96761" },
+  ];
+}
+
 // KB use-case display_names carry a parenthetical gloss; chips show the lead phrase.
 function shortUseCaseLabel(displayName) {
   return String(displayName || "").replace(/\s*\(.*$/, "").trim();
@@ -3431,7 +3488,7 @@ function partTimeline(product, answers) {
 /* ------------------------------ the component ------------------------------ */
 export default function App() {
   const [stage, setStage] = useState(0);
-  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
+  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [], properties: [] });
   // delivery kept as a (now-unused) blank default — the delivery method field moved to per-product in P1-F.
   // useCaseId / useCaseOther: KB-driven "recognized program" picker (P1-G). mode toggle lives in the existing `mode` state below.
   const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
@@ -3451,7 +3508,14 @@ export default function App() {
   const [emailSent, setEmailSent] = useState(false);
   const [customerApproved, setCustomerApproved] = useState(false);
   const [itemActions, setItemActions] = useState({});  // { [idx]: { status: "pending"|"approved"|"hold", comment, commentOpen } }
-  const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false });
+  const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false });
+  // P1-F legacy: KB fulfillment entries for the per-product delivery dropdown (display_names).
+  const kbAllQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
+  const fulfillmentOptions = useMemo(() => {
+    const fromKb = (kbAllQ.data?.entries || []).filter((e) => e.entryType === "fulfillment").map((e) => ({ id: e.id, displayName: e.displayName }));
+    const list = fromKb.length ? fromKb : FULFILLMENT_FALLBACK;
+    return list.slice().sort((a, b) => FULFILLMENT_ORDER.indexOf(a.id) - FULFILLMENT_ORDER.indexOf(b.id));
+  }, [kbAllQ.data]);
   function updateItemAction(idx, patch) {
     setItemActions((m) => ({ ...m, [idx]: { status: "pending", comment: "", commentOpen: false, ...m[idx], ...patch } }));
   }
@@ -3831,12 +3895,12 @@ export default function App() {
   function resetAll() {
     setStage(0); setProducts([]); setDraft(null); setSelProd(null);
     setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
-    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
+    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [], properties: [] });
     setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
     setProjOpen(false);
     setNavConfirm(null);
     setQuoteView("rep"); setQuoteRecipient(""); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
-    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false });
+    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false });
     setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   }
 
@@ -3890,8 +3954,22 @@ export default function App() {
           {exposureQ && <div className="hb-line"><span className="k">In/Out</span><span className={"v" + (ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? "" : " pending")}>{ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? ans[exposureQ.id] : "pending"}</span></div>}
           <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
           <div className="hb-line"><span className="k">Files</span><span className={"v" + (artLabel ? "" : " pending")}>{artLabel ? artLabel.split(" ").slice(0, 4).join(" ") : "pending"}</span></div>
-          {INSTALL_PRODUCTS.has(selProd) && ans._sched?.skipped && <div className="hb-line"><span className="k">Install</span><span className="v" style={{ fontStyle: "italic", color: "#B7C2CC" }}>link to customer</span></div>}
-          {INSTALL_PRODUCTS.has(selProd) && !ans._sched?.skipped && (ans._sched?.date || ans._sched?.window) && <div className="hb-line"><span className="k">Install</span><span className="v">{[ans._sched?.date, ans._sched?.window].filter(Boolean).join(" · ")}</span></div>}
+          {INSTALL_PRODUCTS.has(selProd) && (() => {
+            const sc = ans._sched || {};
+            const survey = surveyNeeded(selProd, ans);
+            // Scheduling-mode label: Survey + Conditional Install | Survey only | Install.
+            const modeLabel = survey ? (sc.dealType === "hard_date" ? "Survey + Conditional Install" : sc.dealType === "flexible" ? "Survey only" : null) : "Install";
+            const surveyVal = [sc.surveyDate, sc.surveyWindow].filter(Boolean).join(" · ");
+            const installVal = sc.skipped ? "link to customer" : sc.installSkipped ? "link to customer" : [sc.date, sc.window].filter(Boolean).join(" · ");
+            const rows = [];
+            if (modeLabel) rows.push(["Scheduling", modeLabel, false]);
+            if (survey && surveyVal) rows.push(["Survey", surveyVal, false]);
+            if (survey && sc.dealType === "hard_date" && installVal) rows.push(["Install", installVal, sc.installSkipped]);
+            if (!survey && (sc.skipped || sc.date || sc.window)) rows.push(["Install", installVal, sc.skipped]);
+            return rows.map(([k, v, faded], i) => (
+              <div className="hb-line" key={i}><span className="k">{k}</span><span className="v" style={faded ? { fontStyle: "italic", color: "#B7C2CC" } : undefined}>{v}</span></div>
+            ));
+          })()}
           {ans._repNotes && <div className="hb-line"><span className="k">Rep notes</span><span className="v" style={{ fontStyle: "italic", color: "#B7C2CC" }}>{ans._repNotes}</span></div>}
           {visibleQs.filter((q) => q.type !== "dimensions" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
             let v = ans[q.id]; if (Array.isArray(v)) v = v.length ? v.join(", ") : "none";
@@ -4055,6 +4133,7 @@ export default function App() {
                       contactName: c?.contact.name || "",
                       email: c?.contact.email || "",
                       phone: c?.contact.phone || "",
+                      properties: hospitalityProperties(c?.industry || ""),
                     });
                   }}>
                     <option value="">— select existing account —</option>
@@ -4072,7 +4151,7 @@ export default function App() {
                   <div className="hb-field"><label>Email</label><input value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} placeholder="name@company.com" /></div>
                   <div className="hb-field"><label>Phone</label><input value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="808-555-0100" /></div>
                   <div className="hb-field" style={{ gridColumn: "1 / -1" }}><label>Industry</label>
-                    <select value={customer.industry} onChange={(e) => setCustomer({ ...customer, industry: e.target.value })}><option value="">— select —</option>{CONFIG.industries.map((i) => <option key={i}>{i}</option>)}</select>
+                    <select value={customer.industry} onChange={(e) => setCustomer({ ...customer, industry: e.target.value, properties: hospitalityProperties(e.target.value) })}><option value="">— select —</option>{CONFIG.industries.map((i) => <option key={i}>{i}</option>)}</select>
                   </div>
                 </div>
                 <label className="hb-opt" style={{ marginTop: 14, cursor: "pointer", background: customer.onboarding ? "var(--white)" : "var(--paper2)", borderColor: customer.onboarding ? "var(--ink)" : "var(--line)" }} onClick={() => setCustomer({ ...customer, onboarding: !customer.onboarding })}>
@@ -4531,44 +4610,87 @@ export default function App() {
                   </div>
                   {/* ===== END BASICS ===== */}
 
-                  {/* F-1 · Install address — products that involve on-site work */}
+                  {/* F-1 · Install address — accordion; collapsed to a single line by default
+                       since it rarely changes from the customer/account default (P1-E legacy). */}
                   {INSTALL_PRODUCTS.has(selProd) && (() => {
                     const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
-                    const ia = draft.answers._installAddr || (acct?.address ? { mode: "account", ...acct.address, confirmed: false } : { mode: "custom", street: "", city: "", stateZip: "", confirmed: false });
+                    const props = (customer.properties || []).filter(Boolean);
+                    const hasProps = props.length >= 2; // multi-property hospitality
+                    const prop0 = hasProps ? { mode: "account", street: props[0].street, city: props[0].city, stateZip: props[0].stateZip, confirmed: true, property: "0", propertyLabel: props[0].label } : null;
+                    const defaultAddr = prop0 || (acct?.address ? { mode: "account", ...acct.address, confirmed: false } : { mode: "custom", street: "", city: "", stateZip: "", confirmed: false });
+                    const ia = draft.answers._installAddr || defaultAddr;
                     const setIA = (patch) => setBasic("_installAddr", { ...ia, ...patch });
-                    const addrFields = (placeholderStreet) => (
-                      <div className="hb-row">
-                        <div className="hb-field"><label>Street</label><input value={ia.street || ""} onChange={(e) => setIA({ street: e.target.value })} placeholder={placeholderStreet} /></div>
-                        <div className="hb-field"><label>City</label><input value={ia.city || ""} onChange={(e) => setIA({ city: e.target.value })} placeholder="City" /></div>
-                        <div className="hb-field"><label>State / ZIP</label><input value={ia.stateZip || ""} onChange={(e) => setIA({ stateZip: e.target.value })} placeholder="HI 96815" /></div>
+                    const open = !!draft.answers._iaOpen;
+                    const setOpen = (b) => setBasic("_iaOpen", b);
+                    const addrLine = [ia.street, ia.city, ia.stateZip].filter(Boolean).join(", ");
+                    const editor = (
+                      <div style={{ marginTop: 10 }}>
+                        <div className="hb-row">
+                          <div className="hb-field"><label>Street</label><input value={ia.street || ""} onChange={(e) => setIA({ street: e.target.value })} placeholder="Street address" /></div>
+                          <div className="hb-field"><label>City</label><input value={ia.city || ""} onChange={(e) => setIA({ city: e.target.value })} placeholder="City" /></div>
+                          <div className="hb-field"><label>State / ZIP</label><input value={ia.stateZip || ""} onChange={(e) => setIA({ stateZip: e.target.value })} placeholder="HI 96815" /></div>
+                        </div>
+                        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                          <button className="hb-btn sm" onClick={() => { setIA({ confirmed: true }); setOpen(false); }}>Save</button>
+                          <button className="hb-btn ghost sm" onClick={() => { setBasic("_installAddr", defaultAddr); setOpen(false); }}>Cancel (use default)</button>
+                        </div>
                       </div>
                     );
-                    const useAccountBtn = acct?.address && <button className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => setIA({ mode: "account", ...acct.address, confirmed: false })}>↩ Use account address</button>;
                     return (
                       <div style={{ border: "1px solid var(--line)", padding: "14px 16px", marginBottom: 18 }}>
                         <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>Install address</div>
-                        {ia.mode === "account" && acct?.address ? (
+                        {hasProps ? (
+                          // Hospitality multi-property: dropdown picker (property | Custom address).
                           <div>
-                            <div style={{ fontSize: 13, marginBottom: 8 }}>{ia.confirmed ? "✓ " : ""}{ia.street}, {ia.city} {ia.stateZip} <span style={{ color: "var(--ink2)", fontStyle: "italic" }}>— {ia.confirmed ? "confirmed" : "using account address — change?"}</span></div>
-                            {!ia.confirmed ? (
-                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                                <button className="hb-btn sm" onClick={() => setIA({ confirmed: true })}>Confirm this address</button>
-                                <button className="hb-btn ghost sm" onClick={() => setIA({ mode: "custom", street: "", city: "", stateZip: "", confirmed: false })}>Use a different address</button>
-                                <button className="hb-btn ghost sm" onClick={() => setIA({ mode: "multi", street: "", city: "", stateZip: "", confirmed: false })}>Multiple locations — add per product</button>
-                              </div>
-                            ) : <button className="hb-btn ghost sm" onClick={() => setIA({ confirmed: false })}>Change</button>}
+                            <select
+                              value={ia.mode === "custom" ? "__custom" : (ia.property ?? "0")}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                if (v === "__custom") { setBasic("_installAddr", { mode: "custom", street: "", city: "", stateZip: "", confirmed: false }); setOpen(true); return; }
+                                const p = props[Number(v)];
+                                setBasic("_installAddr", { mode: "account", street: p.street, city: p.city, stateZip: p.stateZip, confirmed: true, property: String(v), propertyLabel: p.label });
+                                setOpen(false);
+                              }}
+                              style={{ maxWidth: 360 }}
+                            >
+                              {props.map((p, i) => <option key={i} value={i}>{p.label} — {p.city}</option>)}
+                              <option value="__custom">Custom address…</option>
+                            </select>
+                            {ia.mode === "custom" ? editor : addrLine && <div style={{ fontSize: 12.5, color: "var(--ink2)", marginTop: 6 }}>{addrLine}</div>}
                           </div>
-                        ) : ia.mode === "multi" ? (
-                          <div style={{ fontSize: 12.5, color: "var(--ink2)" }}>
-                            Multiple locations — each product line carries its own install address. Enter this line's address:
-                            <div style={{ marginTop: 8 }}>{addrFields("This line's street")}</div>
-                            {useAccountBtn}
+                        ) : !open ? (
+                          // Collapsed default line.
+                          <div style={{ fontSize: 13 }}>
+                            {ia.mode === "account" && addrLine
+                              ? <>Same as customer address <span style={{ color: "var(--ok)" }}>✓</span> <span style={{ color: "var(--ink2)" }}>({addrLine})</span> <button className="hb-btn ghost sm" style={{ marginLeft: 6 }} onClick={() => setOpen(true)}>Change →</button></>
+                              : addrLine
+                                ? <>{addrLine} <button className="hb-btn ghost sm" style={{ marginLeft: 6 }} onClick={() => setOpen(true)}>Change →</button></>
+                                : <><span style={{ color: "var(--ink2)" }}>No address set</span> <button className="hb-btn ghost sm" style={{ marginLeft: 6 }} onClick={() => setOpen(true)}>Add address →</button></>}
                           </div>
-                        ) : (
-                          <div>
-                            {addrFields("Street address")}
-                            {useAccountBtn}
-                          </div>
+                        ) : editor}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Per-product delivery method — KB fulfillment entries, smart-defaulted by
+                       island (address) + composition (install product) (P1-F legacy). */}
+                  {INSTALL_PRODUCTS.has(selProd) && (() => {
+                    const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
+                    const props = (customer.properties || []).filter(Boolean);
+                    const ia = draft.answers._installAddr || (props.length >= 2 ? { mode: "account", street: props[0].street, city: props[0].city, stateZip: props[0].stateZip } : (acct?.address ? { mode: "account", ...acct.address } : null));
+                    const fid = draft.answers._fulfillmentId || defaultFulfillment(selProd, ia);
+                    return (
+                      <div style={{ marginBottom: 18 }}>
+                        <div className="hb-field" style={{ maxWidth: 440 }}>
+                          <label>Delivery method</label>
+                          <select value={fid} onChange={(e) => setBasic("_fulfillmentId", e.target.value)}>
+                            {fulfillmentOptions.map((f) => <option key={f.id} value={f.id}>{f.displayName}</option>)}
+                          </select>
+                        </div>
+                        {!draft.answers._fulfillmentId && (
+                          <p className="hb-help" style={{ fontSize: 11.5, marginTop: 4 }}>
+                            {isNeighborIslandAddr(ia) ? "Pre-selected: neighbor-island address → freight." : "Pre-selected: on-site install (O'ahu)."} Change if needed.
+                          </p>
                         )}
                       </div>
                     );
@@ -4690,42 +4812,97 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* F-2 · Install scheduling — full SlotCalendar grid inline (P1-D legacy).
-                       Same grid as the Stage-5 customer Install Portal. Single date+window
-                       round-tripped through the existing _sched { date, window } shape. */}
+                  {/* F-2 · Site survey + install scheduling — Hybrid A (P1-E/P1-F legacy).
+                       no survey needed → install calendar directly (PR #10 behavior).
+                       survey needed → framing question, then flexible (survey only, deferred
+                       install) or hard-date (survey + conditional install, two calendars). */}
                   {basicsComplete && INSTALL_PRODUCTS.has(selProd) && (() => {
                     const s = draft.answers._sched || {};
                     const setS = (patch) => setBasic("_sched", { ...s, ...patch });
-                    if (s.skipped) {
+                    const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
+                    const effectiveDeadline = draft.answers._partDue || job.targetDate || "";
+                    const needsSurvey = surveyNeeded(selProd, draft.answers);
+                    const skipStyle = { background: "none", border: "none", padding: 0, color: "var(--ink2)", textDecoration: "underline", cursor: "pointer", fontSize: 12 };
+                    // Adapter factory: SlotCalendar speaks "YYYY-MM-DD|HH:MM" keys; _sched stores a
+                    // single { date, window-label } per event. Map both ways so downstream is unchanged.
+                    const mkCal = (dk, wk) => ({
+                      value: (s[dk] && s[wk] && SCHED_SLOT_TIME[s[wk]]) ? [`${s[dk]}|${SCHED_SLOT_TIME[s[wk]]}`] : [],
+                      onChange: (arr) => { const k = arr[arr.length - 1]; if (!k) { setS({ [dk]: "", [wk]: "" }); return; } const [d, t] = k.split("|"); setS({ [dk]: d, [wk]: SCHED_SLOT_LABEL[t] || t }); },
+                    });
+                    const installCal = mkCal("date", "window");        // preserves PR #10 _sched.date/window
+                    const surveyCal = mkCal("surveyDate", "surveyWindow");
+                    const accessOnsite = (
+                      <>
+                        <div className="hb-field" style={{ marginTop: 10 }}><label>Anything special the {needsSurvey ? "survey / install" : "install"} crew should know?</label><input value={s.access || ""} onChange={(e) => setS({ access: e.target.value })} placeholder="e.g. Gate code 4421 · Check in at security desk" /></div>
+                        <div className="hb-field" style={{ marginTop: 8 }}><label>On-site contact</label><input value={s.onsite ?? (customer.contactName || acct?.contact?.name || "")} onChange={(e) => setS({ onsite: e.target.value })} placeholder="Name + phone" /></div>
+                      </>
+                    );
+
+                    // ── No survey: install calendar directly (unchanged PR #10 behavior). ──
+                    if (!needsSurvey) {
+                      if (s.skipped) {
+                        return (
+                          <div style={{ border: "1px dashed var(--line)", padding: "12px 14px", marginBottom: 18, fontSize: 12.5, color: "var(--ink2)" }}>
+                            Scheduling sent to customer ✓ — the Install Portal goes out with the quote so they can pick a time.
+                            <button className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setS({ skipped: false })}>Edit now</button>
+                          </div>
+                        );
+                      }
                       return (
-                        <div style={{ border: "1px dashed var(--line)", padding: "12px 14px", marginBottom: 18, fontSize: 12.5, color: "var(--ink2)" }}>
-                          Scheduling sent to customer ✓ — the Install Portal goes out with the quote so they can pick a time.
-                          <button className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setS({ skipped: false })}>Edit now</button>
+                        <div style={{ border: "1px solid var(--line)", padding: "14px 16px", marginBottom: 18 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>When can we come to install?</div>
+                          <p className="hb-help" style={{ marginTop: 0, marginBottom: 10 }}>Pick a date and a 2-hour window. After-hours (4–6pm) carries a premium — confirm with the customer.</p>
+                          <SlotCalendar value={installCal.value} onChange={installCal.onChange} maxDate={effectiveDeadline} single />
+                          {accessOnsite}
+                          <div style={{ marginTop: 12 }}><button type="button" onClick={() => setS({ skipped: true })} style={skipStyle}>Or skip — send the scheduling link to the customer</button></div>
                         </div>
                       );
                     }
-                    const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
-                    // Effective deadline: this part's due date if set, else the job target.
-                    const effectiveDeadline = draft.answers._partDue || job.targetDate || "";
-                    // Adapter: SlotCalendar speaks "YYYY-MM-DD|HH:MM" keys; _sched stores a single
-                    // { date, window-label }. Map between them so downstream stays unchanged.
-                    const calValue = (s.date && s.window && SCHED_SLOT_TIME[s.window]) ? [`${s.date}|${SCHED_SLOT_TIME[s.window]}`] : [];
-                    const onCal = (arr) => {
-                      const k = arr[arr.length - 1];
-                      if (!k) { setS({ date: "", window: "" }); return; }
-                      const [date, time] = k.split("|");
-                      setS({ date, window: SCHED_SLOT_LABEL[time] || time });
-                    };
+
+                    // ── Survey needed: framing question first. ──
+                    const deal = s.dealType; // "hard_date" | "flexible" | undefined
                     return (
                       <div style={{ border: "1px solid var(--line)", padding: "14px 16px", marginBottom: 18 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>When can we come to install?</div>
-                        <p className="hb-help" style={{ marginTop: 0, marginBottom: 10 }}>Pick a date and a 2-hour window. After-hours (4–6pm) carries a premium — confirm with the customer.</p>
-                        <SlotCalendar value={calValue} onChange={onCal} maxDate={effectiveDeadline} single />
-                        <div className="hb-field" style={{ marginTop: 10 }}><label>Anything special the install crew should know?</label><input value={s.access || ""} onChange={(e) => setS({ access: e.target.value })} placeholder="e.g. Gate code 4421 · Check in at security desk" /></div>
-                        <div className="hb-field" style={{ marginTop: 8 }}><label>On-site contact for install day</label><input value={s.onsite ?? (customer.contactName || acct?.contact?.name || "")} onChange={(e) => setS({ onsite: e.target.value })} placeholder="Name + phone" /></div>
-                        <div style={{ marginTop: 12 }}>
-                          <button type="button" onClick={() => setS({ skipped: true })} style={{ background: "none", border: "none", padding: 0, color: "var(--ink2)", textDecoration: "underline", cursor: "pointer", fontSize: 12 }}>Or skip — send the scheduling link to the customer</button>
+                        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>This product needs a site survey before install.</div>
+                        <p className="hb-help" style={{ marginTop: 0, marginBottom: 10 }}>Does the customer have a firm install date driving the decision?</p>
+                        <div className="hb-pills" style={{ marginBottom: deal ? 16 : 0 }}>
+                          <button type="button" className={"hb-pill-btn" + (deal === "hard_date" ? " sel" : "")} onClick={() => setS({ dealType: "hard_date", installConditional: true })}>Yes — hard date</button>
+                          <button type="button" className={"hb-pill-btn" + (deal === "flexible" ? " sel" : "")} onClick={() => setS({ dealType: "flexible", installConditional: false, date: "", window: "" })}>Flexible — survey first</button>
                         </div>
+
+                        {deal === "flexible" && (s.skipped ? (
+                          <div style={{ border: "1px dashed var(--line)", padding: "12px 14px", fontSize: 12.5, color: "var(--ink2)" }}>
+                            Scheduling sent to customer ✓ — the Install Portal goes out with the quote so they can pick a time.
+                            <button className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setS({ skipped: false })}>Edit now</button>
+                          </div>
+                        ) : (
+                          <>
+                            <div style={{ fontSize: 12.5, fontWeight: 600, margin: "4px 0 6px" }}>Site survey scheduling</div>
+                            <SlotCalendar value={surveyCal.value} onChange={surveyCal.onChange} maxDate={effectiveDeadline} single />
+                            {accessOnsite}
+                            <div className="hb-notice" style={{ marginTop: 10, fontSize: 12 }}>Install scheduling will be confirmed after the site survey reveals final scope. The customer will receive a separate scheduling link for install.</div>
+                            <div style={{ marginTop: 12 }}><button type="button" onClick={() => setS({ skipped: true })} style={skipStyle}>Or skip — send the scheduling link to the customer</button></div>
+                          </>
+                        ))}
+
+                        {deal === "hard_date" && (
+                          <>
+                            <div style={{ fontSize: 12.5, fontWeight: 600, margin: "4px 0 6px" }}>Site survey scheduling</div>
+                            <SlotCalendar value={surveyCal.value} onChange={surveyCal.onChange} maxDate={effectiveDeadline} single />
+                            <div style={{ fontSize: 12.5, fontWeight: 600, margin: "18px 0 6px" }}>Install scheduling</div>
+                            <div style={{ marginBottom: 8, fontSize: 12, borderLeft: "3px solid #E0B83A", background: "#FFF7E0", color: "#7A5B00", padding: "9px 12px" }}>Conditional commit — install timing is subject to site survey confirmation. Customer will acknowledge this in the quote.</div>
+                            {s.installSkipped ? (
+                              <div style={{ border: "1px dashed var(--line)", padding: "12px 14px", fontSize: 12.5, color: "var(--ink2)" }}>
+                                Install scheduling sent to customer ✓ — survey stays as captured above.
+                                <button className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setS({ installSkipped: false })}>Edit now</button>
+                              </div>
+                            ) : (
+                              <SlotCalendar value={installCal.value} onChange={installCal.onChange} maxDate={effectiveDeadline} single />
+                            )}
+                            {accessOnsite}
+                            {!s.installSkipped && <div style={{ marginTop: 12 }}><button type="button" onClick={() => setS({ installSkipped: true })} style={skipStyle}>Or skip — send the install scheduling link to the customer</button></div>}
+                          </>
+                        )}
                       </div>
                     );
                   })()}
@@ -5277,8 +5454,12 @@ export default function App() {
                   // Self-survey responsibility is the customer's to accept at approval (not a spec-time gate),
                   // and only when any part was client-measured rather than HONBLUE-surveyed.
                   const selfMeasured = products.some((p) => (p.answers?.dimensions?.mode) !== "survey");
+                  // P1-E/P1-F: any product committed as a hard-date conditional install requires
+                  // the customer to acknowledge install timing is subject to survey confirmation.
+                  const anyConditionalInstall = products.some((p) => p.answers?._sched?.installConditional === true);
                   const allOpsAcked = operationalAcks.site && operationalAcks.dryRun && operationalAcks.terms
-                    && (!selfMeasured || (operationalAcks.measure && operationalAcks.substrate && operationalAcks.structural));
+                    && (!selfMeasured || (operationalAcks.measure && operationalAcks.substrate && operationalAcks.structural))
+                    && (!anyConditionalInstall || operationalAcks.installConditional);
                   const canSubmitMaster = isQuoteReadyForSignOff && allOpsAcked;
                   const lockMsg = !isQuoteReadyForSignOff
                     ? "Please approve or flag each job part above to unlock final quote submission."
@@ -5301,6 +5482,12 @@ export default function App() {
                           <input type="checkbox" checked={operationalAcks.terms} onChange={() => setOperationalAcks((o) => ({ ...o, terms: !o.terms }))} />
                           <span>I accept the overall pricing totals and acknowledge the general terms and conditions.</span>
                         </label>
+                        {anyConditionalInstall && (
+                          <label>
+                            <input type="checkbox" checked={operationalAcks.installConditional} onChange={() => setOperationalAcks((o) => ({ ...o, installConditional: !o.installConditional }))} />
+                            <span>I understand install timing is subject to site survey confirmation. If the survey reveals scope issues, install may need to be rescheduled.</span>
+                          </label>
+                        )}
                         {selfMeasured && (
                           <>
                             <label>
