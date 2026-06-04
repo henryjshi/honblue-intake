@@ -2733,7 +2733,7 @@ const STYLE = `
 .hb-step:last-child{border-right:none;}.hb-step .n{font-family:'IBM Plex Mono',monospace;font-size:10px;opacity:.6;display:block;}
 .hb-step.active{background:var(--ink);color:var(--paper2);}.hb-step.done{background:var(--paper2);}.hb-step.done .n{color:var(--accent-d);opacity:1;}
 .hb-step.clickable{cursor:pointer;}.hb-step.clickable:hover{background:#EDE6D6;text-decoration:underline;}.hb-step.clickable .n{text-decoration:none;}
-.hb-grid{display:grid;grid-template-columns:1fr 360px;gap:26px;align-items:start;}@media(max-width:840px){.hb-grid{grid-template-columns:1fr;}}
+.hb-grid{display:grid;grid-template-columns:1fr 360px;gap:26px;align-items:start;}@media(max-width:1023px){.hb-grid{grid-template-columns:1fr;}}
 .hb-card{background:var(--white);border:1px solid var(--line);padding:22px;}
 .hb-h{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink2);margin:0 0 4px;}
 .hb-q{font-size:18px;font-weight:600;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em;}
@@ -2833,8 +2833,19 @@ const STYLE = `
 .hb-spec{background:var(--ink);color:var(--paper2);}
 .hb-spec-h{padding:15px 18px;border-bottom:1px solid #2B3947;font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);}
 .hb-spec-b{padding:16px 18px;}
-.hb-sidecol{position:sticky;top:20px;display:flex;flex-direction:column;gap:12px;}
+/* P1-A: Live Spec sidebar — sticky + independently scrollable on desktop (≥1024px),
+   fixed collapsible bottom drawer below that. */
+.hb-sidecol{position:sticky;top:20px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 28px);overflow-y:auto;}
 .hb-sidecol .hb-tl{margin-top:0;}
+.hb-sidecol-body{display:flex;flex-direction:column;gap:12px;}
+.hb-drawer-bar{display:none;}
+@media(max-width:1023px){
+  .hb-grid{padding-bottom:60px;}
+  .hb-sidecol{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;max-height:80vh;margin:0;gap:0;border-top:2px solid var(--accent);box-shadow:0 -8px 24px rgba(0,0,0,.32);}
+  .hb-drawer-bar{display:flex;align-items:center;justify-content:space-between;width:100%;border:none;cursor:pointer;background:var(--ink);color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.12em;padding:14px 18px;}
+  .hb-sidecol-body{display:none;}
+  .hb-sidecol.open .hb-sidecol-body{display:flex;flex-direction:column;gap:12px;}
+}
 .hb-duebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 16px;padding:7px 11px;background:var(--paper2);border:1px solid var(--line2);font-size:12.5px;color:var(--ink2);}
 .hb-duebar .lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);}
 .hb-duebar .dt{font-family:'IBM Plex Mono',monospace;color:var(--ink);font-weight:600;font-size:13px;}
@@ -3532,6 +3543,7 @@ export default function App() {
   const [selProd, setSelProd] = useState(null);   // which product family is being specced
   const [draft, setDraft] = useState(null);        // { answers, flags }
   const [dueEdit, setDueEdit] = useState(false);   // per-part: rep clicked "Change for this item"
+  const [specDrawerOpen, setSpecDrawerOpen] = useState(false); // P1-A: Live Spec bottom-drawer (mobile <1024px)
   const [editingCell, setEditingCell] = useState(null);   // Review-stage inline edit: { sku, field } | null
   const [savedFlash, setSavedFlash] = useState(null);     // { sku, field } | null — shows "✓ Saved" briefly
   const [productSearch, setProductSearch] = useState("");
@@ -4011,6 +4023,11 @@ export default function App() {
             return <div className="hb-line" key={q.id}><span className="k">{q.specLabel || q.label.split(/[?(]/)[0].trim()}</span><span className="v">{v}</span></div>;
           })}
         </div>
+        {/* Pricing chip — placeholder; estimator → composition wiring lands in Prompt 8. */}
+        <div style={{ padding: "12px 18px", borderTop: "1px solid #2B3947" }}>
+          <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".12em", color: "#8A98A6", marginBottom: 6 }}>Pricing</div>
+          <span style={{ display: "inline-block", fontSize: 11.5, color: "#9BA8B5", fontStyle: "italic", border: "1px dashed #3A4753", borderRadius: 4, padding: "4px 8px" }}>Computed at quote · estimator wiring (Prompt 8)</span>
+        </div>
         {liveComp?.forced?.length > 0 && (
           <div className="hb-forced">
             {liveComp.forced.map((f, i) => <div className="fl" key={i}><span className="lock">🔒</span><span><b>Always included:</b> {MATERIAL_KB[f.id]?.name || f.id}. {f.reason}</span></div>)}
@@ -4105,8 +4122,13 @@ export default function App() {
             </div>
           );
         })()}
+        {/* Hawaii Notes — placeholder; per-substrate climate guidance surfaces here later. */}
+        <div style={{ padding: "12px 18px", borderTop: "1px solid #2B3947" }}>
+          <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".12em", color: "#8A98A6", marginBottom: 6 }}>Hawaii Notes</div>
+          <div style={{ fontSize: 11.5, color: "#9BA8B5" }}>Climate guidance (UV · salt air · humidity · pool/beach) surfaces here per substrate &amp; environment.</div>
+        </div>
         <div className="hb-flags">
-          <div className="hb-flags-h">Flags &amp; assumptions ({draft?.flags.length || 0})</div>
+          <div className="hb-flags-h">FYIs / flags ({draft?.flags.length || 0})</div>
           {(!draft || draft.flags.length === 0) ? <div className="hb-empty">No assumptions yet.</div>
             : draft.flags.map((f, i) => <div className="hb-flag" key={i}><span className={"dot " + FLAG_META[flagLevel(f.type)].dot} /><span>{f.text}</span></div>)}
         </div>
@@ -4981,24 +5003,30 @@ export default function App() {
               )}
             </div>
             {draft ? (
-              <div className="hb-sidecol">
-                {!draft.custom && basicsComplete && draft.answers._partDue && <TimelineStrip tl={partTimeline(selProd, draft.answers)} rush={true} />}
-                {draft.custom ? (
-                  <div className="hb-spec">
-                    <div className="hb-spec-h" style={{ color: "var(--accent)" }}>Custom / Specialist Consult</div>
-                    <div className="hb-spec-b">
-                      <div className="hb-line"><span className="k">Project</span><span className={"v" + (draft.answers._customName.trim() ? "" : " pending")}>{draft.answers._customName.trim() || "pending"}</span></div>
-                      <div className="hb-line"><span className="k">Scope</span><span className={"v" + (draft.answers._customScope.trim() ? "" : " pending")}>{draft.answers._customScope.trim() || "pending"}</span></div>
-                      <div className="hb-line"><span className="k">Qty</span><span className={"v" + (draft.answers._customQty.trim() ? "" : " pending")}>{draft.answers._customQty.trim() || "pending"}</span></div>
-                      <div className="hb-line"><span className="k">Due</span><span className={"v" + (draft.answers._partDue ? "" : " pending")}>{draft.answers._partDue || "pending"}{draft.answers._partDue ? (draft.answers._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
-                      <div className="hb-line"><span className="k">Routes to</span><span className="v" style={{ color: "var(--accent)" }}>Specialist queue</span></div>
+              <div className={"hb-sidecol" + (specDrawerOpen ? " open" : "")}>
+                <button type="button" className="hb-drawer-bar" onClick={() => setSpecDrawerOpen((o) => !o)}>
+                  <span>Live Spec{liveComp?.product ? ` · ${liveComp.product}` : ""}</span>
+                  <span>{specDrawerOpen ? "collapse ▾" : "expand ▴"}</span>
+                </button>
+                <div className="hb-sidecol-body">
+                  {!draft.custom && basicsComplete && draft.answers._partDue && <TimelineStrip tl={partTimeline(selProd, draft.answers)} rush={true} />}
+                  {draft.custom ? (
+                    <div className="hb-spec">
+                      <div className="hb-spec-h" style={{ color: "var(--accent)" }}>Custom / Specialist Consult</div>
+                      <div className="hb-spec-b">
+                        <div className="hb-line"><span className="k">Project</span><span className={"v" + (draft.answers._customName.trim() ? "" : " pending")}>{draft.answers._customName.trim() || "pending"}</span></div>
+                        <div className="hb-line"><span className="k">Scope</span><span className={"v" + (draft.answers._customScope.trim() ? "" : " pending")}>{draft.answers._customScope.trim() || "pending"}</span></div>
+                        <div className="hb-line"><span className="k">Qty</span><span className={"v" + (draft.answers._customQty.trim() ? "" : " pending")}>{draft.answers._customQty.trim() || "pending"}</span></div>
+                        <div className="hb-line"><span className="k">Due</span><span className={"v" + (draft.answers._partDue ? "" : " pending")}>{draft.answers._partDue || "pending"}{draft.answers._partDue ? (draft.answers._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
+                        <div className="hb-line"><span className="k">Routes to</span><span className="v" style={{ color: "var(--accent)" }}>Specialist queue</span></div>
+                      </div>
+                      <div className="hb-flags">
+                        <div className="hb-flags-h">Status</div>
+                        <div className="hb-flag"><span className="dot stop" /><span>Pending specialist scoping — pricing and substrate TBD</span></div>
+                      </div>
                     </div>
-                    <div className="hb-flags">
-                      <div className="hb-flags-h">Status</div>
-                      <div className="hb-flag"><span className="dot stop" /><span>Pending specialist scoping — pricing and substrate TBD</span></div>
-                    </div>
-                  </div>
-                ) : <SpecSidebar />}
+                  ) : <SpecSidebar />}
+                </div>
               </div>
             ) : (
               <div className="hb-spec" style={{ position: "sticky", top: 20 }}>
