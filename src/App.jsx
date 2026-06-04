@@ -2,8 +2,6 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { fetchEntry, fetchAll, queryKeys } from "./lib/api.js";
 import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
-import ProductSpecForm from "./components/intake/ProductSpecForm.jsx";
-import SchedulePicker from "./components/intake/SchedulePicker.jsx";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -3101,20 +3099,6 @@ const INDUSTRY_LABEL_TO_KB_ID = {
   "Other": null,
 };
 
-// P1-E: multi-property hospitality stub. Statewide consistency across multiple
-// properties is the defining requirement for the hospitality segment (KB:
-// industries/hospitality.md). Real properties would come from the CRM account
-// record; until that's wired, hospitality customers get two example properties
-// (one O'ahu, one neighbor-island) so the per-product property picker + the
-// neighbor-island delivery default are exercisable in ProductSpecForm.
-function hospitalityProperties(industryLabel) {
-  if (INDUSTRY_LABEL_TO_KB_ID[industryLabel] !== "hospitality") return [];
-  return [
-    { label: "Marriott Waikiki", street: "2375 Kalia Rd", city: "Honolulu", state: "HI", zip: "96815" },
-    { label: "Marriott Maui", street: "100 Nohea Kai Dr", city: "Lahaina", state: "HI", zip: "96761" },
-  ];
-}
-
 // KB use-case display_names carry a parenthetical gloss; chips show the lead phrase.
 function shortUseCaseLabel(displayName) {
   return String(displayName || "").replace(/\s*\(.*$/, "").trim();
@@ -3410,7 +3394,7 @@ function partTimeline(product, answers) {
 /* ------------------------------ the component ------------------------------ */
 export default function App() {
   const [stage, setStage] = useState(0);
-  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [], properties: [] });
+  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
   // delivery kept as a (now-unused) blank default — the delivery method field moved to per-product in P1-F.
   // useCaseId / useCaseOther: KB-driven "recognized program" picker (P1-G). mode toggle lives in the existing `mode` state below.
   const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
@@ -3419,7 +3403,6 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [selProd, setSelProd] = useState(null);   // which product family is being specced
   const [draft, setDraft] = useState(null);        // { answers, flags }
-  const [specForm, setSpecForm] = useState(null);  // P1-B: KB-driven ProductSpecForm { productId, appKey, label } | null
   const [dueEdit, setDueEdit] = useState(false);   // per-part: rep clicked "Change for this item"
   const [editingCell, setEditingCell] = useState(null);   // Review-stage inline edit: { sku, field } | null
   const [savedFlash, setSavedFlash] = useState(null);     // { sku, field } | null — shows "✓ Saved" briefly
@@ -3571,20 +3554,13 @@ export default function App() {
     setMode("spec"); setPendingScope(scopeItems); setScopeItems([]); setScopeDraft(null); setStage(2);
   }
 
-  // P1-B/P7-B: picker passes a KB product id → open the KB-driven ProductSpecForm
-  // (hand-coded for the 8 priority products, generic for the rest). Kept separate
-  // from `draft`/`selProd` so the legacy flow engine (used by scope mode) stays
-  // dormant — the app's no-draft state is already stable. The "+ Custom" tile
-  // still routes to the legacy specialist-consult path (startCustomProduct).
+  // P4-A: picker passes a KB product id. Route to its legacy spec flow when one exists;
+  // otherwise (KB products with no flow yet — the service entries) fall back to the
+  // specialist consult, prefilled with the product name.
   function pickKbProduct(kbId, label) {
     const appKey = kbIdToAppKey(kbId);
-    setSpecForm({ productId: kbId, appKey: PRODUCTS[appKey] ? appKey : null, label });
-  }
-
-  // P1-B: ProductSpecForm builds a Review/Quote-compatible part; stamp the SO sub-id.
-  function addSpecPart(entry) {
-    setProducts((p) => [...p, { ...entry, soId: job.so ? `${job.so}-${p.length + 1}` : null }]);
-    setSpecForm(null);
+    if (PRODUCTS[appKey]) { startProduct(appKey); return; }
+    startCustomProduct(label || "");
   }
 
   function startProduct(key) {
@@ -3816,9 +3792,9 @@ export default function App() {
     setDraft(null); setSelProd(null); setDueEdit(false);
   }
   function resetAll() {
-    setStage(0); setProducts([]); setDraft(null); setSelProd(null); setSpecForm(null);
+    setStage(0); setProducts([]); setDraft(null); setSelProd(null);
     setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
-    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [], properties: [] });
+    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
     setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
     setProjOpen(false);
     setNavConfirm(null);
@@ -4040,7 +4016,6 @@ export default function App() {
                       contactName: c?.contact.name || "",
                       email: c?.contact.email || "",
                       phone: c?.contact.phone || "",
-                      properties: hospitalityProperties(c?.industry || ""),
                     });
                   }}>
                     <option value="">— select existing account —</option>
@@ -4058,7 +4033,7 @@ export default function App() {
                   <div className="hb-field"><label>Email</label><input value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} placeholder="name@company.com" /></div>
                   <div className="hb-field"><label>Phone</label><input value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="808-555-0100" /></div>
                   <div className="hb-field" style={{ gridColumn: "1 / -1" }}><label>Industry</label>
-                    <select value={customer.industry} onChange={(e) => setCustomer({ ...customer, industry: e.target.value, properties: hospitalityProperties(e.target.value) })}><option value="">— select —</option>{CONFIG.industries.map((i) => <option key={i}>{i}</option>)}</select>
+                    <select value={customer.industry} onChange={(e) => setCustomer({ ...customer, industry: e.target.value })}><option value="">— select —</option>{CONFIG.industries.map((i) => <option key={i}>{i}</option>)}</select>
                   </div>
                 </div>
                 <label className="hb-opt" style={{ marginTop: 14, cursor: "pointer", background: customer.onboarding ? "var(--white)" : "var(--paper2)", borderColor: customer.onboarding ? "var(--ink)" : "var(--line)" }} onClick={() => setCustomer({ ...customer, onboarding: !customer.onboarding })}>
@@ -4224,7 +4199,7 @@ export default function App() {
         {stage === 2 && mode === "spec" && (
           <div className="hb-grid">
             <div>
-              {products.length > 0 && !draft && !specForm && (
+              {products.length > 0 && !draft && (
                 <div style={{ marginBottom: 18 }}>
                   <p className="hb-h">Products on this job ({products.length})</p>
                   {products.map((p, i) => (
@@ -4258,21 +4233,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* P1-B/P7-B: KB-driven spec form (hand-coded for 8 priority products, generic otherwise). */}
-              {specForm && (
-                <ProductSpecForm
-                  productId={specForm.productId}
-                  appKey={specForm.appKey}
-                  productLabel={specForm.label}
-                  job={job}
-                  customer={customer}
-                  customerAddr={customer.existing ? (MOCK_HUBSPOT[customer.name]?.address || null) : null}
-                  onAddPart={addSpecPart}
-                  onBack={() => setSpecForm(null)}
-                />
-              )}
-
-              {!draft && !specForm && (
+              {!draft && (
                 <div className="hb-card">
                   <p className="hb-h">Stage 3 — Products {products.length > 0 ? "(add another)" : ""}</p>
                   <p className="hb-q">{products.length === 0 ? "Which product is the customer asking about?" : "Anything else for this job?"}<HoverHelp>Each product has its own question flow. Linear with loop-back — spec one fully, then come back to add the next. Tap the (i) on any option for the exact material detail from the knowledge base.</HoverHelp></p>
@@ -5341,9 +5302,8 @@ export default function App() {
 
                       {showCal && (
                         <div className="hb-doc-s"><h3>{weInstall ? "When can we come to install?" : "When can we come to measure?"}</h3>
-                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick a date, then the 2-hour windows that work — offer as many as you can across different days. The more you give us, the sooner we can lock in a visit.</p>
-                          {/* P1-D: shared SchedulePicker (same component as the rep-facing Stage-3 accordion); bounded by the job deadline. */}
-                          <SchedulePicker mode="customer_facing" value={portal.slots} onChange={setSlots} maxDate={job.targetDate || ""} />
+                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick the 2-hour windows that work for you — offer as many as you can across different days. The more you give us, the sooner we can lock in a visit. Drag across slots to select a bunch at once.</p>
+                          <SlotCalendar value={portal.slots} onChange={setSlots} />
                         </div>
                       )}
 
@@ -5418,6 +5378,99 @@ export default function App() {
         </div>
       )}
       <button className="hb-fb-btn" onClick={() => setFbOpen(!fbOpen)}>✎ Feedback{fb.length > 0 && <span className="ct">{fb.length}</span>}</button>
+    </div>
+  );
+}
+
+function SlotCalendar({ value, onChange }) {
+  const [drag, setDrag] = useState(null); // "add" | "remove" | null
+  const [afterHours, setAfterHours] = useState(false);
+  useEffect(() => { const up = () => setDrag(null); window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
+  // [time, label, isPremium] — premium = outside standard 8am–6pm window
+  const STANDARD_SLOTS = [["08:00", "8–10", false], ["10:00", "10–12", false], ["12:00", "12–2", false], ["14:00", "2–4", false], ["16:00", "4–6", false]];
+  const EXTENDED_SLOTS = [
+    ["00:00", "12-2a", true], ["02:00", "2-4a", true], ["04:00", "4-6a", true], ["06:00", "6-8a", true],
+    ["08:00", "8-10", false], ["10:00", "10-12", false], ["12:00", "12-2p", false], ["14:00", "2-4p", false], ["16:00", "4-6p", false],
+    ["18:00", "6-8p", true], ["20:00", "8-10p", true], ["22:00", "10-12", true],
+  ];
+  const SLOTS = afterHours ? EXTENDED_SLOTS : STANDARD_SLOTS;
+  const days = useMemo(() => {
+    const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
+    while (out.length < 18) {
+      const dow = d.getDay();
+      // include weekend days (Sat + Sun) only when after-hours/weekend mode is on
+      if (afterHours || (dow !== 0 && dow !== 6)) out.push(new Date(d));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }, [afterHours]);
+  const sel = new Set(value);
+  const keyOf = (dt, s) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}|${s}`;
+  const apply = (k, mode) => {
+    const has = sel.has(k);
+    if (mode === "add" && !has) onChange([...value, k]);
+    else if (mode === "remove" && has) onChange(value.filter((x) => x !== k));
+  };
+  const down = (k) => { const mode = sel.has(k) ? "remove" : "add"; setDrag(mode); apply(k, mode); };
+  const enter = (k) => { if (drag) apply(k, drag); };
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const daysWithSel = new Set(value.map((k) => k.split("|")[0])).size;
+  const gridCols = `80px repeat(${days.length}, minmax(42px, 1fr))`;
+  return (
+    <div>
+      <label className="hb-cal-ah-toggle">
+        <input type="checkbox" checked={afterHours} onChange={() => setAfterHours(!afterHours)} />
+        <span className="lab">Need After-Hours or Weekend Installation?</span>
+      </label>
+      {afterHours && (
+        <div className="hb-cal-prem-note">
+          <span className="lab">Premium Rate Shift</span>
+          <span>Slots outside <b>8am–6pm</b> and weekend days carry a surcharge — confirmed with the customer before scheduling.</span>
+        </div>
+      )}
+      <div className="hb-cal">
+        <div className="hb-cal-grid">
+          {/* X-axis = days; first row = day headers */}
+          <div className="hb-cal-row head" style={{ gridTemplateColumns: gridCols }}>
+            <div className="hcell">Time</div>
+            {days.map((dt) => {
+              const dow = dt.getDay();
+              const wknd = dow === 0 || dow === 6;
+              const cls = "hcell day-col" + (afterHours && wknd ? " premium" : wknd ? " wknd" : "");
+              return (
+                <div key={dt.toISOString()} className={cls}>
+                  <span className="dow">{DOW[dow]}</span>
+                  <span>{dt.getMonth() + 1}/{dt.getDate()}</span>
+                </div>
+              );
+            })}
+          </div>
+          {/* Y-axis = times; one row per slot */}
+          {SLOTS.map(([v, lab, prem]) => (
+            <div key={v} className={"hb-cal-row" + (prem ? " premium-row" : "")} style={{ gridTemplateColumns: gridCols }}>
+              <div className="hb-cal-timelab">{lab}</div>
+              {days.map((dt) => {
+                const dow = dt.getDay();
+                const wknd = dow === 0 || dow === 6;
+                const k = keyOf(dt, v);
+                const isPremium = prem || (afterHours && wknd);
+                return (
+                  <div
+                    key={dt.toISOString()}
+                    className={"hb-cal-slot" + (sel.has(k) ? " on" : "") + (isPremium ? " premium" : "")}
+                    onPointerDown={(e) => { e.preventDefault(); down(k); }}
+                    onPointerEnter={() => enter(k)}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <div className="hb-cal-foot">
+          <span>{value.length === 0 ? "Tap or drag across slots to offer times." : <><b style={{ color: "var(--ink)" }}>{value.length} window{value.length > 1 ? "s" : ""}</b> offered across {daysWithSel} day{daysWithSel > 1 ? "s" : ""}.</>}</span>
+          {value.length > 0 && <button className="hb-btn ghost sm" onClick={() => onChange([])}>Clear all</button>}
+        </div>
+      </div>
     </div>
   );
 }
