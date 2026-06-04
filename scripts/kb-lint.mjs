@@ -7,10 +7,14 @@
 // So we probe interpreters in order and run the first that launches.
 //
 // Exit behavior:
-//   - Linter runs  -> propagate its exit code (0 clean, 1 errors). Hard gate.
-//   - No interpreter found -> warn and exit 0, so a deploy build environment
-//     without Python isn't bricked. The authoritative gate is the kb-lint
-//     GitHub Action, which always has Python 3 + PyYAML.
+//   - Linter runs clean (0) or finds errors (1) -> propagate. Hard gate on real
+//     lint errors.
+//   - Linter setup error (2: PyYAML missing / KB folders not found) -> warn and
+//     exit 0. Vercel's build image has python3 but not PyYAML, and we don't want
+//     a missing dev dependency to brick the deploy.
+//   - No interpreter found -> warn and exit 0.
+// In the skip cases the authoritative gate is the kb-lint GitHub Action, which
+// always has Python 3 + PyYAML.
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -30,7 +34,16 @@ for (const bin of candidates) {
     console.error(`kb:lint — failed to run ${bin}: ${result.error.message}`);
     process.exit(1);
   }
-  process.exit(result.status ?? 0);
+  const status = result.status ?? 0;
+  if (status === 2) {
+    console.warn(
+      "kb:lint — linter reported a setup error (exit 2; e.g. PyYAML not installed " +
+        "in this environment). Skipping local lint; the kb-lint GitHub Action is the " +
+        "authoritative gate."
+    );
+    process.exit(0);
+  }
+  process.exit(status);
 }
 
 console.warn(
