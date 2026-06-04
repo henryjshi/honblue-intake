@@ -36,41 +36,6 @@ function seamExceeded(rule, wIn, hIn) {
   return wIn > nums[0] || hIn > nums[0];
 }
 
-// ── Install address + fulfillment (P1-E / P1-F) ──────────────────────────────
-const EMPTY_ADDR = { street: "", city: "", state: "", zip: "" };
-
-// CRM addresses store "HI 96815" as one field; split into state + zip.
-function splitStateZip(stateZip) {
-  const m = String(stateZip || "").trim().match(/^([A-Za-z]{2})\s+(.+)$/);
-  return m ? { state: m[1].toUpperCase(), zip: m[2] } : { state: "", zip: String(stateZip || "").trim() };
-}
-
-// Accept either the CRM shape ({street,city,stateZip}) or an already-split shape
-// ({street,city,state,zip}) and return the split shape (or null if empty).
-function normalizeAddr(raw) {
-  if (!raw) return null;
-  const base = "stateZip" in raw ? { street: raw.street, city: raw.city, ...splitStateZip(raw.stateZip) } : { street: raw.street || "", city: raw.city || "", state: raw.state || "", zip: raw.zip || "" };
-  return base.street || base.city || base.zip ? base : null;
-}
-
-function addrLine(a) {
-  if (!a) return "";
-  return [a.street, a.city, [a.state, a.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-}
-
-// Neighbor-island detection drives the freight default. State is always "HI", so
-// we key off island names + the principal neighbor-island towns (Big Island is
-// matched via its towns rather than the word "Hawaii" to avoid colliding with
-// O'ahu's "Hawai'i Kai"). Stub-grade heuristic — a real CRM would carry island.
-const NEIGHBOR_ISLAND_RE = /\b(maui|kaua'?i|moloka'?i|lana'?i|big island|lahaina|kahului|kihei|wailea|makawao|pa'?ia|kapalua|kona|kailua-kona|hilo|waikoloa|waimea|kamuela|lihu'?e|kapa'?a|princeville|po'?ipu|hanalei|kaunakakai)\b/i;
-function isNeighborIsland(a) {
-  if (!a) return false;
-  return NEIGHBOR_ISLAND_RE.test(`${a.street || ""} ${a.city || ""} ${a.zip || ""}`);
-}
-
-// Display order for the fulfillment dropdown (pickup → install → freight).
-const FULFILLMENT_ORDER = ["will-call-oahu", "install-fulfillment-oahu", "neighbor-island-freight"];
-
 const chip = (active) => ({
   border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
   background: active ? "var(--white)" : "var(--paper2)",
@@ -95,7 +60,21 @@ function Section({ n, title, optional, children }) {
   );
 }
 
-export default function ProductSpecForm({ productId, appKey, productLabel, job, customer, customerAddr, onAddPart, onBack }) {
+function Collapsed({ label, hint, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen((o) => !o)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "none", border: "none", borderTop: "1px solid var(--line)", padding: "12px 0 2px", cursor: "pointer", color: "var(--ink2)", fontSize: 12.5 }}>
+        <span style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform .15s" }}>›</span>
+        <span>{label}</span>
+        {hint && <span style={{ marginLeft: "auto", fontSize: 11, opacity: .6 }}>{hint}</span>}
+      </button>
+      {open && <div style={{ marginTop: 8 }}>{children}</div>}
+    </div>
+  );
+}
+
+export default function ProductSpecForm({ productId, appKey, productLabel, job, onAddPart, onBack }) {
   const allQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
   const [answers, setAnswers] = useState({});
   const [schedOpen, setSchedOpen] = useState(false); // P1-D scheduling accordion (collapsed by default)
@@ -105,7 +84,7 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
   const isGeneric = !!form.generic;
 
   // Resolve KB data from the cached /api/kb/all payload.
-  const { entry, compositions, eligible, sizeC, siteSurvey, subName, isPrintWorkflow, fulfillmentOptions } = useMemo(() => {
+  const { entry, compositions, eligible, sizeC, siteSurvey, subName, isPrintWorkflow } = useMemo(() => {
     const entries = allQ.data?.entries || [];
     const e = entries.find((x) => x.entryType === "product" && x.id === productId);
     const subName = {}; const wfCat = {};
@@ -113,10 +92,6 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
       if (x.entryType === "substrate") subName[x.id] = x.displayName;
       if (x.entryType === "workflow") wfCat[x.id] = x.frontmatter?.workflow_category;
     }
-    const fulfillmentOptions = entries
-      .filter((x) => x.entryType === "fulfillment")
-      .map((x) => ({ id: x.id, displayName: x.displayName }))
-      .sort((a, b) => FULFILLMENT_ORDER.indexOf(a.id) - FULFILLMENT_ORDER.indexOf(b.id));
     const fm = e?.frontmatter || {};
     return {
       entry: e,
@@ -126,7 +101,6 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
       siteSurvey: (fm.site_survey || {}).requirement || "never",
       subName,
       isPrintWorkflow: (id) => wfCat[id] === "print",
-      fulfillmentOptions,
     };
   }, [allQ.data, productId]);
 
@@ -181,45 +155,6 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
   const qty = parseInt(answers.qty) || 0;
   const canAdd = qty > 0 && (isGeneric || allDiscriminatorsAnswered) && !!selectedSub;
 
-  // ── g. Install address (P1-E) ──────────────────────────────────────────────
-  const custAddr = useMemo(() => normalizeAddr(customerAddr), [customerAddr]);
-  const properties = (customer?.properties || []).filter(Boolean);
-  const hasProperties = properties.length >= 2; // multi-property hospitality
-  const hasCustAddr = !!custAddr;
-
-  // addrSource: where the in-effect address came from.
-  //   "property" → a hospitality property pick | "customer" → the account address
-  //   | "different" → a manually entered per-product address.
-  const addrSource = answers.addrSource || (hasProperties ? "property" : hasCustAddr ? "customer" : "different");
-  const propertyIdx = answers.propertyIdx ?? 0;
-  const addrEdit = !!answers.addrEdit || addrSource === "different";
-
-  // The address currently in effect (saved value, with a sensible default).
-  const defaultAddr =
-    hasProperties && properties[propertyIdx]
-      ? { street: properties[propertyIdx].street, city: properties[propertyIdx].city, state: properties[propertyIdx].state, zip: properties[propertyIdx].zip }
-      : custAddr || EMPTY_ADDR;
-  const installAddr = answers.installAddr || defaultAddr;
-  const setAddrField = (patch) => set({ installAddr: { ...installAddr, ...patch } });
-
-  function pickProperty(v) {
-    if (v === "__different") { set({ addrSource: "different", propertyIdx: 0, addrEdit: true, installAddr: { ...EMPTY_ADDR } }); return; }
-    const i = Number(v);
-    const p = properties[i];
-    set({ addrSource: "property", propertyIdx: i, addrEdit: false, installAddr: { street: p.street, city: p.city, state: p.state, zip: p.zip } });
-  }
-
-  // ── g. Delivery method (P1-F) ──────────────────────────────────────────────
-  // Smart default: neighbor-island address → freight; else if the resolved
-  // composition installs on O'ahu → install-delivery; else customer pickup.
-  const compFulfillment = (comp?.fulfillment || []).map((f) => f.id);
-  const defaultFulfillment = isNeighborIsland(installAddr)
-    ? "neighbor-island-freight"
-    : compFulfillment.includes("install-fulfillment-oahu")
-      ? "install-fulfillment-oahu"
-      : "will-call-oahu";
-  const fulfillmentId = answers.fulfillmentId || defaultFulfillment;
-
   function add() {
     const flags = [];
     flags.push({ qid: "_", type: "info", text: "KB-spec part — pricing pending (estimator → KB-composition wiring lands in a later prompt)." });
@@ -231,10 +166,6 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
     const schedulingMode = (answers.schedSlots || []).length > 0 ? "rep_specified" : (answers.schedulingMode || "send_link");
     if (schedulingMode === "rep_specified") flags.push({ qid: "_", type: "info", text: `Scheduling captured on call — ${(answers.schedSlots || []).length} window(s) offered.` });
     else flags.push({ qid: "_", type: "info", text: "Scheduling — sending the customer a scheduling link." });
-    // P1-E/P1-F: per-product install address + delivery method.
-    const fulfillmentName = (fulfillmentOptions.find((f) => f.id === fulfillmentId) || {}).displayName || fulfillmentId;
-    const addrStr = addrLine(installAddr);
-    flags.push({ qid: "_", type: "info", text: `Delivery — ${fulfillmentName}${addrStr ? ` · install at ${addrStr}` : ""}.` });
 
     const blocking = flags.filter((f) => f.type === "stop");
     const status = siteSurvey === "always" ? "specialist" : "pending";
@@ -273,11 +204,6 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
       kbSpec: true,
       schedulingMode, // P1-D: "send_link" (auto) | "rep_specified"
       scheduling: schedulingMode === "rep_specified" ? { slots: answers.schedSlots || [], onsite: answers.schedOnsite || "", access: answers.schedAccess || "" } : null,
-      // P1-E/P1-F: per-product install address + delivery method.
-      fulfillmentId,
-      installAddr,
-      installAddrSource: addrSource,
-      installPropertyLabel: addrSource === "property" ? (properties[propertyIdx]?.label || "") : "",
     });
   }
 
@@ -398,68 +324,8 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
         </div>
       </Section>
 
-      {/* g. Install address + delivery (P1-E / P1-F). */}
-      <Section n="g" title="Install address + delivery">
-        {/* Multi-property hospitality: pick the property before showing the address. */}
-        {hasProperties && (
-          <div className="hb-field" style={{ maxWidth: 440, marginBottom: 12 }}>
-            <label>Which property?</label>
-            <select value={addrSource === "different" ? "__different" : String(propertyIdx)} onChange={(e) => pickProperty(e.target.value)}>
-              {properties.map((p, i) => <option key={i} value={i}>{p.label} — {p.city}</option>)}
-              <option value="__different">Use different address…</option>
-            </select>
-          </div>
-        )}
-
-        {/* Address: read-only summary (customer / property default) or editable fields. */}
-        {!addrEdit ? (
-          <div style={{ fontSize: 13 }}>
-            <div style={{ marginBottom: 6 }}>{addrLine(installAddr) || <span style={{ color: "var(--ink2)" }}>No address on file.</span>}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12 }}>
-              {addrSource === "customer" && <span style={{ color: "var(--ink2)" }}>Same as customer address.</span>}
-              {addrSource === "property" && <span style={{ color: "var(--ink2)" }}>{properties[propertyIdx]?.label} property address.</span>}
-              <button type="button" className="hb-btn ghost sm" onClick={() => set({ addrEdit: true, installAddr })}>Change</button>
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1.4fr .6fr .9fr", gap: 8, maxWidth: 580 }}>
-            <div className="hb-field"><label>Street</label><input value={installAddr.street} onChange={(e) => setAddrField({ street: e.target.value })} placeholder="Street address" /></div>
-            <div className="hb-field"><label>City</label><input value={installAddr.city} onChange={(e) => setAddrField({ city: e.target.value })} placeholder="City" /></div>
-            <div className="hb-field"><label>State</label><input value={installAddr.state} onChange={(e) => setAddrField({ state: e.target.value })} placeholder="HI" /></div>
-            <div className="hb-field"><label>ZIP</label><input value={installAddr.zip} onChange={(e) => setAddrField({ zip: e.target.value })} placeholder="96815" /></div>
-          </div>
-        )}
-
-        {/* Secondary escape hatch for single-address customers (hospitality has it in the dropdown). */}
-        {!hasProperties && addrSource !== "different" && (
-          <button type="button" className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => set({ addrSource: "different", addrEdit: true, installAddr: { ...EMPTY_ADDR } })}>
-            Different address for this product →
-          </button>
-        )}
-
-        {/* Delivery method — KB fulfillment entries, smart-defaulted by island + composition. */}
-        <div className="hb-field" style={{ maxWidth: 440, marginTop: 16 }}>
-          <label>Delivery method</label>
-          {fulfillmentOptions.length === 0 ? (
-            <p className="hb-help" style={{ fontSize: 12 }}>Couldn't load delivery options from the KB.</p>
-          ) : (
-            <>
-              <select value={fulfillmentId} onChange={(e) => set({ fulfillmentId: e.target.value })}>
-                {fulfillmentOptions.map((f) => <option key={f.id} value={f.id}>{f.displayName}</option>)}
-              </select>
-              {!answers.fulfillmentId && (
-                <p className="hb-help" style={{ fontSize: 11.5, marginTop: 4 }}>
-                  {isNeighborIsland(installAddr)
-                    ? "Pre-selected: neighbor-island install address → freight."
-                    : compFulfillment.includes("install-fulfillment-oahu")
-                      ? "Pre-selected: this product installs on-site (O'ahu)."
-                      : "Pre-selected: customer pickup."} Change if needed.
-                </p>
-              )}
-            </>
-          )}
-        </div>
-      </Section>
+      {/* g. Install address (collapsed — Prompt 6). */}
+      <Collapsed label="Install address" hint="Prompt 6"><p className="hb-help" style={{ fontSize: 12 }}>Per-product install address is captured in a later prompt (P6).</p></Collapsed>
       {/* h. Scheduling (P1-D) — defaults to "skip → auto-send a scheduling link". The rep can
           open the accordion to capture details on the call using the SAME picker the customer sees. */}
       <Section n="h" title="Scheduling" optional>

@@ -3101,20 +3101,6 @@ const INDUSTRY_LABEL_TO_KB_ID = {
   "Other": null,
 };
 
-// P1-E: multi-property hospitality stub. Statewide consistency across multiple
-// properties is the defining requirement for the hospitality segment (KB:
-// industries/hospitality.md). Real properties would come from the CRM account
-// record; until that's wired, hospitality customers get two example properties
-// (one O'ahu, one neighbor-island) so the per-product property picker + the
-// neighbor-island delivery default are exercisable in ProductSpecForm.
-function hospitalityProperties(industryLabel) {
-  if (INDUSTRY_LABEL_TO_KB_ID[industryLabel] !== "hospitality") return [];
-  return [
-    { label: "Marriott Waikiki", street: "2375 Kalia Rd", city: "Honolulu", state: "HI", zip: "96815" },
-    { label: "Marriott Maui", street: "100 Nohea Kai Dr", city: "Lahaina", state: "HI", zip: "96761" },
-  ];
-}
-
 // KB use-case display_names carry a parenthetical gloss; chips show the lead phrase.
 function shortUseCaseLabel(displayName) {
   return String(displayName || "").replace(/\s*\(.*$/, "").trim();
@@ -3410,7 +3396,7 @@ function partTimeline(product, answers) {
 /* ------------------------------ the component ------------------------------ */
 export default function App() {
   const [stage, setStage] = useState(0);
-  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [], properties: [] });
+  const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
   // delivery kept as a (now-unused) blank default — the delivery method field moved to per-product in P1-F.
   // useCaseId / useCaseOther: KB-driven "recognized program" picker (P1-G). mode toggle lives in the existing `mode` state below.
   const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
@@ -3818,7 +3804,7 @@ export default function App() {
   function resetAll() {
     setStage(0); setProducts([]); setDraft(null); setSelProd(null); setSpecForm(null);
     setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
-    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [], properties: [] });
+    setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
     setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
     setProjOpen(false);
     setNavConfirm(null);
@@ -4040,7 +4026,6 @@ export default function App() {
                       contactName: c?.contact.name || "",
                       email: c?.contact.email || "",
                       phone: c?.contact.phone || "",
-                      properties: hospitalityProperties(c?.industry || ""),
                     });
                   }}>
                     <option value="">— select existing account —</option>
@@ -4058,7 +4043,7 @@ export default function App() {
                   <div className="hb-field"><label>Email</label><input value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} placeholder="name@company.com" /></div>
                   <div className="hb-field"><label>Phone</label><input value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="808-555-0100" /></div>
                   <div className="hb-field" style={{ gridColumn: "1 / -1" }}><label>Industry</label>
-                    <select value={customer.industry} onChange={(e) => setCustomer({ ...customer, industry: e.target.value, properties: hospitalityProperties(e.target.value) })}><option value="">— select —</option>{CONFIG.industries.map((i) => <option key={i}>{i}</option>)}</select>
+                    <select value={customer.industry} onChange={(e) => setCustomer({ ...customer, industry: e.target.value })}><option value="">— select —</option>{CONFIG.industries.map((i) => <option key={i}>{i}</option>)}</select>
                   </div>
                 </div>
                 <label className="hb-opt" style={{ marginTop: 14, cursor: "pointer", background: customer.onboarding ? "var(--white)" : "var(--paper2)", borderColor: customer.onboarding ? "var(--ink)" : "var(--line)" }} onClick={() => setCustomer({ ...customer, onboarding: !customer.onboarding })}>
@@ -4265,8 +4250,6 @@ export default function App() {
                   appKey={specForm.appKey}
                   productLabel={specForm.label}
                   job={job}
-                  customer={customer}
-                  customerAddr={customer.existing ? (MOCK_HUBSPOT[customer.name]?.address || null) : null}
                   onAddPart={addSpecPart}
                   onBack={() => setSpecForm(null)}
                 />
