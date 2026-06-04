@@ -188,10 +188,35 @@ const HYBRID_UNKNOWN_PARTNER = ["window_graphic", "a_frame_sign", "ada_signage",
 // Products that typically involve on-site work — drive the install-address (F-1) and
 // on-call scheduling-capture (F-2) sections.
 const INSTALL_PRODUCTS = new Set(["fleet_wrap", "wall_graphic", "window_graphic", "wallpaper", "floor_graphic", "building_wrap", "kiosk_wrap", "ada_signage", "barricade_graphic", "flat_sign", "dimensional_letters", "backlit_signage"]);
-// P1-D legacy: canonical install windows for the SlotCalendar grid. _sched stores the
-// human label; these maps round-trip it to/from the grid's "HH:MM" slot keys.
-const SCHED_SLOT_TIME = { "8–10am": "08:00", "10am–12pm": "10:00", "12–2pm": "12:00", "2–4pm": "14:00", "4–6pm": "16:00" };
-const SCHED_SLOT_LABEL = Object.fromEntries(Object.entries(SCHED_SLOT_TIME).map(([l, t]) => [t, l]));
+// Install-scheduling windows for the SlotCalendar grid. [time, label, premium].
+// Standard view = 8am–4pm yellow + the 4–6pm after-hours slot. The "Need After-Hours
+// or Weekend Installation?" toggle swaps in the EXTENDED set (early-morning / evening /
+// late-night, all premium/red) and adds weekend columns. _sched stores the human label;
+// the round-trip maps below (built from the EXTENDED superset) convert it to/from the
+// grid's "HH:MM" slot keys so rep-side single selections persist.
+const CAL_STD_SLOTS = [
+  ["08:00", "8–10am", false],
+  ["10:00", "10am–12pm", false],
+  ["12:00", "12–2pm", false],
+  ["14:00", "2–4pm", false],
+  ["16:00", "4–6pm", true], // after-hours
+];
+const CAL_EXTENDED_SLOTS = [
+  ["00:00", "12–2am", true],
+  ["02:00", "2–4am", true],
+  ["04:00", "4–6am", true],
+  ["06:00", "6–8am", true],
+  ["08:00", "8–10am", false],
+  ["10:00", "10am–12pm", false],
+  ["12:00", "12–2pm", false],
+  ["14:00", "2–4pm", false],
+  ["16:00", "4–6pm", true], // after-hours
+  ["18:00", "6–8pm", true],
+  ["20:00", "8–10pm", true],
+  ["22:00", "10pm–12am", true],
+];
+const SCHED_SLOT_TIME = Object.fromEntries(CAL_EXTENDED_SLOTS.map(([t, l]) => [l, t]));
+const SCHED_SLOT_LABEL = Object.fromEntries(CAL_EXTENDED_SLOTS.map(([t, l]) => [t, l]));
 
 // site_survey.requirement transcribed from every products/*.md (KB sub-batch 25). Drives the
 // Size widget: "always" → HONBLUE survey path; "conditional"/"never" → rep enters measurements
@@ -5413,32 +5438,31 @@ export default function App() {
 //   maxDate   "YYYY-MM-DD" install deadline; dates past it are greyed + non-clickable.
 //             Omit → 60-day fallback window + a soft note.
 //   single    true = pick exactly one date+window (rep side); false = multi-select drag (portal).
-// Canonical windows: 4 standard 2-hr slots (8am–4pm, YELLOW) + 1 after-hours slot (4–6pm, RED).
+// Canonical windows: 4 standard 2-hr slots (8am–4pm, YELLOW) + the 4–6pm after-hours slot
+// (RED). The "Need After-Hours or Weekend Installation?" toggle swaps in the EXTENDED set
+// (early-morning / evening / late-night) and adds weekend columns — all premium/red.
 function SlotCalendar({ value, onChange, maxDate, single = false }) {
   const [drag, setDrag] = useState(null); // "add" | "remove" | null (multi only)
+  // Open in extended mode if an existing selection is an after-hours/extended time or a weekend.
+  const stdTimes = new Set(CAL_STD_SLOTS.map((s) => s[0]));
+  const isWeekendKey = (k) => { const dt = new Date(k.split("|")[0] + "T00:00:00"); const dow = dt.getDay(); return dow === 0 || dow === 6; };
+  const [afterHours, setAfterHours] = useState(() => value.some((k) => !stdTimes.has(k.split("|")[1]) || isWeekendKey(k)));
   useEffect(() => { const up = () => setDrag(null); window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
-  // [time, label, afterHours]
-  const SLOTS = [
-    ["08:00", "8–10am", false],
-    ["10:00", "10am–12pm", false],
-    ["12:00", "12–2pm", false],
-    ["14:00", "2–4pm", false],
-    ["16:00", "4–6pm", true], // after-hours (premium)
-  ];
+  const SLOTS = afterHours ? CAL_EXTENDED_SLOTS : CAL_STD_SLOTS;
   const maxD = maxDate ? new Date(maxDate + "T00:00:00") : null;
   const noDeadline = !maxDate;
   const days = useMemo(() => {
     const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); // tomorrow
-    // Render a few weekdays past the deadline so the greyed cut-off is visible; with no
-    // deadline, fall back to a ~60-day window.
+    // Render a few days past the deadline so the greyed cut-off is visible; with no
+    // deadline, fall back to a ~60-day window. Weekends only appear in after-hours mode.
     const horizon = maxD ? new Date(maxD.getTime() + 7 * 864e5) : new Date(d.getTime() + 60 * 864e5);
     while (d <= horizon && out.length < 60) {
       const dow = d.getDay();
-      if (dow !== 0 && dow !== 6) out.push(new Date(d)); // weekdays only
+      if (afterHours || (dow !== 0 && dow !== 6)) out.push(new Date(d));
       d.setDate(d.getDate() + 1);
     }
     return out;
-  }, [maxDate]);
+  }, [afterHours, maxDate]);
   const sel = new Set(value);
   const keyOf = (dt, s) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}|${s}`;
   const isPast = (dt) => !!(maxD && dt > maxD);
@@ -5456,9 +5480,19 @@ function SlotCalendar({ value, onChange, maxDate, single = false }) {
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const daysWithSel = new Set(value.map((k) => k.split("|")[0])).size;
   const gridCols = `120px repeat(${days.length}, minmax(46px, 1fr))`;
-  const selLabel = value[0] ? (SLOTS.find((s) => value[0].endsWith(s[0])) || [])[1] : "";
+  const selLabel = value[0] ? (SCHED_SLOT_LABEL[value[0].split("|")[1]] || "") : "";
   return (
     <div>
+      <label className="hb-cal-ah-toggle">
+        <input type="checkbox" checked={afterHours} onChange={() => setAfterHours(!afterHours)} />
+        <span className="lab">Need After-Hours or Weekend Installation?</span>
+      </label>
+      {afterHours && (
+        <div className="hb-cal-prem-note">
+          <span className="lab">Premium Rate Shift</span>
+          <span>Slots outside <b>8am–4pm</b> and weekend days carry a premium — confirm with the customer before scheduling.</span>
+        </div>
+      )}
       {noDeadline && (
         <div className="hb-cal-prem-note" style={{ borderLeftColor: "var(--line)", background: "var(--paper2)", color: "var(--ink2)" }}>
           <span>No target date set — showing 60 days. Set one in Stage 2 for tighter scheduling.</span>
@@ -5469,21 +5503,27 @@ function SlotCalendar({ value, onChange, maxDate, single = false }) {
           {/* X-axis = days; first row = day headers */}
           <div className="hb-cal-row head" style={{ gridTemplateColumns: gridCols }}>
             <div className="hcell">Time</div>
-            {days.map((dt) => (
-              <div key={dt.toISOString()} className={"hcell day-col" + (isPast(dt) ? " disabled" : "")}>
-                <span className="dow">{DOW[dt.getDay()]}</span>
-                <span>{dt.getMonth() + 1}/{dt.getDate()}</span>
-              </div>
-            ))}
+            {days.map((dt) => {
+              const wknd = dt.getDay() === 0 || dt.getDay() === 6;
+              const cls = "hcell day-col" + (isPast(dt) ? " disabled" : afterHours && wknd ? " premium" : wknd ? " wknd" : "");
+              return (
+                <div key={dt.toISOString()} className={cls}>
+                  <span className="dow">{DOW[dt.getDay()]}</span>
+                  <span>{dt.getMonth() + 1}/{dt.getDate()}</span>
+                </div>
+              );
+            })}
           </div>
           {/* Y-axis = times; one row per slot */}
-          {SLOTS.map(([v, lab, ah]) => (
-            <div key={v} className={"hb-cal-row" + (ah ? " premium-row" : " std-row")} style={{ gridTemplateColumns: gridCols }}>
-              <div className="hb-cal-timelab">{lab}{ah && <span className="hb-cal-ah-tag">After-hours</span>}</div>
+          {SLOTS.map(([v, lab, prem]) => (
+            <div key={v} className={"hb-cal-row" + (prem ? " premium-row" : " std-row")} style={{ gridTemplateColumns: gridCols }}>
+              <div className="hb-cal-timelab">{lab}{v === "16:00" && <span className="hb-cal-ah-tag">After-hours</span>}</div>
               {days.map((dt) => {
+                const wknd = dt.getDay() === 0 || dt.getDay() === 6;
                 const k = keyOf(dt, v);
                 const disabled = isPast(dt);
-                const cls = "hb-cal-slot" + (disabled ? " disabled" : ah ? " premium" : " std") + (sel.has(k) ? " on" : "");
+                const isPrem = prem || (afterHours && wknd);
+                const cls = "hb-cal-slot" + (disabled ? " disabled" : isPrem ? " premium" : " std") + (sel.has(k) ? " on" : "");
                 return (
                   <div
                     key={dt.toISOString()}
