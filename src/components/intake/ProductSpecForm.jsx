@@ -6,8 +6,8 @@
 //   d. files (gated by whether the resolved composition has a print workflow)
 //   e. indoor / outdoor (only when the product spans both)
 //   f. finishing (laminate options from the resolved composition)
-//   g. install address (collapsed — Prompt 6)
-//   h. scheduling (collapsed — Prompt 5)
+//   g. install address + delivery method (P1-E / P1-F)
+//   h. scheduling — inline calendar by default when fulfillment is install (P1-D / P1-D2)
 //   i. notes to planner / production
 //
 // Pricing: per the agreed scope, committed parts are marked "pricing pending"
@@ -70,6 +70,15 @@ function isNeighborIsland(a) {
 
 // Display order for the fulfillment dropdown (pickup → install → freight).
 const FULFILLMENT_ORDER = ["will-call-oahu", "install-fulfillment-oahu", "neighbor-island-freight"];
+
+// Fulfillment → scheduling posture (P1-D2). Install fulfillments get the inline
+// calendar by default; pickup/freight have no on-site visit so scheduling is
+// suppressed. (installation-delivery-service is a future-proof alias.)
+const INSTALL_FULFILLMENTS = ["install-fulfillment-oahu", "installation-delivery-service"];
+const NO_INSTALL_FULFILLMENTS = ["will-call-oahu", "neighbor-island-freight"];
+
+// Small inline text-link (not a button) for the secondary skip/edit affordances.
+const linkBtn = { background: "none", border: "none", padding: 0, color: "var(--ink2)", textDecoration: "underline", cursor: "pointer", fontSize: 12, fontWeight: 500 };
 
 const chip = (active) => ({
   border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
@@ -227,9 +236,16 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
     if (siteSurvey === "always") flags.push({ qid: "_", type: "stop", text: "Site survey required before quoting (per KB site_survey: always)." });
     else if (siteSurvey === "conditional") flags.push({ qid: "_", type: "info", text: "Site survey may be required — confirm scope." });
     if (!fileRelevant) flags.push({ qid: "_", type: "info", text: isFasara ? "Catalog selection (Fasara) — no artwork upload needed; customer picks design SKU." : "Fabricated / routed option — no printed file needed." });
-    // P1-D scheduling: default is auto-send a link unless the rep captured slots on the call.
-    const schedulingMode = (answers.schedSlots || []).length > 0 ? "rep_specified" : (answers.schedulingMode || "send_link");
+    // P1-D/P1-D2 scheduling: no-install fulfillment → not applicable; else rep-captured
+    // slots win, otherwise default to auto-send a scheduling link.
+    const noInstallFulfillment = NO_INSTALL_FULFILLMENTS.includes(fulfillmentId);
+    const schedulingMode = noInstallFulfillment
+      ? "not_applicable"
+      : (answers.schedSlots || []).length > 0
+        ? "rep_specified"
+        : (answers.schedulingMode || "send_link");
     if (schedulingMode === "rep_specified") flags.push({ qid: "_", type: "info", text: `Scheduling captured on call — ${(answers.schedSlots || []).length} window(s) offered.` });
+    else if (schedulingMode === "not_applicable") flags.push({ qid: "_", type: "info", text: "No on-site install for this part — scheduling handled separately." });
     else flags.push({ qid: "_", type: "info", text: "Scheduling — sending the customer a scheduling link." });
     // P1-E/P1-F: per-product install address + delivery method.
     const fulfillmentName = (fulfillmentOptions.find((f) => f.id === fulfillmentId) || {}).displayName || fulfillmentId;
@@ -460,40 +476,83 @@ export default function ProductSpecForm({ productId, appKey, productLabel, job, 
           )}
         </div>
       </Section>
-      {/* h. Scheduling (P1-D) — defaults to "skip → auto-send a scheduling link". The rep can
-          open the accordion to capture details on the call using the SAME picker the customer sees. */}
+      {/* h. Scheduling (P1-D / P1-D2). Prominence now follows the resolved fulfillment:
+            install → inline calendar by default (rep usually captures live on the call);
+            will-call / freight → suppressed (no on-site visit);
+            unset / ambiguous → the original skip-default accordion as fallback. */}
       <Section n="h" title="Scheduling" optional>
-        {answers.schedulingMode === "send_link" ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
-            <span style={{ color: "#1B5E20", fontWeight: 600 }}>✓ We'll send a scheduling link to the customer.</span>
-            <button type="button" className="hb-btn ghost sm" onClick={() => set({ schedulingMode: undefined })}>change</button>
-          </div>
-        ) : (
-          <>
-            <button type="button" onClick={() => setSchedOpen((o) => !o)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "none", border: "none", padding: "8px 0", cursor: "pointer", color: "var(--ink2)", fontSize: 12.5 }}>
-              <span style={{ transform: schedOpen ? "rotate(90deg)" : "none", transition: "transform .15s" }}>›</span>
-              <span>Add scheduling details (optional) — or skip and we'll send a scheduling link to the customer</span>
-            </button>
-            {schedOpen && (
-              <div style={{ marginTop: 8 }}>
+        {(() => {
+          const slots = answers.schedSlots || [];
+          // Shared on-site + access fields, reused by the install + accordion branches.
+          const onsiteFields = (
+            <>
+              <div className="hb-field" style={{ marginTop: 10, maxWidth: 420 }}><label>On-site contact for install day</label><input value={answers.schedOnsite || ""} onChange={(e) => set({ schedOnsite: e.target.value })} placeholder="Name + phone" /></div>
+              <div className="hb-field" style={{ marginTop: 8, maxWidth: 420 }}><label>Access notes</label><textarea value={answers.schedAccess || ""} onChange={(e) => set({ schedAccess: e.target.value })} placeholder="e.g. Gate code 4421 · check in at security desk" style={{ minHeight: 50 }} /></div>
+            </>
+          );
+
+          // "Send a link" confirmation — reachable from any branch via the skip link.
+          if (answers.schedulingMode === "send_link") {
+            return (
+              <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13 }}>
+                <span style={{ color: "#1B5E20", fontWeight: 600 }}>✓ Scheduling will be sent to customer.</span>
+                {!NO_INSTALL_FULFILLMENTS.includes(fulfillmentId) && (
+                  <button type="button" style={linkBtn} onClick={() => set({ schedulingMode: undefined })}>Edit scheduling now →</button>
+                )}
+              </div>
+            );
+          }
+
+          // Will-call / freight → no on-site install; suppress the scheduling block.
+          if (NO_INSTALL_FULFILLMENTS.includes(fulfillmentId)) {
+            return <p className="hb-help" style={{ fontSize: 12.5, margin: 0 }}>No on-site install for this part — scheduling handled separately.</p>;
+          }
+
+          // Install fulfillment → inline calendar, always expanded (the default state).
+          if (INSTALL_FULFILLMENTS.includes(fulfillmentId)) {
+            return (
+              <>
                 <SchedulePicker
                   mode="rep_capture"
-                  value={answers.schedSlots || []}
+                  value={slots}
                   onChange={(v) => set({ schedSlots: v, schedulingMode: v.length ? "rep_specified" : undefined })}
                   maxDate={job?.targetDate || ""}
                 />
-                <div className="hb-field" style={{ marginTop: 10, maxWidth: 420 }}><label>On-site contact for install day</label><input value={answers.schedOnsite || ""} onChange={(e) => set({ schedOnsite: e.target.value })} placeholder="Name + phone" /></div>
-                <div className="hb-field" style={{ marginTop: 8, maxWidth: 420 }}><label>Access notes</label><textarea value={answers.schedAccess || ""} onChange={(e) => set({ schedAccess: e.target.value })} placeholder="e.g. Gate code 4421 · check in at security desk" style={{ minHeight: 50 }} /></div>
-              </div>
-            )}
-            {/* Skip button — visible by default; hides once the rep has specified slots. */}
-            {(answers.schedSlots || []).length === 0 && (
-              <button type="button" className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => { setSchedOpen(false); set({ schedulingMode: "send_link", schedSlots: [] }); }}>
-                Skip — send scheduling to customer
+                {onsiteFields}
+                {/* Secondary text link BELOW the picker (not a button). */}
+                <div style={{ marginTop: 12 }}>
+                  <button type="button" style={linkBtn} onClick={() => set({ schedulingMode: "send_link" })}>Or skip — send scheduling link to customer</button>
+                </div>
+              </>
+            );
+          }
+
+          // Fulfillment unset / ambiguous → original skip-default accordion.
+          return (
+            <>
+              <button type="button" onClick={() => setSchedOpen((o) => !o)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "none", border: "none", padding: "8px 0", cursor: "pointer", color: "var(--ink2)", fontSize: 12.5 }}>
+                <span style={{ transform: schedOpen ? "rotate(90deg)" : "none", transition: "transform .15s" }}>›</span>
+                <span>Add scheduling details (optional) — or skip and we'll send a scheduling link to the customer</span>
               </button>
-            )}
-          </>
-        )}
+              {schedOpen && (
+                <div style={{ marginTop: 8 }}>
+                  <SchedulePicker
+                    mode="rep_capture"
+                    value={slots}
+                    onChange={(v) => set({ schedSlots: v, schedulingMode: v.length ? "rep_specified" : undefined })}
+                    maxDate={job?.targetDate || ""}
+                  />
+                  {onsiteFields}
+                </div>
+              )}
+              {slots.length === 0 && (
+                <button type="button" className="hb-btn ghost sm" style={{ marginTop: 8 }} onClick={() => { setSchedOpen(false); set({ schedulingMode: "send_link", schedSlots: [] }); }}>
+                  Skip — send scheduling to customer
+                </button>
+              )}
+            </>
+          );
+        })()}
       </Section>
 
       {/* i. Notes to planner / production. */}
