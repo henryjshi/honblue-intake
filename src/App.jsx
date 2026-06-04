@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { fetchEntry, fetchAll, queryKeys } from "./lib/api.js";
 import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
-import ProductSpecForm from "./components/intake/ProductSpecForm.jsx";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -3404,7 +3403,6 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [selProd, setSelProd] = useState(null);   // which product family is being specced
   const [draft, setDraft] = useState(null);        // { answers, flags }
-  const [specForm, setSpecForm] = useState(null);  // P1-B: KB-driven ProductSpecForm { productId, appKey, label } | null
   const [dueEdit, setDueEdit] = useState(false);   // per-part: rep clicked "Change for this item"
   const [editingCell, setEditingCell] = useState(null);   // Review-stage inline edit: { sku, field } | null
   const [savedFlash, setSavedFlash] = useState(null);     // { sku, field } | null — shows "✓ Saved" briefly
@@ -3556,20 +3554,13 @@ export default function App() {
     setMode("spec"); setPendingScope(scopeItems); setScopeItems([]); setScopeDraft(null); setStage(2);
   }
 
-  // P1-B/P7-B: picker passes a KB product id → open the KB-driven ProductSpecForm
-  // (hand-coded for the 8 priority products, generic for the rest). Kept separate
-  // from `draft`/`selProd` so the legacy flow engine (used by scope mode) stays
-  // dormant — the app's no-draft state is already stable. The "+ Custom" tile
-  // still routes to the legacy specialist-consult path (startCustomProduct).
+  // P4-A: picker passes a KB product id. Route to its legacy spec flow when one exists;
+  // otherwise (KB products with no flow yet — the service entries) fall back to the
+  // specialist consult, prefilled with the product name.
   function pickKbProduct(kbId, label) {
     const appKey = kbIdToAppKey(kbId);
-    setSpecForm({ productId: kbId, appKey: PRODUCTS[appKey] ? appKey : null, label });
-  }
-
-  // P1-B: ProductSpecForm builds a Review/Quote-compatible part; stamp the SO sub-id.
-  function addSpecPart(entry) {
-    setProducts((p) => [...p, { ...entry, soId: job.so ? `${job.so}-${p.length + 1}` : null }]);
-    setSpecForm(null);
+    if (PRODUCTS[appKey]) { startProduct(appKey); return; }
+    startCustomProduct(label || "");
   }
 
   function startProduct(key) {
@@ -3801,7 +3792,7 @@ export default function App() {
     setDraft(null); setSelProd(null); setDueEdit(false);
   }
   function resetAll() {
-    setStage(0); setProducts([]); setDraft(null); setSelProd(null); setSpecForm(null);
+    setStage(0); setProducts([]); setDraft(null); setSelProd(null);
     setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
     setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
     setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
@@ -4208,7 +4199,7 @@ export default function App() {
         {stage === 2 && mode === "spec" && (
           <div className="hb-grid">
             <div>
-              {products.length > 0 && !draft && !specForm && (
+              {products.length > 0 && !draft && (
                 <div style={{ marginBottom: 18 }}>
                   <p className="hb-h">Products on this job ({products.length})</p>
                   {products.map((p, i) => (
@@ -4242,19 +4233,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* P1-B/P7-B: KB-driven spec form (hand-coded for 8 priority products, generic otherwise). */}
-              {specForm && (
-                <ProductSpecForm
-                  productId={specForm.productId}
-                  appKey={specForm.appKey}
-                  productLabel={specForm.label}
-                  job={job}
-                  onAddPart={addSpecPart}
-                  onBack={() => setSpecForm(null)}
-                />
-              )}
-
-              {!draft && !specForm && (
+              {!draft && (
                 <div className="hb-card">
                   <p className="hb-h">Stage 3 — Products {products.length > 0 ? "(add another)" : ""}</p>
                   <p className="hb-q">{products.length === 0 ? "Which product is the customer asking about?" : "Anything else for this job?"}<HoverHelp>Each product has its own question flow. Linear with loop-back — spec one fully, then come back to add the next. Tap the (i) on any option for the exact material detail from the knowledge base.</HoverHelp></p>
