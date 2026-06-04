@@ -1,0 +1,98 @@
+// Hono KB-loader API (P7-A). Single catch-all Vercel serverless function that
+// loads the LFG knowledge base at cold start, caches it in memory, validates
+// cross-references, and exposes typed read endpoints. Every later prompt reads
+// the KB through these routes.
+//
+// Local dev: `vercel dev` serves this alongside the Vite SPA (plain `vite dev`
+// does NOT mount api/ routes). See README.
+
+import { Hono } from "hono";
+import { handle } from "hono/vercel";
+import {
+  getKB,
+  getEntry,
+  getProductsByParent,
+  searchEntries,
+} from "./_lib/kb/index.js";
+
+export const config = { runtime: "nodejs", maxDuration: 30 };
+
+const app = new Hono().basePath("/api");
+
+// GET /api/kb/stats — entry counts by type.
+app.get("/kb/stats", async (c) => {
+  const kb = await getKB();
+  return c.json(kb.stats);
+});
+
+// GET /api/kb/all — full KB for picker init + client-side search. Returns
+// frontmatter + tooltipBlurb per entry (raw body omitted to keep the payload
+// lean; use /kb/entry/:type/:id for full body + bodySections).
+app.get("/kb/all", async (c) => {
+  const kb = await getKB();
+  const entries = kb.all.map((e) => ({
+    id: e.id,
+    entryType: e.entryType,
+    displayName: e.displayName,
+    frontmatter: e.frontmatter,
+    tooltipBlurb: e.tooltipBlurb,
+  }));
+  return c.json({ stats: kb.stats, entries });
+});
+
+// GET /api/kb/by-parent/:parent — products filtered by product_type.parent.
+app.get("/kb/by-parent/:parent", async (c) => {
+  const parent = c.req.param("parent");
+  const products = await getProductsByParent(parent);
+  return c.json({
+    parent,
+    count: products.length,
+    products: products.map((p) => ({
+      id: p.id,
+      displayName: p.displayName,
+      productType: p.frontmatter?.product_type,
+      masterProduct: p.frontmatter?.master_product === true,
+      specializationOf: p.frontmatter?.specialization_of || null,
+      tooltipBlurb: p.tooltipBlurb,
+    })),
+  });
+});
+
+// GET /api/kb/search?q= — fuzzy match across product display_name + aliases.
+app.get("/kb/search", async (c) => {
+  const q = c.req.query("q") || "";
+  const results = await searchEntries(q);
+  return c.json({ query: q, count: results.length, results });
+});
+
+// GET /api/kb/entry/:entryType/:entryId — single entry with full body.
+app.get("/kb/entry/:entryType/:entryId", async (c) => {
+  const { entryType, entryId } = c.req.param();
+  const entry = await getEntry(entryType, entryId);
+  if (!entry) {
+    return c.json(
+      { error: `Entry not found: ${entryType}/${entryId}` },
+      404
+    );
+  }
+  return c.json({
+    id: entry.id,
+    entryType: entry.entryType,
+    displayName: entry.displayName,
+    frontmatter: entry.frontmatter,
+    body: entry.body,
+    bodySections: entry.bodySections,
+    tooltipBlurb: entry.tooltipBlurb,
+  });
+});
+
+// Anything else under /api → 404 JSON.
+app.notFound((c) => c.json({ error: "Not found" }, 404));
+
+// KB load/validation errors (incl. the unresolved-cross-reference list) surface
+// as a 500 with the full multi-line message.
+app.onError((err, c) => {
+  return c.json({ error: "KB load failed", detail: err.message }, 500);
+});
+
+export default handle(app);

@@ -6,11 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "kb:lint": "node scripts/kb-lint.mjs",
+    "vercel-build": "npm run kb:lint && vite build"
   },
   "dependencies": {
     "@clerk/backend": "^3.5.0",
     "@clerk/clerk-react": "^5.61.8",
+    "@tanstack/react-query": "^5.101.0",
+    "gray-matter": "^4.0.3",
+    "hono": "^4.12.23",
+    "js-yaml": "^4.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.16.0"

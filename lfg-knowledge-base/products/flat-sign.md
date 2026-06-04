@@ -1,6 +1,11 @@
 ---
 id: flat-sign
 display_name: Flat Sign (rigid panel signage)
+aliases:
+  - Sintra
+  - Sintra sign
+  - PVC sign
+  - sign board
 product_type:
   parent: rigid_signs
   subtype: flat_sign
