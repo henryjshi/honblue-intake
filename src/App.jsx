@@ -1,4 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { useQuery, useQueries } from "@tanstack/react-query";
+import { fetchEntry, queryKeys } from "./lib/api.js";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -3067,6 +3069,115 @@ function guessSegment(industry) {
   return "other";
 }
 const isAgency = (ind) => ind === "Agency / Marketing";
+
+// P1-G: map the intake's free-text industry labels (CONFIG.industries) to KB
+// industry entry IDs (lfg-knowledge-base/industries/*). null → no KB industry,
+// so the recognized-program picker hides. "Nonprofit / Government" maps to
+// nonprofit-education (the KB splits gov't into its own entry; nonprofit leads here).
+const INDUSTRY_LABEL_TO_KB_ID = {
+  "Restaurant / F&B": "hospitality",
+  "Retail / Storefront": "retail",
+  "Hospitality / Hotel": "hospitality",
+  "Professional Services (office)": "corporate",
+  "Healthcare / Medical": "healthcare",
+  "Real Estate": "aec",
+  "Construction / Trades": "aec",
+  "Education": "nonprofit-education",
+  "Nonprofit / Government": "nonprofit-education",
+  "Agency / Marketing": "agencies",
+  "Other": null,
+};
+
+// KB use-case display_names carry a parenthetical gloss; chips show the lead phrase.
+function shortUseCaseLabel(displayName) {
+  return String(displayName || "").replace(/\s*\(.*$/, "").trim();
+}
+function prettyId(id) {
+  return String(id || "").replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
+}
+
+// P1-G: KB-driven "recognized program" picker, keyed off the customer's industry.
+// Reads industry.typical_use_cases[] then resolves each use-case display_name.
+// Renders nothing when no industry is set in Stage 1 (or it doesn't map to the KB).
+function UseCaseProgramPicker({ industryLabel, job, setJob }) {
+  const industryId = Object.prototype.hasOwnProperty.call(INDUSTRY_LABEL_TO_KB_ID, industryLabel)
+    ? INDUSTRY_LABEL_TO_KB_ID[industryLabel]
+    : null;
+  const [showAll, setShowAll] = useState(false);
+  const [otherOpen, setOtherOpen] = useState(job.useCaseId === "other");
+
+  const industryQ = useQuery({
+    queryKey: queryKeys.entry("industry", industryId || "none"),
+    queryFn: () => fetchEntry("industry", industryId),
+    enabled: !!industryId,
+  });
+
+  const useCaseIds = industryQ.data?.frontmatter?.typical_use_cases || [];
+  const ucQueries = useQueries({
+    queries: useCaseIds.map((id) => ({
+      queryKey: queryKeys.entry("useCase", id),
+      queryFn: () => fetchEntry("useCase", id),
+    })),
+  });
+
+  if (!industryId) return null; // no industry set in Stage 1 → hide the entire section
+
+  const useCases = useCaseIds.map((id, i) => ({
+    id,
+    label: shortUseCaseLabel(ucQueries[i]?.data?.displayName) || prettyId(id),
+  }));
+  const VISIBLE = 5;
+  const shown = showAll ? useCases : useCases.slice(0, VISIBLE);
+  const hiddenCount = useCases.length - VISIBLE;
+
+  const pick = (id) => {
+    if (id === "other") { setOtherOpen(true); setJob({ ...job, useCaseId: "other" }); return; }
+    setOtherOpen(false);
+    const next = job.useCaseId === id ? "" : id;
+    setJob({ ...job, useCaseId: next, useCaseOther: "" });
+  };
+
+  const chipStyle = (active) => ({
+    border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
+    background: active ? "var(--white)" : "var(--paper2)",
+    color: active ? "var(--ink)" : "var(--ink2)",
+    fontWeight: active ? 600 : 400,
+    borderRadius: 999,
+    padding: "6px 13px",
+    fontSize: 12.5,
+    cursor: "pointer",
+    lineHeight: 1.2,
+  });
+
+  return (
+    <div style={{ margin: "6px 0 14px" }}>
+      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>
+        Is this part of a recognized program?
+        <HoverHelp>KB-driven from the customer's industry ({industryLabel}) — these are the programs / buying occasions HONBLUE recognizes for this segment. Optional; pick one if this job is part of one.</HoverHelp>
+      </label>
+      {industryQ.isLoading && <p className="hb-mono" style={{ fontSize: 11, color: "var(--ink2)", margin: "0 0 8px" }}>Loading programs…</p>}
+      {industryQ.isError && <p className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d, #b00)", margin: "0 0 8px" }}>Couldn't load programs for this industry.</p>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        {shown.map((uc) => (
+          <button key={uc.id} type="button" onClick={() => pick(uc.id)} style={chipStyle(job.useCaseId === uc.id)}>{uc.label}</button>
+        ))}
+        {hiddenCount > 0 && !showAll && (
+          <button type="button" onClick={() => setShowAll(true)} style={{ ...chipStyle(false), borderStyle: "dashed" }}>Show more ({hiddenCount})</button>
+        )}
+        {showAll && useCases.length > VISIBLE && (
+          <button type="button" onClick={() => setShowAll(false)} style={{ ...chipStyle(false), borderStyle: "dashed" }}>Show fewer</button>
+        )}
+        <button type="button" onClick={() => pick("standalone")} style={chipStyle(job.useCaseId === "standalone")}>None of these / Standalone</button>
+        <button type="button" onClick={() => pick("other")} style={chipStyle(job.useCaseId === "other")}>Other (describe)</button>
+      </div>
+      {otherOpen && (
+        <div className="hb-field" style={{ marginTop: 10, maxWidth: 460 }}>
+          <input value={job.useCaseOther || ""} onChange={(e) => setJob({ ...job, useCaseId: "other", useCaseOther: e.target.value })} placeholder="Describe the program / project type" />
+        </div>
+      )}
+    </div>
+  );
+}
 // any part in rush territory? (derived; replaces the old manual flag)
 function jobHasRush(products) {
   return products.some((p) => { const tl = partTimeline(p.product, p.answers); return tl && tl.feasible && tl.tier.pct > 0; });
@@ -3132,7 +3243,10 @@ function partTimeline(product, answers) {
 export default function App() {
   const [stage, setStage] = useState(0);
   const [customer, setCustomer] = useState({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
-  const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "" });
+  // delivery kept as a (now-unused) blank default — the delivery method field moved to per-product in P1-F.
+  // useCaseId / useCaseOther: KB-driven "recognized program" picker (P1-G). mode toggle lives in the existing `mode` state below.
+  const [job, setJob] = useState({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
+  const [projOpen, setProjOpen] = useState(false); // collapsed "larger renovation / capital project" accordion (P1-G)
   const [navConfirm, setNavConfirm] = useState(null); // D-1: { to } pending back-nav confirmation
   const [products, setProducts] = useState([]);
   const [selProd, setSelProd] = useState(null);   // which product family is being specced
@@ -3516,7 +3630,8 @@ export default function App() {
     setStage(0); setProducts([]); setDraft(null); setSelProd(null);
     setMode("spec"); setScopeItems([]); setScopeDraft(null); setPendingScope([]); setLeadSaved(false);
     setCustomer({ existing: null, name: "", contactName: "", email: "", phone: "", industry: "", onboarding: true, contacts: [] });
-    setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "" });
+    setJob({ targetDate: "", dateMode: "flexible", delivery: "", project: "", projectName: "", budget: "", name: "", so: "", useCaseId: "", useCaseOther: "" });
+    setProjOpen(false);
     setNavConfirm(null);
     setQuoteView("rep"); setQuoteRecipient(""); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
     setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false });
@@ -3856,7 +3971,7 @@ export default function App() {
             <p className="hb-q">A few things about the whole job<HoverHelp>{mode === "scope" ? "Rough is fine here — anything you don't know yet, leave blank or mark not sure. You're capturing a lead, not committing to a spec." : "This covers the customer's overall request. Each product you add can have its own due date and its own files — most jobs share one date, so we default to that and let you change any part."}</HoverHelp></p>
             <div className="hb-row" style={{ marginBottom: 6 }}>
               <div className="hb-field"><label>Target date (when they need it)</label><input type="date" value={job.targetDate} onChange={(e) => setJob({ ...job, targetDate: e.target.value })} /></div>
-              <div className="hb-field"><label>How it's getting to them</label><select value={job.delivery} onChange={(e) => setJob({ ...job, delivery: e.target.value })}><option value="">— select —</option>{CONFIG.deliveryOptions.map((d) => <option key={d}>{d}</option>)}</select></div>
+              {/* delivery method field moved to per-product in P1-F */}
             </div>
             {dateRead && (
               <div className="hb-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--ink2)", margin: "0 0 12px" }}>
@@ -3874,30 +3989,43 @@ export default function App() {
                 <p className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>{job.dateMode === "firm" ? "Treated as a hard deadline — drives rush and feasibility." : "We'll target it but have room to negotiate if production needs it."}</p>
               </div>
             )}
-            <label className="hb-opt" style={{ marginBottom: job.project === "multi" ? 10 : 4, cursor: "pointer", background: job.project === "multi" ? "var(--white)" : "var(--paper2)", borderColor: job.project === "multi" ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, project: job.project === "multi" ? "" : "multi" })}>
-              <span><span className="lab">{job.project === "multi" ? "☑" : "☐"} Part of a bigger project <HoverHelp>e.g. a hotel renovation or multi-phase rollout where this is one job among several — links this job (and its parts) under a shared project. Mock: in production the project list and rollup come from SmartSuite. Note: a "project" here sits above the job (spanning multiple quotes over time), not as phases within this one job.</HoverHelp></span></span>
-            </label>
-            {job.project === "multi" && (
-              <div style={{ border: "1px solid #2A5A74", background: "#EEF4F7", padding: "14px 16px", marginBottom: 4 }}>
-                <div className="hb-field" style={{ marginBottom: 10 }}>
-                  <label>Which project?</label>
-                  <select value={job.projectName} onChange={(e) => setJob({ ...job, projectName: e.target.value })} style={{ background: "var(--white)" }}>
-                    <option value="">— select existing or start new —</option>
-                    {CONFIG.mockProjects.map((p) => <option key={p} value={p}>{p}</option>)}
-                    <option value="__new">+ New project…</option>
-                  </select>
-                </div>
-                {job.projectName === "__new" && <div className="hb-field" style={{ marginBottom: 10 }}><label>New project name</label><input value={job._newProjectName || ""} onChange={(e) => setJob({ ...job, _newProjectName: e.target.value })} placeholder="e.g. Kahala Mall Refresh" /></div>}
-                {job.projectName && job.projectName !== "__new" && (
-                  <div style={{ fontSize: 12, color: "#1E4A66", lineHeight: 1.5 }}>
-                    This job rolls up under <b>{job.projectName}</b>. Every part you spec here is tagged to it, so the project view shows all phases and jobs together for coordination and reporting.
-                    <div className="hb-mono" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".06em", color: "#2A5A74", marginTop: 10, marginBottom: 5 }}>Other jobs already in this project (mock)</div>
-                    <div style={{ fontSize: 11.5 }}>· Phase 1 — Exterior signage <span style={{ opacity: .7 }}>(delivered Mar 2026)</span><br />· Phase 2 — Lobby wallcovering <span style={{ opacity: .7 }}>(in production)</span><br />· <b>This job</b> — adds to the project</div>
+            {/* P1-G: KB-driven "recognized program" picker, keyed off the customer's industry. Renders nothing when no industry is set/mapped. */}
+            <UseCaseProgramPicker industryLabel={customer.industry} job={job} setJob={setJob} />
+
+            {/* P1-G: "bigger project" downweighted into a collapsed accordion below the rest of Stage 2. */}
+            <button type="button" onClick={() => setProjOpen((o) => !o)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "none", border: "none", borderTop: "1px solid var(--line)", padding: "14px 0 2px", marginTop: 6, cursor: "pointer", color: "var(--ink2)", fontSize: 12.5 }}>
+              <span style={{ transform: projOpen ? "rotate(90deg)" : "none", transition: "transform .15s", display: "inline-block", fontSize: 14 }}>›</span>
+              <span>This is part of a larger renovation / capital project{job.project === "multi" && job.projectName && job.projectName !== "__new" ? ` · ${job.projectName}` : ""}</span>
+            </button>
+            {projOpen && (
+              <div style={{ marginTop: 8 }}>
+                <label className="hb-opt" style={{ marginBottom: job.project === "multi" ? 10 : 4, cursor: "pointer", background: job.project === "multi" ? "var(--white)" : "var(--paper2)", borderColor: job.project === "multi" ? "var(--ink)" : "var(--line)" }} onClick={() => setJob({ ...job, project: job.project === "multi" ? "" : "multi" })}>
+                  <span><span className="lab">{job.project === "multi" ? "☑" : "☐"} Part of a bigger project <HoverHelp>e.g. a hotel renovation or multi-phase rollout where this is one job among several — links this job (and its parts) under a shared project. Mock: in production the project list and rollup come from SmartSuite. Note: a "project" here sits above the job (spanning multiple quotes over time), not as phases within this one job.</HoverHelp></span></span>
+                </label>
+                {job.project === "multi" && (
+                  <div style={{ border: "1px solid #2A5A74", background: "#EEF4F7", padding: "14px 16px", marginBottom: 4 }}>
+                    <div className="hb-field" style={{ marginBottom: 10 }}>
+                      <label>Which project?</label>
+                      <select value={job.projectName} onChange={(e) => setJob({ ...job, projectName: e.target.value })} style={{ background: "var(--white)" }}>
+                        <option value="">— select existing or start new —</option>
+                        {CONFIG.mockProjects.map((p) => <option key={p} value={p}>{p}</option>)}
+                        <option value="__new">+ New project…</option>
+                      </select>
+                    </div>
+                    {job.projectName === "__new" && <div className="hb-field" style={{ marginBottom: 10 }}><label>New project name</label><input value={job._newProjectName || ""} onChange={(e) => setJob({ ...job, _newProjectName: e.target.value })} placeholder="e.g. Kahala Mall Refresh" /></div>}
+                    {job.projectName && job.projectName !== "__new" && (
+                      <div style={{ fontSize: 12, color: "#1E4A66", lineHeight: 1.5 }}>
+                        This job rolls up under <b>{job.projectName}</b>. Every part you spec here is tagged to it, so the project view shows all phases and jobs together for coordination and reporting.
+                        <div className="hb-mono" style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".06em", color: "#2A5A74", marginTop: 10, marginBottom: 5 }}>Other jobs already in this project (mock)</div>
+                        <div style={{ fontSize: 11.5 }}>· Phase 1 — Exterior signage <span style={{ opacity: .7 }}>(delivered Mar 2026)</span><br />· Phase 2 — Lobby wallcovering <span style={{ opacity: .7 }}>(in production)</span><br />· <b>This job</b> — adds to the project</div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             )}
-            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(0)}>← Back</button><button className="hb-btn" disabled={mode === "spec" && !job.delivery} onClick={() => setStage(2)}>{mode === "scope" ? "Next: What do they want? →" : "Next: Products →"}</button></div>
+            {/* delivery is no longer a Stage-2 gate (moved to per-product in P1-F) */}
+            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(0)}>← Back</button><button className="hb-btn" onClick={() => setStage(2)}>{mode === "scope" ? "Next: What do they want? →" : "Next: Products →"}</button></div>
           </div>
           );
         })()}
