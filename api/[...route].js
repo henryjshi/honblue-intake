@@ -15,7 +15,13 @@ import {
   searchEntries,
 } from "./_lib/kb/index.js";
 
+// Node.js runtime (the KB loader needs filesystem access). On Vercel's Node
+// runtime the Web-handler interface (Request -> Response, which hono/vercel's
+// handle returns) is wired via NAMED HTTP-method exports (see bottom of file),
+// not `export default` — a default export is invoked with the legacy (req, res)
+// signature and the returned Response is ignored (function hangs -> 504).
 export const config = { runtime: "nodejs", maxDuration: 30 };
+export const maxDuration = 30;
 
 const app = new Hono().basePath("/api");
 
@@ -95,4 +101,15 @@ app.onError((err, c) => {
   return c.json({ error: "KB load failed", detail: err.message }, 500);
 });
 
-export default handle(app);
+// Named method exports → Vercel Node runtime uses the Web-handler interface.
+// All verbs route through the one Hono app; a vercel.json rewrite funnels every
+// /api/* depth to this catch-all function (Vercel's zero-config catch-all only
+// matched a single path segment otherwise).
+const handler = handle(app);
+export const GET = handler;
+export const POST = handler;
+export const PUT = handler;
+export const PATCH = handler;
+export const DELETE = handler;
+export const HEAD = handler;
+export const OPTIONS = handler;
