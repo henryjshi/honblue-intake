@@ -188,7 +188,10 @@ const HYBRID_UNKNOWN_PARTNER = ["window_graphic", "a_frame_sign", "ada_signage",
 // Products that typically involve on-site work — drive the install-address (F-1) and
 // on-call scheduling-capture (F-2) sections.
 const INSTALL_PRODUCTS = new Set(["fleet_wrap", "wall_graphic", "window_graphic", "wallpaper", "floor_graphic", "building_wrap", "kiosk_wrap", "ada_signage", "barricade_graphic", "flat_sign", "dimensional_letters", "backlit_signage"]);
-const SCHED_WINDOWS = ["Morning 7–11am", "Midday 11am–2pm", "Afternoon 2–5pm", "Flexible"];
+// P1-D legacy: canonical install windows for the SlotCalendar grid. _sched stores the
+// human label; these maps round-trip it to/from the grid's "HH:MM" slot keys.
+const SCHED_SLOT_TIME = { "8–10am": "08:00", "10am–12pm": "10:00", "12–2pm": "12:00", "2–4pm": "14:00", "4–6pm": "16:00" };
+const SCHED_SLOT_LABEL = Object.fromEntries(Object.entries(SCHED_SLOT_TIME).map(([l, t]) => [t, l]));
 
 // site_survey.requirement transcribed from every products/*.md (KB sub-batch 25). Drives the
 // Size widget: "always" → HONBLUE survey path; "conditional"/"never" → rep enters measurements
@@ -2842,7 +2845,16 @@ const STYLE = `
 .hb-cal-slot.on:after{content:"✓";color:var(--ink);font-size:11px;}
 .hb-cal-slot.premium{background:#FCEEEA;}
 .hb-cal-slot.premium:hover{background:#F8DDD6;}
-.hb-cal-slot.premium.on{background:var(--accent);}
+/* P1-D legacy: yellow standard windows + red after-hours, shared by rep + customer grids */
+.hb-cal-slot.std{background:#FFFBEA;}
+.hb-cal-slot.std:hover{background:#FFF1B8;}
+.hb-cal-slot.std.on{background:#F2C200;}
+.hb-cal-slot.premium.on{background:#E0594F;}
+.hb-cal-slot.disabled,.hb-cal-slot.disabled:hover{background:#F0EFEC;cursor:not-allowed;}
+.hb-cal-row.head .hcell.day-col.disabled{background:#F0EFEC;color:#B9B4AC;}
+.hb-cal-row.head .hcell.day-col.disabled .dow{color:#B9B4AC;}
+.hb-cal-timelab{white-space:nowrap;}
+.hb-cal-ah-tag{margin-left:7px;font-family:'IBM Plex Mono',monospace;font-size:7.5px;text-transform:uppercase;letter-spacing:.05em;padding:1px 4px;background:var(--stop);color:var(--paper2);}
 .hb-cal-ah-toggle{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:8px;border:1px solid var(--line);background:var(--paper2);font-size:12.5px;cursor:pointer;}
 .hb-cal-ah-toggle input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--ink);}
 .hb-cal-ah-toggle .lab{color:var(--ink);font-weight:500;}
@@ -3853,6 +3865,8 @@ export default function App() {
           {exposureQ && <div className="hb-line"><span className="k">In/Out</span><span className={"v" + (ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? "" : " pending")}>{ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? ans[exposureQ.id] : "pending"}</span></div>}
           <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
           <div className="hb-line"><span className="k">Files</span><span className={"v" + (artLabel ? "" : " pending")}>{artLabel ? artLabel.split(" ").slice(0, 4).join(" ") : "pending"}</span></div>
+          {INSTALL_PRODUCTS.has(selProd) && ans._sched?.skipped && <div className="hb-line"><span className="k">Install</span><span className="v" style={{ fontStyle: "italic", color: "#B7C2CC" }}>link to customer</span></div>}
+          {INSTALL_PRODUCTS.has(selProd) && !ans._sched?.skipped && (ans._sched?.date || ans._sched?.window) && <div className="hb-line"><span className="k">Install</span><span className="v">{[ans._sched?.date, ans._sched?.window].filter(Boolean).join(" · ")}</span></div>}
           {ans._repNotes && <div className="hb-line"><span className="k">Rep notes</span><span className="v" style={{ fontStyle: "italic", color: "#B7C2CC" }}>{ans._repNotes}</span></div>}
           {visibleQs.filter((q) => q.type !== "dimensions" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
             let v = ans[q.id]; if (Array.isArray(v)) v = v.length ? v.join(", ") : "none";
@@ -4651,31 +4665,42 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* F-2 · On-call scheduling capture — install products; skip → portal goes in the quote email */}
+                  {/* F-2 · Install scheduling — full SlotCalendar grid inline (P1-D legacy).
+                       Same grid as the Stage-5 customer Install Portal. Single date+window
+                       round-tripped through the existing _sched { date, window } shape. */}
                   {basicsComplete && INSTALL_PRODUCTS.has(selProd) && (() => {
                     const s = draft.answers._sched || {};
                     const setS = (patch) => setBasic("_sched", { ...s, ...patch });
                     if (s.skipped) {
                       return (
                         <div style={{ border: "1px dashed var(--line)", padding: "12px 14px", marginBottom: 18, fontSize: 12.5, color: "var(--ink2)" }}>
-                          Scheduling skipped — the Install Portal will be included in the customer's quote email so they can pick a time.
-                          <button className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setS({ skipped: false })}>Undo</button>
+                          Scheduling sent to customer ✓ — the Install Portal goes out with the quote so they can pick a time.
+                          <button className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setS({ skipped: false })}>Edit now</button>
                         </div>
                       );
                     }
                     const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
+                    // Effective deadline: this part's due date if set, else the job target.
+                    const effectiveDeadline = draft.answers._partDue || job.targetDate || "";
+                    // Adapter: SlotCalendar speaks "YYYY-MM-DD|HH:MM" keys; _sched stores a single
+                    // { date, window-label }. Map between them so downstream stays unchanged.
+                    const calValue = (s.date && s.window && SCHED_SLOT_TIME[s.window]) ? [`${s.date}|${SCHED_SLOT_TIME[s.window]}`] : [];
+                    const onCal = (arr) => {
+                      const k = arr[arr.length - 1];
+                      if (!k) { setS({ date: "", window: "" }); return; }
+                      const [date, time] = k.split("|");
+                      setS({ date, window: SCHED_SLOT_LABEL[time] || time });
+                    };
                     return (
                       <div style={{ border: "1px solid var(--line)", padding: "14px 16px", marginBottom: 18 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
-                          <div style={{ fontSize: 13, fontWeight: 600 }}>Got scheduling details on the call? <span style={{ fontWeight: 400, color: "var(--ink2)" }}>(optional)</span></div>
-                          <button className="hb-btn ghost sm" onClick={() => setS({ skipped: true })}>Skip — we'll send this to the customer automatically</button>
-                        </div>
-                        <div className="hb-row">
-                          <div className="hb-field"><label>Preferred install / delivery date</label><input type="date" value={s.date || job.targetDate || ""} onChange={(e) => setS({ date: e.target.value })} /></div>
-                          <div className="hb-field"><label>Time window</label><select value={s.window || ""} onChange={(e) => setS({ window: e.target.value })}><option value="">— select —</option>{SCHED_WINDOWS.map((w) => <option key={w}>{w}</option>)}</select></div>
-                        </div>
-                        <div className="hb-field" style={{ marginTop: 8 }}><label>Access notes</label><input value={s.access || ""} onChange={(e) => setS({ access: e.target.value })} placeholder="e.g. Gate code 4421 · Check in at security desk" /></div>
+                        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>When can we come to install?</div>
+                        <p className="hb-help" style={{ marginTop: 0, marginBottom: 10 }}>Pick a date and a 2-hour window. After-hours (4–6pm) carries a premium — confirm with the customer.</p>
+                        <SlotCalendar value={calValue} onChange={onCal} maxDate={effectiveDeadline} single />
+                        <div className="hb-field" style={{ marginTop: 10 }}><label>Anything special the install crew should know?</label><input value={s.access || ""} onChange={(e) => setS({ access: e.target.value })} placeholder="e.g. Gate code 4421 · Check in at security desk" /></div>
                         <div className="hb-field" style={{ marginTop: 8 }}><label>On-site contact for install day</label><input value={s.onsite ?? (customer.contactName || acct?.contact?.name || "")} onChange={(e) => setS({ onsite: e.target.value })} placeholder="Name + phone" /></div>
+                        <div style={{ marginTop: 12 }}>
+                          <button type="button" onClick={() => setS({ skipped: true })} style={{ background: "none", border: "none", padding: 0, color: "var(--ink2)", textDecoration: "underline", cursor: "pointer", fontSize: 12 }}>Or skip — send the scheduling link to the customer</button>
+                        </div>
                       </div>
                     );
                   })()}
@@ -5303,7 +5328,7 @@ export default function App() {
                       {showCal && (
                         <div className="hb-doc-s"><h3>{weInstall ? "When can we come to install?" : "When can we come to measure?"}</h3>
                           <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick the 2-hour windows that work for you — offer as many as you can across different days. The more you give us, the sooner we can lock in a visit. Drag across slots to select a bunch at once.</p>
-                          <SlotCalendar value={portal.slots} onChange={setSlots} />
+                          <SlotCalendar value={portal.slots} onChange={setSlots} maxDate={job.targetDate || ""} />
                         </div>
                       )}
 
@@ -5382,50 +5407,61 @@ export default function App() {
   );
 }
 
-function SlotCalendar({ value, onChange }) {
-  const [drag, setDrag] = useState(null); // "add" | "remove" | null
-  const [afterHours, setAfterHours] = useState(false);
+// Shared install-scheduling grid (Stage 3 rep + Stage 5 customer Install Portal).
+//   value     array of "YYYY-MM-DD|HH:MM" keys
+//   onChange  (nextKeys[]) => void
+//   maxDate   "YYYY-MM-DD" install deadline; dates past it are greyed + non-clickable.
+//             Omit → 60-day fallback window + a soft note.
+//   single    true = pick exactly one date+window (rep side); false = multi-select drag (portal).
+// Canonical windows: 4 standard 2-hr slots (8am–4pm, YELLOW) + 1 after-hours slot (4–6pm, RED).
+function SlotCalendar({ value, onChange, maxDate, single = false }) {
+  const [drag, setDrag] = useState(null); // "add" | "remove" | null (multi only)
   useEffect(() => { const up = () => setDrag(null); window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
-  // [time, label, isPremium] — premium = outside standard 8am–6pm window
-  const STANDARD_SLOTS = [["08:00", "8–10", false], ["10:00", "10–12", false], ["12:00", "12–2", false], ["14:00", "2–4", false], ["16:00", "4–6", false]];
-  const EXTENDED_SLOTS = [
-    ["00:00", "12-2a", true], ["02:00", "2-4a", true], ["04:00", "4-6a", true], ["06:00", "6-8a", true],
-    ["08:00", "8-10", false], ["10:00", "10-12", false], ["12:00", "12-2p", false], ["14:00", "2-4p", false], ["16:00", "4-6p", false],
-    ["18:00", "6-8p", true], ["20:00", "8-10p", true], ["22:00", "10-12", true],
+  // [time, label, afterHours]
+  const SLOTS = [
+    ["08:00", "8–10am", false],
+    ["10:00", "10am–12pm", false],
+    ["12:00", "12–2pm", false],
+    ["14:00", "2–4pm", false],
+    ["16:00", "4–6pm", true], // after-hours (premium)
   ];
-  const SLOTS = afterHours ? EXTENDED_SLOTS : STANDARD_SLOTS;
+  const maxD = maxDate ? new Date(maxDate + "T00:00:00") : null;
+  const noDeadline = !maxDate;
   const days = useMemo(() => {
-    const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
-    while (out.length < 18) {
+    const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); // tomorrow
+    // Render a few weekdays past the deadline so the greyed cut-off is visible; with no
+    // deadline, fall back to a ~60-day window.
+    const horizon = maxD ? new Date(maxD.getTime() + 7 * 864e5) : new Date(d.getTime() + 60 * 864e5);
+    while (d <= horizon && out.length < 60) {
       const dow = d.getDay();
-      // include weekend days (Sat + Sun) only when after-hours/weekend mode is on
-      if (afterHours || (dow !== 0 && dow !== 6)) out.push(new Date(d));
+      if (dow !== 0 && dow !== 6) out.push(new Date(d)); // weekdays only
       d.setDate(d.getDate() + 1);
     }
     return out;
-  }, [afterHours]);
+  }, [maxDate]);
   const sel = new Set(value);
   const keyOf = (dt, s) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}|${s}`;
+  const isPast = (dt) => !!(maxD && dt > maxD);
   const apply = (k, mode) => {
     const has = sel.has(k);
     if (mode === "add" && !has) onChange([...value, k]);
     else if (mode === "remove" && has) onChange(value.filter((x) => x !== k));
   };
-  const down = (k) => { const mode = sel.has(k) ? "remove" : "add"; setDrag(mode); apply(k, mode); };
-  const enter = (k) => { if (drag) apply(k, drag); };
+  const down = (k, disabled) => {
+    if (disabled) return;
+    if (single) { onChange(sel.has(k) ? [] : [k]); return; } // single: one selection (re-tap clears)
+    const mode = sel.has(k) ? "remove" : "add"; setDrag(mode); apply(k, mode);
+  };
+  const enter = (k, disabled) => { if (!single && drag && !disabled) apply(k, drag); };
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const daysWithSel = new Set(value.map((k) => k.split("|")[0])).size;
-  const gridCols = `80px repeat(${days.length}, minmax(42px, 1fr))`;
+  const gridCols = `120px repeat(${days.length}, minmax(46px, 1fr))`;
+  const selLabel = value[0] ? (SLOTS.find((s) => value[0].endsWith(s[0])) || [])[1] : "";
   return (
     <div>
-      <label className="hb-cal-ah-toggle">
-        <input type="checkbox" checked={afterHours} onChange={() => setAfterHours(!afterHours)} />
-        <span className="lab">Need After-Hours or Weekend Installation?</span>
-      </label>
-      {afterHours && (
-        <div className="hb-cal-prem-note">
-          <span className="lab">Premium Rate Shift</span>
-          <span>Slots outside <b>8am–6pm</b> and weekend days carry a surcharge — confirmed with the customer before scheduling.</span>
+      {noDeadline && (
+        <div className="hb-cal-prem-note" style={{ borderLeftColor: "var(--line)", background: "var(--paper2)", color: "var(--ink2)" }}>
+          <span>No target date set — showing 60 days. Set one in Stage 2 for tighter scheduling.</span>
         </div>
       )}
       <div className="hb-cal">
@@ -5433,33 +5469,27 @@ function SlotCalendar({ value, onChange }) {
           {/* X-axis = days; first row = day headers */}
           <div className="hb-cal-row head" style={{ gridTemplateColumns: gridCols }}>
             <div className="hcell">Time</div>
-            {days.map((dt) => {
-              const dow = dt.getDay();
-              const wknd = dow === 0 || dow === 6;
-              const cls = "hcell day-col" + (afterHours && wknd ? " premium" : wknd ? " wknd" : "");
-              return (
-                <div key={dt.toISOString()} className={cls}>
-                  <span className="dow">{DOW[dow]}</span>
-                  <span>{dt.getMonth() + 1}/{dt.getDate()}</span>
-                </div>
-              );
-            })}
+            {days.map((dt) => (
+              <div key={dt.toISOString()} className={"hcell day-col" + (isPast(dt) ? " disabled" : "")}>
+                <span className="dow">{DOW[dt.getDay()]}</span>
+                <span>{dt.getMonth() + 1}/{dt.getDate()}</span>
+              </div>
+            ))}
           </div>
           {/* Y-axis = times; one row per slot */}
-          {SLOTS.map(([v, lab, prem]) => (
-            <div key={v} className={"hb-cal-row" + (prem ? " premium-row" : "")} style={{ gridTemplateColumns: gridCols }}>
-              <div className="hb-cal-timelab">{lab}</div>
+          {SLOTS.map(([v, lab, ah]) => (
+            <div key={v} className={"hb-cal-row" + (ah ? " premium-row" : " std-row")} style={{ gridTemplateColumns: gridCols }}>
+              <div className="hb-cal-timelab">{lab}{ah && <span className="hb-cal-ah-tag">After-hours</span>}</div>
               {days.map((dt) => {
-                const dow = dt.getDay();
-                const wknd = dow === 0 || dow === 6;
                 const k = keyOf(dt, v);
-                const isPremium = prem || (afterHours && wknd);
+                const disabled = isPast(dt);
+                const cls = "hb-cal-slot" + (disabled ? " disabled" : ah ? " premium" : " std") + (sel.has(k) ? " on" : "");
                 return (
                   <div
                     key={dt.toISOString()}
-                    className={"hb-cal-slot" + (sel.has(k) ? " on" : "") + (isPremium ? " premium" : "")}
-                    onPointerDown={(e) => { e.preventDefault(); down(k); }}
-                    onPointerEnter={() => enter(k)}
+                    className={cls}
+                    onPointerDown={disabled ? undefined : (e) => { e.preventDefault(); down(k, disabled); }}
+                    onPointerEnter={() => enter(k, disabled)}
                   />
                 );
               })}
@@ -5467,8 +5497,14 @@ function SlotCalendar({ value, onChange }) {
           ))}
         </div>
         <div className="hb-cal-foot">
-          <span>{value.length === 0 ? "Tap or drag across slots to offer times." : <><b style={{ color: "var(--ink)" }}>{value.length} window{value.length > 1 ? "s" : ""}</b> offered across {daysWithSel} day{daysWithSel > 1 ? "s" : ""}.</>}</span>
-          {value.length > 0 && <button className="hb-btn ghost sm" onClick={() => onChange([])}>Clear all</button>}
+          <span>
+            {value.length === 0
+              ? (single ? "Tap a date + window for this install." : "Tap or drag across slots to offer times.")
+              : single
+                ? <><b style={{ color: "var(--ink)" }}>{value[0].split("|")[0]}</b>{selLabel ? ` · ${selLabel}` : ""}</>
+                : <><b style={{ color: "var(--ink)" }}>{value.length} window{value.length > 1 ? "s" : ""}</b> offered across {daysWithSel} day{daysWithSel > 1 ? "s" : ""}.</>}
+          </span>
+          {value.length > 0 && <button className="hb-btn ghost sm" onClick={() => onChange([])}>{single ? "Clear" : "Clear all"}</button>}
         </div>
       </div>
     </div>
