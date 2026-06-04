@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
-import { fetchEntry, queryKeys } from "./lib/api.js";
+import { fetchEntry, fetchAll, queryKeys } from "./lib/api.js";
+import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -847,7 +848,17 @@ const CONFIG = {
 };
 
 /* ----------------------- product picker metadata (category + search keywords + icon) ----------------------- */
+// PRODUCT_CATEGORIES retained for reference; the KB-driven picker (P4-A) uses the 13 L1
+// parents from PRODUCT_PARENTS (src/lib/kb-shapes.js) instead of these app categories.
 const PRODUCT_CATEGORIES = ["All", "Rigid Signs", "Wall & Glass", "Fabric/SEG", "Banners & Wraps", "ADA & Compliance", "Digital Display"];
+
+// P4-A: map a KB product id (kebab) to the legacy app PRODUCTS key (snake) that owns its
+// spec flow. Most are a straight kebab→snake swap; two diverge. KB products with no app
+// key (the 7 service entries with no spec flow yet) fall back to the specialist consult.
+const PRODUCT_KEY_OVERRIDES = { "wallpaper-b2b": "wallpaper", "dry-erase-wall-system": "dry_erase_wall" };
+function kbIdToAppKey(kbId) {
+  return PRODUCT_KEY_OVERRIDES[kbId] || String(kbId || "").replace(/-/g, "_");
+}
 // keywords combine: technical tags + aliases pulled from each product's .md (customer-language synonyms)
 const PRODUCT_META = {
   window_graphic: { icon: "🪟", category: "Wall & Glass", keywords: ["glass", "window", "decal", "perforated", "fasara", "privacy", "frost", "storefront", "vinyl", "vehicle", "window vinyl", "window decal", "window wrap", "storefront graphic", "storefront window graphic", "window film", "perforated window graphic", "one-way vision", "window cling", "window cover-up"] },
@@ -3178,6 +3189,147 @@ function UseCaseProgramPicker({ industryLabel, job, setJob }) {
     </div>
   );
 }
+// P4-A: KB-driven Stage 3 product picker. 13 L1 parent chips (multi-select; "All"
+// deselects), a contextual curated row keyed off the job's use-case or the customer's
+// industry, and alias-aware search — all sourced from the P7-A KB API (/api/kb/all +
+// industry/use-case entries). Tooltips show each product's tooltipBlurb (first body
+// paragraph). Selecting a tile calls onPick(kbId); the "+ Custom" tile calls onCustom().
+function ProductPicker({ job, customer, search, setSearch, searchRef, onPick, onCustom }) {
+  const [l1, setL1] = useState(() => new Set());
+  const [showAll, setShowAll] = useState(false);
+
+  const allQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
+
+  // Contextual source: a real use-case id wins; else the customer's mapped KB industry.
+  const ucId = job.useCaseId && !["standalone", "other"].includes(job.useCaseId) ? job.useCaseId : null;
+  const industryKbId = Object.prototype.hasOwnProperty.call(INDUSTRY_LABEL_TO_KB_ID, customer.industry)
+    ? INDUSTRY_LABEL_TO_KB_ID[customer.industry]
+    : null;
+  const ctxType = ucId ? "useCase" : (industryKbId ? "industry" : null);
+  const ctxId = ucId || industryKbId;
+  const ctxQ = useQuery({
+    queryKey: queryKeys.entry(ctxType || "none", ctxId || "none"),
+    queryFn: () => fetchEntry(ctxType, ctxId),
+    enabled: !!ctxType,
+  });
+
+  const products = useMemo(() => {
+    const entries = (allQ.data?.entries || []).filter((e) => e.entryType === "product");
+    return entries
+      .map((e) => ({
+        id: e.id,
+        label: e.displayName,
+        parent: e.frontmatter?.product_type?.parent,
+        aliases: (e.frontmatter?.aliases || []).map(String),
+        blurb: e.tooltipBlurb || "",
+        icon: (PRODUCT_META[kbIdToAppKey(e.id)] || {}).icon || "📦",
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [allQ.data]);
+  const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
+
+  const q = search.trim().toLowerCase();
+  const searchMatch = (p) => p.label.toLowerCase().includes(q) || p.aliases.some((a) => a.toLowerCase().includes(q));
+  const matchedAlias = (p) => (q && !p.label.toLowerCase().includes(q) ? p.aliases.find((a) => a.toLowerCase().includes(q)) : null);
+
+  const ctxIds = ctxQ.data?.frontmatter?.typical_products || [];
+  const ctxProducts = ctxIds.map((id) => byId[id]).filter(Boolean);
+  const ctxLabel = (ctxQ.data?.displayName || "").replace(/\s*\(.*$/, "").trim();
+  const ctxActive = !!ctxType && ctxProducts.length > 0 && !showAll && !q && l1.size === 0;
+
+  // Active grid: search overrides everything; then L1 filter; then curated contextual; else all 40.
+  let grid, heading = null;
+  if (q) grid = products.filter(searchMatch);
+  else if (l1.size > 0) grid = products.filter((p) => l1.has(p.parent));
+  else if (ctxActive) { grid = ctxProducts; heading = ctxType === "useCase" ? `For your ${ctxLabel}:` : `For ${ctxLabel}:`; }
+  else grid = products;
+
+  const toggleL1 = (id) => {
+    setShowAll(true);
+    setL1((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  };
+  const clearL1 = () => { setL1(new Set()); };
+  const l1Count = (id) => products.filter((p) => p.parent === id && (!q || searchMatch(p))).length;
+
+  return (
+    <div className="hb-prodhub">
+      <div className="hb-prodhub-search">
+        <span className="ic">🔍</span>
+        <input
+          ref={searchRef}
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && grid.length === 1) { e.preventDefault(); onPick(grid[0].id, grid[0].label); }
+            if (e.key === "Escape") { setSearch(""); e.currentTarget.blur(); }
+          }}
+          placeholder="Type to search products by name or customer term (e.g. “car wrap”, “sintra”)…"
+          aria-label="Search products"
+        />
+        <span className="kb">⌘ /</span>
+      </div>
+
+      {/* 13 KB L1 parent categories — multi-select; "All" deselects. */}
+      <div className="hb-prodhub-cats">
+        <button type="button" className={l1.size === 0 ? "on" : ""} onClick={clearL1}>
+          All<span className="count">{q ? products.filter(searchMatch).length : products.length}</span>
+        </button>
+        {PRODUCT_PARENTS.map((c) => (
+          <button key={c.id} type="button" className={l1.has(c.id) ? "on" : ""} onClick={() => toggleL1(c.id)}>
+            {c.label}<span className="count">{l1Count(c.id)}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Custom / specialist consult — escape hatch (always above the grid). */}
+      <button type="button" className="hb-prodhub-tile custom solo-row" onClick={onCustom}>
+        <span className="icn">✨</span>
+        <span className="lab">+ Custom / Specialist Consult<small>doesn't fit any of the above? flag for specialist scoping</small></span>
+        <span className="pop">For bespoke, complex, or one-off projects. Flags the job for a specialist to scope and quote (tagged custom_complex) — covers the work the standard products won't.</span>
+      </button>
+
+      {allQ.isLoading && <div className="hb-prodhub-empty">Loading products…</div>}
+      {allQ.isError && <div className="hb-prodhub-empty">Couldn't load the product catalog. <button type="button" onClick={() => allQ.refetch()}>Retry</button></div>}
+
+      {!allQ.isLoading && !allQ.isError && (
+        <>
+          {heading && (
+            <div className="hb-mono" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, fontSize: 11, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", margin: "2px 0 10px" }}>
+              <span style={{ color: "var(--ink)", fontWeight: 600 }}>{heading}</span>
+              <button type="button" className="hb-btn ghost sm" onClick={() => setShowAll(true)}>Show all {products.length} products →</button>
+            </div>
+          )}
+          {grid.length === 0 ? (
+            <div className="hb-prodhub-empty">
+              No matches. <button type="button" onClick={() => { setSearch(""); clearL1(); }}>Clear filters</button>
+            </div>
+          ) : (
+            <>
+              <div className="hb-prodhub-grid">
+                {grid.map((p) => {
+                  const ma = matchedAlias(p);
+                  return (
+                    <button key={p.id} type="button" className={"hb-prodhub-tile" + (grid.length === 1 && q ? " solo" : "")} onClick={() => onPick(p.id, p.label)}>
+                      <span className="icn">{p.icon}</span>
+                      <span className="lab">
+                        {p.label}
+                        {ma && <span className="matched" title="matched alias">→ {ma}</span>}
+                      </span>
+                      <span className="pop">{p.blurb || "—"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {grid.length === 1 && q && <div className="hb-prodhub-enter">↵ Enter to open {grid[0].label}</div>}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 // any part in rush territory? (derived; replaces the old manual flag)
 function jobHasRush(products) {
   return products.some((p) => { const tl = partTimeline(p.product, p.answers); return tl && tl.feasible && tl.tier.pct > 0; });
@@ -3402,6 +3554,15 @@ export default function App() {
     setMode("spec"); setPendingScope(scopeItems); setScopeItems([]); setScopeDraft(null); setStage(2);
   }
 
+  // P4-A: picker passes a KB product id. Route to its legacy spec flow when one exists;
+  // otherwise (KB products with no flow yet — the service entries) fall back to the
+  // specialist consult, prefilled with the product name.
+  function pickKbProduct(kbId, label) {
+    const appKey = kbIdToAppKey(kbId);
+    if (PRODUCTS[appKey]) { startProduct(appKey); return; }
+    startCustomProduct(label || "");
+  }
+
   function startProduct(key) {
     const ans = { _partDue: job.targetDate || "", _originals: "", _copies: "0", _partArtwork: "" };
     // who installs is often already known from the job's fulfillment choice — pre-fill it
@@ -3417,18 +3578,21 @@ export default function App() {
     setSelProd(key); setDraft({ answers: ans, flags: [] }); setDueEdit(false);
   }
 
-  // Custom / specialist consult — escape hatch for projects that don't fit any of the 33 standard products.
-  function startCustomProduct() {
+  // Custom / specialist consult — escape hatch for projects that don't fit a standard
+  // product flow. Optional prefillName seeds the name when routed from a KB product
+  // (P4-A) that has no spec flow yet (e.g. a service entry).
+  function startCustomProduct(prefillName = "") {
     setSelProd("_custom");
     setDraft({
       custom: true,
       answers: {
         _partDue: job.targetDate || "",
-        _customName: "",
+        _customName: prefillName || "",
         _customDesc: "",
         _customScope: "",
         _customQty: "",
         _customNotes: "",
+        _fromKbProduct: !!prefillName,
       },
       flags: [],
     });
@@ -3447,6 +3611,7 @@ export default function App() {
       lifespanKey: null,
       specialist: true,
       custom: true,
+      complexity: "custom_complex", // P4-A: custom / specialist path is tagged custom_complex
     };
     setProducts((p) => [...p, {
       product: "_custom",
@@ -4079,99 +4244,15 @@ export default function App() {
                       <p className="hb-help" style={{ marginTop: 8, marginBottom: 0, fontSize: 11 }}>Tap one to open its full spec with the rough details pre-filled.</p>
                     </div>
                   )}
-                  {(() => {
-                    const q = productSearch.trim().toLowerCase();
-                    const allKeys = Object.keys(PRODUCTS).sort((a, b) => PRODUCTS[a].label.localeCompare(PRODUCTS[b].label));
-                    const matchesSearch = (key) => {
-                      if (!q) return true;
-                      const p = PRODUCTS[key];
-                      const meta = PRODUCT_META[key] || { keywords: [] };
-                      const subs = (SUBSTRATE_OPTIONS[key] || []).map((id) => MATERIAL_KB[id]?.name || "").filter(Boolean);
-                      return [p.label, p.blurb, ...subs, ...(meta.keywords || [])].join(" ").toLowerCase().includes(q);
-                    };
-                    // Find which specific alias / substrate term matched the query (null if the label itself matched)
-                    const matchedTerm = (key) => {
-                      if (!q) return null;
-                      const p = PRODUCTS[key];
-                      if (p.label.toLowerCase().includes(q)) return null;
-                      const meta = PRODUCT_META[key] || { keywords: [] };
-                      const kw = (meta.keywords || []).find((k) => k.toLowerCase().includes(q));
-                      if (kw) return { term: kw, kind: "alias" };
-                      const sub = (SUBSTRATE_OPTIONS[key] || []).map((id) => MATERIAL_KB[id]?.name).filter(Boolean).find((s) => s.toLowerCase().includes(q));
-                      if (sub) return { term: sub, kind: "substrate" };
-                      if (p.blurb.toLowerCase().includes(q)) return null;
-                      return null;
-                    };
-                    // Render the matched term with the query substring bolded for scan-ability
-                    const highlightMatch = (text) => {
-                      if (!q || !text) return text;
-                      const i = text.toLowerCase().indexOf(q);
-                      if (i < 0) return text;
-                      return (<>{text.slice(0, i)}<b>{text.slice(i, i + q.length)}</b>{text.slice(i + q.length)}</>);
-                    };
-                    const matchesCat = (key, c) => c === "All" || PRODUCT_META[key]?.category === c;
-                    const visible = allKeys.filter((k) => matchesCat(k, productCategory) && matchesSearch(k));
-                    const catCount = (c) => allKeys.filter((k) => matchesCat(k, c) && matchesSearch(k)).length;
-                    return (
-                      <div className="hb-prodhub">
-                        <div className="hb-prodhub-search">
-                          <span className="ic">🔍</span>
-                          <input
-                            ref={productSearchRef}
-                            type="text"
-                            value={productSearch}
-                            onChange={(e) => setProductSearch(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && visible.length === 1) { e.preventDefault(); startProduct(visible[0]); }
-                              if (e.key === "Escape") { setProductSearch(""); e.currentTarget.blur(); }
-                            }}
-                            placeholder="Type to search products, substrates, or applications…"
-                            aria-label="Search products"
-                          />
-                          <span className="kb">⌘ /</span>
-                        </div>
-                        <div className="hb-prodhub-cats">
-                          {PRODUCT_CATEGORIES.map((c) => (
-                            <button key={c} type="button" className={productCategory === c ? "on" : ""} onClick={() => setProductCategory(c)}>
-                              {c}<span className="count">{catCount(c)}</span>
-                            </button>
-                          ))}
-                        </div>
-                        {/* Custom / specialist consult — escape hatch (always visible above the grid) */}
-                        <button type="button" className="hb-prodhub-tile custom solo-row" onClick={startCustomProduct}>
-                          <span className="icn">✨</span>
-                          <span className="lab">+ Custom / Specialist Consult<small>doesn't fit any of the above? flag for specialist scoping</small></span>
-                          <span className="pop">For bespoke, complex, or one-off projects (e.g., a 9-story Day/Night Koi tower wrap). Flags for a specialist to scope and quote — covers the ~10% that the standard products won't.</span>
-                        </button>
-                        {visible.length === 0 ? (
-                          <div className="hb-prodhub-empty">
-                            No matches. <button type="button" onClick={() => { setProductSearch(""); setProductCategory("All"); }}>Clear filters</button>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="hb-prodhub-grid">
-                              {visible.map((key) => {
-                                const p = PRODUCTS[key];
-                                const meta = PRODUCT_META[key] || {};
-                                const m = matchedTerm(key);
-                                return (
-                                  <button key={key} type="button" className={"hb-prodhub-tile" + (visible.length === 1 && q ? " solo" : "")} onClick={() => startProduct(key)}>
-                                    <span className="icn">{meta.icon || "📦"}</span>
-                                    <span className="lab">
-                                      {p.label}
-                                      {m && <span className="matched" title={m.kind === "substrate" ? "matched substrate" : "matched alias"}>{m.kind === "substrate" ? "↳ " : "→ "}{highlightMatch(m.term)}</span>}
-                                    </span>
-                                    <span className="pop">{p.blurb}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {visible.length === 1 && q && <div className="hb-prodhub-enter">↵ Enter to open {PRODUCTS[visible[0]].label}</div>}
-                          </>
-                        )}
-                      </div>
-                    );
-                  })()}
+                  <ProductPicker
+                    job={job}
+                    customer={customer}
+                    search={productSearch}
+                    setSearch={setProductSearch}
+                    searchRef={productSearchRef}
+                    onPick={pickKbProduct}
+                    onCustom={() => startCustomProduct()}
+                  />
                   <div className="hb-nav">
                     <button className="hb-btn ghost" onClick={() => setStage(1)}>← Back</button>
                     {products.length > 0 && <button className="hb-btn" onClick={() => setStage(3)}>Done — review job →</button>}
