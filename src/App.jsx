@@ -3,6 +3,7 @@ import { useQuery, useQueries } from "@tanstack/react-query";
 import { fetchEntry, fetchAll, queryKeys } from "./lib/api.js";
 import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
 import ProductSpecForm from "./components/intake/ProductSpecForm.jsx";
+import SchedulePicker from "./components/intake/SchedulePicker.jsx";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -5323,8 +5324,9 @@ export default function App() {
 
                       {showCal && (
                         <div className="hb-doc-s"><h3>{weInstall ? "When can we come to install?" : "When can we come to measure?"}</h3>
-                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick the 2-hour windows that work for you — offer as many as you can across different days. The more you give us, the sooner we can lock in a visit. Drag across slots to select a bunch at once.</p>
-                          <SlotCalendar value={portal.slots} onChange={setSlots} />
+                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick a date, then the 2-hour windows that work — offer as many as you can across different days. The more you give us, the sooner we can lock in a visit.</p>
+                          {/* P1-D: shared SchedulePicker (same component as the rep-facing Stage-3 accordion); bounded by the job deadline. */}
+                          <SchedulePicker mode="customer_facing" value={portal.slots} onChange={setSlots} maxDate={job.targetDate || ""} />
                         </div>
                       )}
 
@@ -5399,99 +5401,6 @@ export default function App() {
         </div>
       )}
       <button className="hb-fb-btn" onClick={() => setFbOpen(!fbOpen)}>✎ Feedback{fb.length > 0 && <span className="ct">{fb.length}</span>}</button>
-    </div>
-  );
-}
-
-function SlotCalendar({ value, onChange }) {
-  const [drag, setDrag] = useState(null); // "add" | "remove" | null
-  const [afterHours, setAfterHours] = useState(false);
-  useEffect(() => { const up = () => setDrag(null); window.addEventListener("pointerup", up); return () => window.removeEventListener("pointerup", up); }, []);
-  // [time, label, isPremium] — premium = outside standard 8am–6pm window
-  const STANDARD_SLOTS = [["08:00", "8–10", false], ["10:00", "10–12", false], ["12:00", "12–2", false], ["14:00", "2–4", false], ["16:00", "4–6", false]];
-  const EXTENDED_SLOTS = [
-    ["00:00", "12-2a", true], ["02:00", "2-4a", true], ["04:00", "4-6a", true], ["06:00", "6-8a", true],
-    ["08:00", "8-10", false], ["10:00", "10-12", false], ["12:00", "12-2p", false], ["14:00", "2-4p", false], ["16:00", "4-6p", false],
-    ["18:00", "6-8p", true], ["20:00", "8-10p", true], ["22:00", "10-12", true],
-  ];
-  const SLOTS = afterHours ? EXTENDED_SLOTS : STANDARD_SLOTS;
-  const days = useMemo(() => {
-    const out = []; const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
-    while (out.length < 18) {
-      const dow = d.getDay();
-      // include weekend days (Sat + Sun) only when after-hours/weekend mode is on
-      if (afterHours || (dow !== 0 && dow !== 6)) out.push(new Date(d));
-      d.setDate(d.getDate() + 1);
-    }
-    return out;
-  }, [afterHours]);
-  const sel = new Set(value);
-  const keyOf = (dt, s) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}|${s}`;
-  const apply = (k, mode) => {
-    const has = sel.has(k);
-    if (mode === "add" && !has) onChange([...value, k]);
-    else if (mode === "remove" && has) onChange(value.filter((x) => x !== k));
-  };
-  const down = (k) => { const mode = sel.has(k) ? "remove" : "add"; setDrag(mode); apply(k, mode); };
-  const enter = (k) => { if (drag) apply(k, drag); };
-  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const daysWithSel = new Set(value.map((k) => k.split("|")[0])).size;
-  const gridCols = `80px repeat(${days.length}, minmax(42px, 1fr))`;
-  return (
-    <div>
-      <label className="hb-cal-ah-toggle">
-        <input type="checkbox" checked={afterHours} onChange={() => setAfterHours(!afterHours)} />
-        <span className="lab">Need After-Hours or Weekend Installation?</span>
-      </label>
-      {afterHours && (
-        <div className="hb-cal-prem-note">
-          <span className="lab">Premium Rate Shift</span>
-          <span>Slots outside <b>8am–6pm</b> and weekend days carry a surcharge — confirmed with the customer before scheduling.</span>
-        </div>
-      )}
-      <div className="hb-cal">
-        <div className="hb-cal-grid">
-          {/* X-axis = days; first row = day headers */}
-          <div className="hb-cal-row head" style={{ gridTemplateColumns: gridCols }}>
-            <div className="hcell">Time</div>
-            {days.map((dt) => {
-              const dow = dt.getDay();
-              const wknd = dow === 0 || dow === 6;
-              const cls = "hcell day-col" + (afterHours && wknd ? " premium" : wknd ? " wknd" : "");
-              return (
-                <div key={dt.toISOString()} className={cls}>
-                  <span className="dow">{DOW[dow]}</span>
-                  <span>{dt.getMonth() + 1}/{dt.getDate()}</span>
-                </div>
-              );
-            })}
-          </div>
-          {/* Y-axis = times; one row per slot */}
-          {SLOTS.map(([v, lab, prem]) => (
-            <div key={v} className={"hb-cal-row" + (prem ? " premium-row" : "")} style={{ gridTemplateColumns: gridCols }}>
-              <div className="hb-cal-timelab">{lab}</div>
-              {days.map((dt) => {
-                const dow = dt.getDay();
-                const wknd = dow === 0 || dow === 6;
-                const k = keyOf(dt, v);
-                const isPremium = prem || (afterHours && wknd);
-                return (
-                  <div
-                    key={dt.toISOString()}
-                    className={"hb-cal-slot" + (sel.has(k) ? " on" : "") + (isPremium ? " premium" : "")}
-                    onPointerDown={(e) => { e.preventDefault(); down(k); }}
-                    onPointerEnter={() => enter(k)}
-                  />
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        <div className="hb-cal-foot">
-          <span>{value.length === 0 ? "Tap or drag across slots to offer times." : <><b style={{ color: "var(--ink)" }}>{value.length} window{value.length > 1 ? "s" : ""}</b> offered across {daysWithSel} day{daysWithSel > 1 ? "s" : ""}.</>}</span>
-          {value.length > 0 && <button className="hb-btn ghost sm" onClick={() => onChange([])}>Clear all</button>}
-        </div>
-      </div>
     </div>
   );
 }
