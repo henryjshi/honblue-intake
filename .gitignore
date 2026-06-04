@@ -3,3 +3,10 @@ dist
 .DS_Store
 *.local
 .vercel
+
+# KB
+lfg-knowledge-base/__pycache__/
+lfg-knowledge-base/**/__pycache__/
+lfg-knowledge-base/.DS_Store
+lfg-knowledge-base/**/.DS_Store
+lfg-knowledge-base/Thumbs.db
