@@ -16,7 +16,7 @@ export const PRICING_STATES = { PRICED: "PRICED", PRELIMINARY: "PRELIMINARY", NE
  *                                  substrateTier, substrateId, finishingId,
  *                                  indoorOutdoor, glassType?, installSide?,
  *                                  surveyTriggered?,
- *                                  filesState?: "send_link"|"upload"|"partial"|"design"|"catalog"|"none",
+ *                                  filesState?: "print_ready"|"partial"|"design"|"catalog"|"none" (quality axis; legacy "send_link"/"upload" → print_ready),
  *                                  siteSurveyWaived?: boolean,
  *                                  isRush?: boolean,
  *                                  standardLeadDays?: number }
