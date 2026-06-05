@@ -15,7 +15,11 @@ export const PRICING_STATES = { PRICED: "PRICED", PRELIMINARY: "PRELIMINARY", NE
  * @property {Object} formAnswers   { qtyNew, qtyReprint, widthIn, heightIn,
  *                                  substrateTier, substrateId, finishingId,
  *                                  indoorOutdoor, glassType?, installSide?,
- *                                  surveyTriggered? }
+ *                                  surveyTriggered?,
+ *                                  filesState?: "send_link"|"upload"|"partial"|"design"|"catalog",
+ *                                  siteSurveyWaived?: boolean,
+ *                                  isRush?: boolean,
+ *                                  standardLeadDays?: number }
  * @property {Object} customer      { industry, installAddress }
  */
 
@@ -34,6 +38,7 @@ export const PRICING_STATES = { PRICED: "PRICED", PRELIMINARY: "PRELIMINARY", NE
  * @property {string} [reasonText]             rep-facing internal reason
  * @property {string} [reasonCustomerFacing]   customer-language reason (Customer Quote uses this)
  * @property {EstimateLine[]} breakdown        line items (Material / Print / Setup / Finish / Install)
+ * @property {{pct:number, amount:number}} [rushSurcharge]  present when request.isRush
  * @property {"stub"|"n8n"|"future"} source
  */
 

@@ -313,6 +313,9 @@ function customerReasonText(est) {
   return "once we finalize the spec with you";
 }
 
+// P-UX1: Live Spec files line label per 4-state taxonomy.
+const FILES_LABEL = { send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalogue selection" };
+
 // P2-B: Review pill (light-card) styling per pricing state.
 const REVIEW_STATE = {
   PRICED: { label: "PRICED", bg: "#E6F4EA", fg: "#1E4A2E", bd: "#A5D6A7" },
@@ -347,6 +350,7 @@ function PricingChip({ req }) {
   return (
     <div>
       <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 600, lineHeight: 1.35, color: PILL.fg, background: PILL.bg, border: `1px solid ${PILL.bd}`, borderRadius: 12, padding: "5px 11px" }}>{label}{tag}</span>
+      {est.rushSurcharge && <div style={{ marginTop: 5, fontSize: 11, color: "#FFB877" }}>⚡ Rush +{est.rushSurcharge.pct}% ({usd(est.rushSurcharge.amount)}) — tighter than standard lead time</div>}
       <div style={{ marginTop: 6 }}>
         <button type="button" onClick={() => setOpen((o) => !o)} style={{ background: "none", border: "none", padding: 0, color: "#9BA8B5", textDecoration: "underline", cursor: "pointer", fontSize: 11 }}>{open ? "hide breakdown" : "(see breakdown)"}</button>
       </div>
@@ -3625,7 +3629,7 @@ export default function App() {
   const [emailSent, setEmailSent] = useState(false);
   const [customerApproved, setCustomerApproved] = useState(false);
   const [itemActions, setItemActions] = useState({});  // { [idx]: { status: "pending"|"approved"|"hold", comment, commentOpen } }
-  const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false });
+  const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false });
   // P1-F legacy: KB fulfillment entries for the per-product delivery dropdown (display_names).
   const kbAllQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
   const fulfillmentOptions = useMemo(() => {
@@ -3724,10 +3728,11 @@ export default function App() {
     const measured = dm?.mode === "measured" && dimInches(dm.w_ft, dm.w_in) > 0 && dimInches(dm.h_ft, dm.h_in) > 0;
     // Self-survey acknowledgments are no longer a spec-time gate — they moved to quote approval.
     const dimOk = dm?.mode === "survey" || measured;
-    const expOk = !exposureQ || (a[exposureQ.id] !== undefined && a[exposureQ.id] !== "" && a[exposureQ.id] !== "unknown") || a["__proxy_" + exposureQ.id];
-    const filesOk = !!a._partArtwork;
-    return qtyOk && dimOk && expOk && filesOk;
-  }, [draft, exposureQ]);
+    // P-UX1: indoor/outdoor moved to "About this product"; files always has a default
+    // (_filesState "send_link"). Basics gate is now qty + size.
+    const filesOk = !!(a._filesState || "send_link");
+    return qtyOk && dimOk && filesOk;
+  }, [draft]);
 
   const activeIndex = useMemo(() => {
     if (!draft) return 0;
@@ -3749,7 +3754,7 @@ export default function App() {
   }
   // promote one scoped item into the full spec, carrying what we roughly know
   function promoteScopeItem(item) {
-    const ans = { _partDue: job.targetDate || "", _originals: /^\d+$/.test(String(item.qty || "")) ? String(item.qty) : "", _copies: "0", _partArtwork: "" };
+    const ans = { _partDue: job.targetDate || "", _originals: /^\d+$/.test(String(item.qty || "")) ? String(item.qty) : "", _copies: "0", _partArtwork: "", _filesState: "send_link" };
     const inst = deriveInstall(job.delivery); if (inst) ans.install = inst;
     if (item.notes) ans._scopeNotes = item.notes;
     if (item.io === "in" || item.io === "out") {
@@ -3782,7 +3787,7 @@ export default function App() {
   }
 
   function startProduct(key) {
-    const ans = { _partDue: job.targetDate || "", _originals: "", _copies: "0", _partArtwork: "" };
+    const ans = { _partDue: job.targetDate || "", _originals: "", _copies: "0", _partArtwork: "", _filesState: "send_link" };
     // who installs is often already known from the job's fulfillment choice — pre-fill it
     const inst = deriveInstall(job.delivery);
     if (inst) ans.install = inst;
@@ -3996,8 +4001,13 @@ export default function App() {
     if (comp.regCheck) allFlags.push({ qid: "_", type: "stop", text: "Vehicle window — verify local film regulations." });
     if (comp.catalog) allFlags.push({ qid: "_", type: "info", text: "Catalog selection (Fasara) — no artwork upload needed; customer picks design SKU." });
     if (comp.wia) allFlags.push({ qid: "_", type: "info", text: "Wallcovering install (WIA discipline) — distinct from vinyl graphic install." });
-    if (ans._partArtwork === "unknown") allFlags.push({ qid: "_", type: "confirm", text: ans._emailUploader !== false ? "No files yet — secure upload link will be emailed to the customer; production waits on files." : "No files yet, no upload link queued — follow up to collect files before production." });
-    if (ans._partArtwork === "needs_design") allFlags.push({ qid: "_", type: "info", text: "Design help requested — adds design step + time before proof." });
+    // P-UX1: file-capture flags from the 4-state taxonomy (_filesState).
+    const fs = ans._filesState || "send_link";
+    if (fs === "send_link") allFlags.push({ qid: "_", type: "confirm", text: `No files yet — upload link will be sent to ${ans._fileUploadEmail || customer.email || "the customer"}; production waits on files.` });
+    if (fs === "partial") allFlags.push({ qid: "_", type: "info", text: "Partial files — prepress requested before proof." });
+    if (fs === "design") allFlags.push({ qid: "_", type: "info", text: "Design requested — adds design step + time before proof; pricing preliminary until hours confirmed." });
+    if (fs === "catalog") allFlags.push({ qid: "_", type: "info", text: "Catalogue / template selection — no artwork upload needed." });
+    if (ans._sched?.siteSurveyWaived) allFlags.push({ qid: "_", type: "confirm", text: "Recommended site survey waived (rep override) — customer acknowledges on the quote." });
     // KB sub-batch 22–25 derived flags: production posture / partner attribution, site-survey
     // routing (always→auto-schedule, conditional→ask), size_constraints (seaming / oversize),
     // and install labor-line capture.
@@ -4006,7 +4016,8 @@ export default function App() {
     const status = (comp.specialist || comp.assess) ? "specialist" : blocking.length === 0 ? "clean" : "pending";
     const quantity = { originals: parseInt(ans._originals) || 0, copies: parseInt(ans._copies) || 0 };
     const clonedFrom = draft.clone ? { sku: draft.clone.fromSku, name: draft.clone.fromName } : null;
-    setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork: ans._partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom, soId: job.so ? `${job.so}-${p.length + 1}` : null }]);
+    const partArtwork = { send_link: "unknown", upload: "print_ready", partial: "print_ready", design: "needs_design", catalog: "catalog" }[fs] || ans._partArtwork;
+    setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom, soId: job.so ? `${job.so}-${p.length + 1}` : null }]);
     setDraft(null); setSelProd(null); setDueEdit(false);
   }
   function resetAll() {
@@ -4017,7 +4028,7 @@ export default function App() {
     setProjOpen(false);
     setNavConfirm(null);
     setQuoteView("rep"); setQuoteRecipient(""); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
-    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false });
+    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false });
     setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   }
 
@@ -4036,6 +4047,7 @@ export default function App() {
     let kbComp = comps[0] || {}, best = 0;
     for (const c of comps) { const name = String(c.name || "").toLowerCase(); const score = toks.filter((t) => name.includes(t)).length; if (score > best) { best = score; kbComp = c; } }
     const lkb = PRODUCT_KB[appKey] || {};
+    const ptl = partTimeline(appKey, a); // KB-transcribed lead times (CONFIG.leadTimes) + buffers
     return {
       product: {
         id: kbEntry?.id || appKey,
@@ -4064,6 +4076,10 @@ export default function App() {
         finishingId: Object.values(a._finishing || {}).flat().filter(Boolean)[0],
         indoorOutdoor: a.exposure || a.location_io || a.io,
         surveyTriggered: (SITE_SURVEY[appKey] || "never") === "conditional" && surveyConditionalTriggered(a),
+        filesState: a._filesState || "send_link",
+        siteSurveyWaived: !!a._sched?.siteSurveyWaived,
+        isRush: !!(ptl && ptl.shortfall > 0),
+        standardLeadDays: ptl ? ptl.needed : 0,
       },
       customer: { industry: customer.industry, installAddress: a._installAddr || null },
     };
@@ -4121,7 +4137,6 @@ export default function App() {
 
   function SpecSidebar() {
     const ans = draft?.answers || {};
-    const artLabel = CONFIG.artworkOptions.find((a) => a.value === ans._partArtwork)?.label;
     // P2-A: estimator request from the KB entry + resolved composition (shared builder).
     const estimateReq = buildEstimateReq(selProd, liveComp, ans, false);
     return (
@@ -4132,9 +4147,20 @@ export default function App() {
           {job.so && <div className="hb-line"><span className="k">SKU</span><span className="v">{job.so}-{products.length + 1}</span></div>}
           <div className="hb-line"><span className="k">Qty</span><span className={"v" + (qtyTotal(ans) > 0 ? "" : " pending")}>{qtyTotal(ans) > 0 ? `${qtyTotal(ans)} (${parseInt(ans._originals) || 0} new / ${parseInt(ans._copies) || 0} reprint)` : "pending"}</span></div>
           <div className="hb-line"><span className="k">Size</span><span className={"v" + (ans.dimensions?.mode ? "" : " pending")}>{ans.dimensions?.mode ? dimLabel(ans.dimensions, qtyTotal(ans)) : "pending"}</span></div>
-          {exposureQ && <div className="hb-line"><span className="k">In/Out</span><span className={"v" + (ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? "" : " pending")}>{ans[exposureQ.id] && ans[exposureQ.id] !== "unknown" ? ans[exposureQ.id] : "pending"}</span></div>}
+          {exposureQ && (() => {
+            const subs = PRODUCT_SUBSTRATES[selProd] || [];
+            const uc = (subs.find((s) => s.id === liveComp?.substrate) || subs[0])?.use_context || "";
+            const dir = /^outdoor/.test(uc) ? "Outdoor" : /^indoor|pop_retail/.test(uc) ? "Indoor" : null;
+            const cur = ans[exposureQ.id];
+            const curDir = /out|ext/i.test(cur || "") ? "Outdoor" : /in|int/i.test(cur || "") ? "Indoor" : null;
+            const atypical = dir && curDir && curDir !== dir;
+            return (<>
+              <div className="hb-line"><span className="k">In/Out</span><span className={"v" + (cur && cur !== "unknown" ? "" : " pending")}>{cur && cur !== "unknown" ? cur : "pending"}</span></div>
+              {atypical && <div className="hb-line"><span className="k" /><span className="v" style={{ color: "#E0B83A", fontSize: 11 }}>⚠ Atypical use</span></div>}
+            </>);
+          })()}
           <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
-          <div className="hb-line"><span className="k">Files</span><span className={"v" + (artLabel ? "" : " pending")}>{artLabel ? artLabel.split(" ").slice(0, 4).join(" ") : "pending"}</span></div>
+          <div className="hb-line"><span className="k">Files</span><span className="v">{FILES_LABEL[ans._filesState || "send_link"]}</span></div>
           {INSTALL_PRODUCTS.has(selProd) && (() => {
             const sc = ans._sched || {};
             const survey = surveyNeeded(selProd, ans);
@@ -4152,7 +4178,7 @@ export default function App() {
             ));
           })()}
           {ans._repNotes && <div className="hb-line"><span className="k">Rep notes</span><span className="v" style={{ fontStyle: "italic", color: "#B7C2CC" }}>{ans._repNotes}</span></div>}
-          {visibleQs.filter((q) => q.type !== "dimensions" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
+          {visibleQs.filter((q) => q.type !== "dimensions" && q.id !== "install" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
             let v = ans[q.id]; if (Array.isArray(v)) v = v.length ? v.join(", ") : "none";
             else { const o = q.options?.find((o) => o.value === ans[q.id]); v = o ? o.label.replace(/\(.*\)/, "").trim() : v; }
             return <div className="hb-line" key={q.id}><span className="k">{q.specLabel || q.label.split(/[?(]/)[0].trim()}</span><span className="v">{v}</span></div>;
@@ -4711,93 +4737,70 @@ export default function App() {
                   <div style={{ border: "1px solid var(--line)", background: "var(--paper2)", padding: "16px 16px 18px", marginBottom: 20 }}>
                     <p className="hb-q" style={{ fontSize: 15, marginBottom: 14 }}>The basics</p>
 
-                    {/* Quantity — inline new/reprint toggle. The qty input stays mounted in the same
-                        position across the toggle AND across Size-mode switches, so its value never
-                        visually resets; merging folds reprints into the single total (no loss). */}
+                    {/* Quantity — Originals + Copies always-visible (P-UX1). */}
                     <div style={{ marginBottom: 16 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 8 }}>
-                        <label style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)" }}>How many?</label>
-                        <button type="button" className="hb-btn ghost sm" onClick={() => {
-                          if (draft.answers._qtySplit) {
-                            const total = qtyTotal(draft.answers);
-                            if (total > 0) setBasic("_originals", String(total));
-                            setBasic("_copies", "0");
-                            setBasic("_qtySplit", false);
-                          } else { setBasic("_qtySplit", true); }
-                        }}>{draft.answers._qtySplit ? "✕ Merge to one quantity" : "Includes reprints? Split new vs. reprint →"}</button>
-                      </div>
-                      <div className="hb-row" style={{ maxWidth: draft.answers._qtySplit ? "none" : 160 }}>
-                        <div className="hb-field">
-                          {draft.answers._qtySplit && <label>New designs<button className="hb-iq" onClick={() => openInfo("New designs vs. reprints", "New designs = unique files that each need setup and a proof. One part can have several — e.g. a sign with 3 different design layers = 3 new designs. Reprints = more of an existing design (no new setup).")}>i</button></label>}
+                      <div className="hb-row" style={{ maxWidth: 280 }}>
+                        <div className="hb-field" style={{ maxWidth: 130 }}>
+                          <label>Originals<button className="hb-iq" onClick={() => openInfo("Originals", "Unique files that each need setup and a proof. One part can have several — e.g. a sign with 3 different design layers = 3 new designs.")}>i</button></label>
                           <input value={draft.answers._originals} onChange={(e) => setBasic("_originals", e.target.value.replace(/[^0-9]/g, ""))} placeholder="1" />
                         </div>
-                        {draft.answers._qtySplit && (
-                          <div className="hb-field"><label>Reprints</label><input value={draft.answers._copies} onChange={(e) => setBasic("_copies", e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" /></div>
-                        )}
-                      </div>
-                      {qtyTotal(draft.answers) > 0 && <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>Total: <b style={{ color: "var(--ink)" }}>{qtyTotal(draft.answers)} piece(s)</b>{draft.answers._qtySplit ? ` — ${parseInt(draft.answers._originals) || 0} new + ${parseInt(draft.answers._copies) || 0} reprint(s)` : ""}</div>}
-                    </div>
-
-                    {/* Size */}
-                    <div style={{ marginBottom: 16 }}>
-                      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 5 }}>Size</label>
-                      <DimInput value={draft.answers.dimensions} totalQty={qtyTotal(draft.answers)} productKey={selProd} onChange={setDims} />
-                    </div>
-
-                    {/* Interior / exterior — only where it applies */}
-                    {exposureQ && (
-                      <div style={{ marginBottom: 16 }}>
-                        <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>{exposureQ.label}</label>
-                        <div className="hb-opts">
-                          {exposureQ.options.map((o) => {
-                            const sel = draft.answers[exposureQ.id] === o.value || (o.isUnknown && draft.answers[exposureQ.id] === "unknown");
-                            return (
-                              <div key={o.value} className={"hb-opt" + (sel ? " sel" : "") + (o.isUnknown ? " unk" : "") + (o.routeOut ? " routeout" : "")} onClick={() => answer(exposureQ.id, o.value, exposureQ)}>
-                                <span><span className="lab">{o.label}</span>{o.note && <span className="note">{o.note}</span>}</span>
-                              </div>
-                            );
-                          })}
+                        <div className="hb-field" style={{ maxWidth: 130 }}>
+                          <label>Copies<button className="hb-iq" onClick={() => openInfo("Copies", "More of an existing design — no new setup or proof needed.")}>i</button></label>
+                          <input value={draft.answers._copies} onChange={(e) => setBasic("_copies", e.target.value.replace(/[^0-9]/g, ""))} placeholder="0" />
                         </div>
-                        {exposureQ.unknown === "proxy" && draft.answers[exposureQ.id] === "unknown" && !draft.answers["__proxy_" + exposureQ.id] && (
-                          <div className="hb-proxy"><div className="pi">{exposureQ.proxy.intro}</div>
-                            {exposureQ.proxy.questions.map((pq) => (
-                              <div key={pq.id}><div className="pq">{pq.label}</div><div className="hb-opts">
-                                {pq.options.map((po) => { const psel = draft.answers["__px_" + exposureQ.id + "_" + pq.id] === po.value; return <div key={po.value} className={"hb-opt" + (psel ? " sel" : "")} onClick={() => answerProxy(exposureQ, pq.id, po.value)}><span className="lab">{po.label}</span></div>; })}
-                              </div></div>
-                            ))}
-                          </div>
-                        )}
-                        {draft.answers["_guess_" + exposureQ.id] && <div className="hb-mono" style={{ marginTop: 6, fontSize: 11, color: "var(--accent-d)" }}>Pre-filled from {customer.name || "the customer"}'s industry ({customer.industry}) — confirm or change</div>}
                       </div>
-                    )}
-
-                    {/* Per-part files */}
-                    <div className="hb-field">
-                      <label>Files for this part</label>
-                      <select value={draft.answers._partArtwork} onChange={(e) => setBasic("_partArtwork", e.target.value)}>
-                        <option value="">— select —</option>
-                        {CONFIG.artworkOptions.filter((a) => a.value !== "catalog" || productSupportsCatalog(selProd)).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-                      </select>
+                      {qtyTotal(draft.answers) > 0 && <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>Total: <b style={{ color: "var(--ink)" }}>{qtyTotal(draft.answers)} pc{qtyTotal(draft.answers) > 1 ? "s" : ""}</b> ({parseInt(draft.answers._originals) || 0} new + {parseInt(draft.answers._copies) || 0} reprint)</div>}
                     </div>
-                    {/* Rep needs HONBLUE design help → SKU notice (non-blocking) */}
-                    {draft.answers._partArtwork === "needs_design" && (
-                      <div style={{ marginTop: 10, padding: "9px 12px", borderLeft: "3px solid var(--accent-d)", background: "#F4EAD4", fontSize: 12, lineHeight: 1.45, color: "#5A3F0E", display: "flex", gap: 10, alignItems: "flex-start" }}>
-                        <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".08em", padding: "2px 6px", background: "var(--accent-d)", color: "var(--paper2)", flexShrink: 0, marginTop: 1 }}>NOTICE</span>
-                        <span>Hourly design rate SKU automatically appended to this line item. Notification will route to the Design Team.</span>
-                      </div>
-                    )}
-                    {/* Rep HAS the files → mock uploader */}
-                    {draft.answers._partArtwork === "print_ready" && (
-                      <div style={{ marginTop: 10, border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
-                        <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span><HoverHelp>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</HoverHelp></div>
-                      </div>
-                    )}
-                    {/* Rep does NOT have files yet → pre-checked email-a-link */}
-                    {draft.answers._partArtwork === "unknown" && (
-                      <label className="hb-opt" style={{ marginTop: 10, cursor: "pointer", background: draft.answers._emailUploader !== false ? "var(--white)" : "var(--paper2)", borderColor: draft.answers._emailUploader !== false ? "var(--ink)" : "var(--line)" }} onClick={() => setBasic("_emailUploader", draft.answers._emailUploader === false)}>
-                        <span><span className="lab">{draft.answers._emailUploader !== false ? "☑" : "☐"} Email the customer a secure file-upload link <HoverHelp>Pre-checked — sends an upload link so the customer can send files directly. Production waits on files either way.</HoverHelp></span></span>
-                      </label>
-                    )}
+
+                    {/* Size — compact W/H; disclaimer behind the (i). */}
+                    <div style={{ marginBottom: 16 }}>
+                      <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 5 }}>Size<button className="hb-iq" onClick={() => openInfo("Size", "Enter measurements for the quote. The client confirms final measurements when they approve the quote. For survey-required products, enter rough dimensions — final dimensions come from the HONBLUE site survey.")}>i</button></label>
+                      <DimInput value={draft.answers.dimensions} totalQty={qtyTotal(draft.answers)} productKey={selProd} onChange={setDims} survey={draft.answers._sched} onSurvey={(patch) => setBasic("_sched", { ...(draft.answers._sched || {}), ...patch })} />
+                    </div>
+
+                    {/* Per-part files — 4-state taxonomy, "send link" default (P-UX1). */}
+                    {(() => {
+                      const fs = draft.answers._filesState || "send_link";
+                      const opts = [
+                        { v: "send_link", label: "Send customer a link to upload" },
+                        { v: "upload", label: "Print-ready files (upload here)" },
+                        { v: "partial", label: "Some files (prepress requested)" },
+                        { v: "design", label: "Design requested" },
+                      ];
+                      if (productSupportsCatalog(selProd)) opts.push({ v: "catalog", label: "Catalogue or template" });
+                      return (
+                        <div>
+                          <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Files for this part</label>
+                          <div className="hb-pills" style={{ marginBottom: 4 }}>
+                            {opts.map((o) => <button key={o.v} type="button" className={"hb-pill-btn" + (fs === o.v ? " sel" : "")} onClick={() => setBasic("_filesState", o.v)}>{o.label}</button>)}
+                          </div>
+                          {fs === "send_link" && (
+                            <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Send upload link to</label><input value={draft.answers._fileUploadEmail ?? (customer.email || "")} onChange={(e) => setBasic("_fileUploadEmail", e.target.value)} placeholder="name@company.com" /></div>
+                          )}
+                          {fs === "upload" && (
+                            <div style={{ marginTop: 8, border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
+                              <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span><HoverHelp>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</HoverHelp></div>
+                            </div>
+                          )}
+                          {fs === "partial" && (
+                            <div style={{ marginTop: 8 }}>
+                              <div style={{ border: "1.5px dashed var(--line)", background: "var(--white)", padding: "14px 16px", textAlign: "center" }}><div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag the files you have, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span></div></div>
+                              <div className="hb-field" style={{ marginTop: 8 }}><label>What's needed for prepress?</label><textarea value={draft.answers._prepressNotes || ""} onChange={(e) => setBasic("_prepressNotes", e.target.value)} placeholder="e.g. logo is low-res, need vector; bleed not set up" style={{ minHeight: 50 }} /></div>
+                            </div>
+                          )}
+                          {fs === "design" && (
+                            <div style={{ marginTop: 8 }}>
+                              <div className="hb-notice" style={{ fontSize: 12, marginBottom: 8 }}>Design adds production time and pricing is preliminary until hours are confirmed.</div>
+                              <div style={{ border: "1.5px dashed var(--line)", background: "var(--white)", padding: "14px 16px", textAlign: "center" }}><div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Optional — drag reference images, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span></div></div>
+                              <div className="hb-field" style={{ marginTop: 8 }}><label>Describe the design ask</label><textarea value={draft.answers._designNotes || ""} onChange={(e) => setBasic("_designNotes", e.target.value)} placeholder="What should the design accomplish? Brand colors, references, must-haves." style={{ minHeight: 50 }} /></div>
+                            </div>
+                          )}
+                          {fs === "catalog" && (
+                            <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Catalogue / template selection</label><input value={draft.answers._catalogSku || ""} onChange={(e) => setBasic("_catalogSku", e.target.value)} placeholder="e.g. Fasara SH2FGCH Charcoal" /></div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                   {/* ===== END BASICS ===== */}
 
@@ -4805,9 +4808,37 @@ export default function App() {
 
                   {basicsComplete && <p className="hb-h" style={{ borderTop: "1px dashed var(--line)", paddingTop: 16 }}>About this {PRODUCTS[selProd].label.toLowerCase()}</p>}
 
+                  {/* Indoor / Outdoor — dropdown (moved from Basics, P-UX1). Smart default from
+                      the resolved substrate's KB use_context; atypical-use chip when changed. */}
+                  {basicsComplete && exposureQ && (() => {
+                    const subs = PRODUCT_SUBSTRATES[selProd] || [];
+                    const uc = (subs.find((s) => s.id === liveComp?.substrate) || subs[0])?.use_context || "";
+                    const dir = /^outdoor/.test(uc) ? "Outdoor" : /^indoor|pop_retail/.test(uc) ? "Indoor" : null; // null = ambiguous
+                    const dirOf = (o) => /out|ext/i.test(o.value + " " + o.label) ? "Outdoor" : /in|int/i.test(o.value + " " + o.label) ? "Indoor" : null;
+                    const opts = exposureQ.options.filter((o) => !o.isUnknown);
+                    const defOpt = dir ? opts.find((o) => dirOf(o) === dir) : null;
+                    const cur = draft.answers[exposureQ.id] || (defOpt ? defOpt.value : "");
+                    const curDir = dirOf({ value: cur, label: "" });
+                    const atypical = dir && curDir && curDir !== dir;
+                    return (
+                      <div style={{ marginBottom: 18 }}>
+                        <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Indoor / Outdoor</label>
+                        <select value={cur} onChange={(e) => setBasic(exposureQ.id, e.target.value)} style={{ maxWidth: 240 }}>
+                          {!dir && <option value="">— select —</option>}
+                          {opts.map((o) => <option key={o.value} value={o.value}>{dirOf(o) || o.label}</option>)}
+                        </select>
+                        {atypical && <div style={{ marginTop: 6, display: "inline-block", fontSize: 11, color: "var(--warn)", background: "#FBE9DD", border: "1px solid var(--warn)", borderRadius: 4, padding: "2px 8px" }}>Atypical use — substrate recommendation will adjust</div>}
+                      </div>
+                    );
+                  })()}
+
                   {basicsComplete && visibleQs.map((q, i) => {
                     if (i > activeIndex) return null;
                     const ans = draft.answers, answered = i < activeIndex;
+                    // P-UX1 render-mode audit: binary/ternary with no option notes → dropdown;
+                    // option notes carry meaning → keep pill/opt rows. (q.render overrides.)
+                    const realOpts = q.options.filter((o) => !o.isUnknown);
+                    const asDropdown = q.render ? q.render === "dropdown" : (q.type === "single" && !q.proxy && realOpts.length <= 3 && realOpts.every((o) => !o.note && !o.routeOut));
                     return (
                       <div key={q.id} style={{ opacity: answered ? 0.55 : 1, marginBottom: 22, borderBottom: i === activeIndex ? "none" : "1px dotted var(--line2)", paddingBottom: i === activeIndex ? 4 : 0 }}>
                         <p className="hb-q" style={{ fontSize: 16 }}>{q.label}
@@ -4820,7 +4851,13 @@ export default function App() {
                         </p>
                         {q.help && !answered && <p className="hb-help">{q.help}</p>}
                         {draft.answers["_guess_" + q.id] && !answered && <p className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d)", marginTop: -6, marginBottom: 10 }}>Pre-filled from {customer.name || "the customer"}'s industry ({customer.industry}) — confirm or change</p>}
-                        {q.type === "single" && q.pill && (
+                        {q.type === "single" && asDropdown && (
+                          <select value={ans[q.id] || ""} onChange={(e) => answer(q.id, e.target.value, q)} style={{ maxWidth: 300 }}>
+                            <option value="">— select —</option>
+                            {q.options.map((o) => <option key={o.value} value={o.value}>{o.isUnknown ? "Not sure" : o.label}</option>)}
+                          </select>
+                        )}
+                        {q.type === "single" && !asDropdown && q.pill && (
                           <div className="hb-pills">
                             {q.options.map((o) => {
                               const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
@@ -4828,13 +4865,13 @@ export default function App() {
                                 <button key={o.value} type="button"
                                   className={"hb-pill-btn" + (sel ? " sel" : "") + (o.isUnknown ? " unk" : "") + (o.routeOut ? " routeout" : "")}
                                   onClick={() => answer(q.id, o.value, q)}>
-                                  {o.label}
+                                  {o.label}{o.note && <button className="hb-iq" onClick={(e) => { e.stopPropagation(); openInfo(o.label, o.note); }}>i</button>}
                                 </button>
                               );
                             })}
                           </div>
                         )}
-                        {q.type === "single" && !q.pill && (
+                        {q.type === "single" && !asDropdown && !q.pill && (
                           <div className="hb-opts">
                             {q.options.map((o) => {
                               const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
@@ -5621,6 +5658,13 @@ export default function App() {
                       </div>
                     );
                   })}
+                  {/* P-UX1: upload action card — items where files come from the customer (send-link). */}
+                  {products.some((p) => (p.answers._filesState || "send_link") === "send_link") && (
+                    <div style={{ marginTop: 14, border: "1px solid var(--accent-d)", background: "#F4EAD4", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                      <div style={{ fontSize: 13, color: "#5A3F0E" }}><b>📎 Upload your files</b> — we'll print from your artwork. Send files for {products.filter((p) => (p.answers._filesState || "send_link") === "send_link").length} item(s) so production can begin.</div>
+                      <button type="button" className="hb-btn sm" onClick={() => alert("Mock — opens the secure upload portal for this job.")}>Open upload link →</button>
+                    </div>
+                  )}
                   <p className="hb-help" style={{ marginTop: 12, marginBottom: 0 }}>Lifespans are typical Hawaii ranges — UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.</p>
                   {products.some((p) => !p.custom && kbLowConfidence(p.product)) && <p className="hb-help" style={{ marginTop: 6, marginBottom: 0 }}>* Subject to confirmation by your rep.</p>}
                 </div>
@@ -5676,9 +5720,12 @@ export default function App() {
                   // P1-E/P1-F: any product committed as a hard-date conditional install requires
                   // the customer to acknowledge install timing is subject to survey confirmation.
                   const anyConditionalInstall = products.some((p) => p.answers?._sched?.installConditional === true);
+                  // P-UX1: any product where the recommended site survey was waived (rep override).
+                  const anySurveyWaived = products.some((p) => p.answers?._sched?.siteSurveyWaived === true);
                   const allOpsAcked = operationalAcks.site && operationalAcks.dryRun && operationalAcks.terms
                     && (!selfMeasured || (operationalAcks.measure && operationalAcks.substrate && operationalAcks.structural))
-                    && (!anyConditionalInstall || operationalAcks.installConditional);
+                    && (!anyConditionalInstall || operationalAcks.installConditional)
+                    && (!anySurveyWaived || operationalAcks.siteSurveyWaived);
                   const canSubmitMaster = isQuoteReadyForSignOff && allOpsAcked;
                   const lockMsg = !isQuoteReadyForSignOff
                     ? "Please approve or flag each job part above to unlock final quote submission."
@@ -5705,6 +5752,12 @@ export default function App() {
                           <label>
                             <input type="checkbox" checked={operationalAcks.installConditional} onChange={() => setOperationalAcks((o) => ({ ...o, installConditional: !o.installConditional }))} />
                             <span>I understand install timing is subject to site survey confirmation. If the survey reveals scope issues, install may need to be rescheduled.</span>
+                          </label>
+                        )}
+                        {anySurveyWaived && (
+                          <label>
+                            <input type="checkbox" checked={operationalAcks.siteSurveyWaived} onChange={() => setOperationalAcks((o) => ({ ...o, siteSurveyWaived: !o.siteSurveyWaived }))} />
+                            <span>I understand we have chosen to skip the recommended site survey for this part. HONBLUE is not responsible for issues that arise from spec changes that a site survey would have caught (final dimensions, surface condition, access constraints).</span>
                           </label>
                         )}
                         {selfMeasured && (
@@ -5957,18 +6010,29 @@ function SlotCalendar({ value, onChange, maxDate, single = false }) {
   );
 }
 
-function DimInput({ value, totalQty, productKey, onChange }) {
+function DimInput({ value, totalQty, productKey, onChange, survey, onSurvey }) {
   const v = value || {};
   // KB-driven: the product's site_survey.requirement decides whether a HONBLUE survey is needed.
   const req = SITE_SURVEY[productKey] || "never";
   const forcedSurvey = req === "always";
-  const effMode = forcedSurvey ? "survey" : (v.mode === "survey" ? "survey" : "measured");
+  // P-UX1: conditional auto-trigger (large-format ≥120in / 10ft side). Rep can override;
+  // unchecking an auto-triggered survey waives it (→ customer acknowledgement on the quote).
+  const autoTriggered = req === "conditional" && Math.max(parseFloat(v.w_in) || 0, parseFloat(v.h_in) || 0) >= 120;
+  const waived = !!survey?.siteSurveyWaived;
+  const surveyOn = forcedSurvey || (autoTriggered ? !waived : v.mode === "survey");
+  const effMode = surveyOn ? "survey" : "measured";
   const set = (patch) => onChange({ ...v, mode: effMode, ...patch });
   const setMode = (m) => onChange({ ...v, mode: m });
   const sqft = computeSqft(v, totalQty);
   const precision = productKey === "wallpaper";
   const conditions = PRODUCT_KB[productKey]?.site_survey?.conditions;
   const num = (s) => s.replace(/[^0-9.]/g, "");
+  // Keep dimensions.mode in sync with the auto/waive state (so downstream + commit are correct).
+  useEffect(() => {
+    if (forcedSurvey || !autoTriggered) return;
+    if (!waived && v.mode !== "survey") onChange({ ...v, mode: "survey" });
+    if (waived && v.mode === "survey") onChange({ ...v, mode: "measured" });
+  }, [autoTriggered, waived]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div>
       {forcedSurvey ? (
@@ -5977,26 +6041,23 @@ function DimInput({ value, totalQty, productKey, onChange }) {
             ? <><b>Wallcovering is precision-critical.</b> Per the KB this product <b>always requires a HONBLUE site survey</b> — a 1–2 in error ruins a panel run. Enter rough measurements for the preliminary quote; final dimensions come from the survey.</>
             : <>Per the KB this product <b>always requires a HONBLUE site survey</b>{conditions ? ` — ${conditions}` : "."} Enter rough measurements for the preliminary estimate; final dimensions are confirmed on the survey.</>}
         </div>
-      ) : (
-        <div className="hb-mono" style={{ fontSize: 11.5, color: "var(--ink2)", marginBottom: 10, lineHeight: 1.5 }}>
-          Enter measurements for the quote. <b style={{ color: "var(--ink)" }}>The client confirms final measurements when they approve the quote.</b>
-          {req === "conditional" && (
-            <div style={{ marginTop: 6 }}>
-              {conditions && <div style={{ marginBottom: 4 }}>A site survey may be advisable: {conditions}</div>}
-              <label style={{ display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" }}>
-                <input type="checkbox" checked={v.mode === "survey"} onChange={() => setMode(v.mode === "survey" ? "measured" : "survey")} />
-                <span>This one needs a HONBLUE site survey</span>
-              </label>
-            </div>
-          )}
+      ) : req === "conditional" ? (
+        <div style={{ fontSize: 12, color: "var(--ink2)", marginBottom: 10, lineHeight: 1.5 }}>
+          <label style={{ display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" }}>
+            <input type="checkbox" checked={surveyOn} onChange={() => { if (autoTriggered) onSurvey?.({ siteSurveyWaived: !waived }); else setMode(v.mode === "survey" ? "measured" : "survey"); }} />
+            <span>This one needs a HONBLUE site survey</span>
+          </label>
+          {autoTriggered && !waived && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--warn)" }}>Auto: large-format install</span>}
+          {autoTriggered && waived && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--stop)" }}>Survey waived (rep override) — customer acknowledges on the quote</span>}
+          {!autoTriggered && v.mode === "survey" && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--ink2)" }}>Manual: rep flagged</span>}
         </div>
-      )}
-      <div className="hb-row">
-        <div className="hb-field">
+      ) : null}
+      <div className="hb-row" style={{ maxWidth: 280 }}>
+        <div className="hb-field" style={{ maxWidth: 130 }}>
           <label>{effMode === "survey" ? "Rough width" : "Width"}</label>
           <div style={{ position: "relative" }}><input value={v.w_in || ""} onChange={(e) => set({ w_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
         </div>
-        <div className="hb-field">
+        <div className="hb-field" style={{ maxWidth: 130 }}>
           <label>{effMode === "survey" ? "Rough height" : "Height"}</label>
           <div style={{ position: "relative" }}><input value={v.h_in || ""} onChange={(e) => set({ h_in: num(e.target.value) })} placeholder="0" style={{ width: "100%" }} /><span style={{ position: "absolute", right: 12, top: 11, fontSize: 12, color: "var(--ink2)", fontFamily: "IBM Plex Mono, monospace", pointerEvents: "none" }}>in</span></div>
         </div>
