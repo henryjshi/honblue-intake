@@ -18,6 +18,7 @@ const CUSTOMER_REASON = {
   hybrid: "once we confirm the partner-produced portion",
   complexity: "once we finalize the custom scope",
   custom: "your rep will confirm before production begins",
+  design: "once we finalize design hours",
   generic: "once we finalize the details",
 };
 
@@ -66,8 +67,18 @@ export function getEstimate(req) {
   // STATE 1 — AUTO-PRICED
   else { state = "PRICED"; }
 
-  if (state === "PRICED") return { state, amount: base, breakdown, source: "stub" };
+  // Design files → at least PRELIMINARY (hours pending review).
+  if (formAnswers.filesState === "design" && state === "PRICED") { state = "PRELIMINARY"; kind = "design"; reasonText = "Design hours pending review"; }
+  // Site survey waived (rep override) → annotate rep reason; state unchanged.
+  if (formAnswers.siteSurveyWaived) reasonText = (reasonText ? reasonText + " · " : "") + "Site survey waived (rep override)";
+
+  // Rush surcharge (estimator-supplied). 30% on the mock base; bumps amount/range.
+  const rush = !!formAnswers.isRush;
+  const rushSurcharge = rush ? { pct: 30, amount: Math.round(base * 0.30) } : undefined;
+  const bump = rush ? 1.3 : 1;
+
+  if (state === "PRICED") return { state, amount: Math.round(base * bump), breakdown, ...(rushSurcharge ? { rushSurcharge } : {}), source: "stub" };
   const reasonCustomerFacing = CUSTOMER_REASON[kind] || CUSTOMER_REASON.generic;
-  if (state === "PRELIMINARY") return { state, rangeLow: Math.round(base * 0.8), rangeHigh: Math.round(base * 1.2), reasonText, reasonCustomerFacing, breakdown, source: "stub" };
+  if (state === "PRELIMINARY") return { state, rangeLow: Math.round(base * 0.8 * bump), rangeHigh: Math.round(base * 1.2 * bump), reasonText, reasonCustomerFacing, breakdown, ...(rushSurcharge ? { rushSurcharge } : {}), source: "stub" };
   return { state, reasonText, reasonCustomerFacing, breakdown, source: "stub" };
 }
