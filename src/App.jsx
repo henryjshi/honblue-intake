@@ -306,7 +306,7 @@ const usd = (x) => USD0.format(Math.round(Number(x) || 0));
 // customerReasonText moved to src/lib/scrub.js (imported above) so the scrub test can use it.
 
 // P-UX1: Live Spec files line label per 4-state taxonomy.
-const FILES_LABEL = { print_ready: "Print-ready", send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalogue selection", none: "No files needed" };
+const FILES_LABEL = { print_ready: "Print-ready", send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalog selection", none: "No files needed" };
 
 // P2-B: Review pill (light-card) styling per pricing state.
 const REVIEW_STATE = {
@@ -3203,6 +3203,7 @@ function UseCaseProgramPicker({ industryLabel, job, setJob }) {
     : null;
   const [showAll, setShowAll] = useState(false);
   const [otherOpen, setOtherOpen] = useState(job.useCaseId === "other");
+  const [timedOut, setTimedOut] = useState(false); // Bug 4: 5s fallback to static options
 
   const industryQ = useQuery({
     queryKey: queryKeys.entry("industry", industryId || "none"),
@@ -3217,6 +3218,21 @@ function UseCaseProgramPicker({ industryLabel, job, setJob }) {
       queryFn: () => fetchEntry("useCase", id),
     })),
   });
+
+  const loading = !!industryId && industryQ.isLoading;
+  // Bug 4: after 5s of loading, fall back to the static options (query keeps resolving in
+  // the background; real pills replace the fallback if/when it lands).
+  useEffect(() => {
+    if (!loading) { setTimedOut(false); return; }
+    const t = setTimeout(() => setTimedOut(true), 5000);
+    return () => clearTimeout(t);
+  }, [loading]);
+  // Bug 4: report loading up so the parent can disable NEXT (cleared once we time out — the
+  // rep can continue with the static options).
+  useEffect(() => {
+    const v = loading && !timedOut;
+    setJob((j) => (j._programsLoading === v ? j : { ...j, _programsLoading: v }));
+  }, [loading, timedOut, setJob]);
 
   if (!industryId) return null; // no industry set in Stage 1 → hide the entire section
 
@@ -3256,9 +3272,10 @@ function UseCaseProgramPicker({ industryLabel, job, setJob }) {
         Is this part of a recognized program?
         <HoverHelp>KB-driven from the customer's industry ({industryLabel}) — these are the programs / buying occasions HONBLUE recognizes for this segment. Optional; pick one if this job is part of one.</HoverHelp>
       </label>
-      {industryQ.isLoading && <p className="hb-mono" style={{ fontSize: 11, color: "var(--ink2)", margin: "0 0 8px" }}>Loading programs…</p>}
       {industryQ.isError && <p className="hb-mono" style={{ fontSize: 11, color: "var(--accent-d, #b00)", margin: "0 0 8px" }}>Couldn't load programs for this industry.</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        {/* Bug 4: skeleton pills while loading (pre-timeout); same size as real pills, no layout jump. */}
+        {loading && !timedOut && [0, 1, 2, 3].map((i) => <span key={"sk" + i} className="pill-skeleton" style={{ width: [120, 96, 140, 104][i] }} />)}
         {shown.map((uc) => (
           <button key={uc.id} type="button" onClick={() => pick(uc.id)} style={chipStyle(job.useCaseId === uc.id)}>{uc.label}</button>
         ))}
@@ -3271,6 +3288,8 @@ function UseCaseProgramPicker({ industryLabel, job, setJob }) {
         <button type="button" onClick={() => pick("standalone")} style={chipStyle(job.useCaseId === "standalone")}>None of these / Standalone</button>
         <button type="button" onClick={() => pick("other")} style={chipStyle(job.useCaseId === "other")}>Other (describe)</button>
       </div>
+      {/* Bug 4: 5s timeout fallback note — static options remain usable; pills appear if the fetch lands later. */}
+      {loading && timedOut && <p className="hb-mono" style={{ fontSize: 11, color: "var(--ink2)", margin: "8px 0 0" }}>Couldn't load program suggestions — you can continue.</p>}
       {otherOpen && (
         <div className="hb-field" style={{ marginTop: 10, maxWidth: 460 }}>
           <input value={job.useCaseOther || ""} onChange={(e) => setJob({ ...job, useCaseId: "other", useCaseOther: e.target.value })} placeholder="Describe the program / project type" />
@@ -3634,7 +3653,7 @@ export default function App() {
   }
   // promote one scoped item into the full spec, carrying what we roughly know
   function promoteScopeItem(item) {
-    const ans = { _partDue: job.targetDate || "", _originals: /^\d+$/.test(String(item.qty || "")) ? String(item.qty) : "", _copies: "0", _partArtwork: "" };
+    const ans = { _partDue: job.targetDate || "", _originals: /^\d+$/.test(String(item.qty || "")) ? String(item.qty) : "1", _copies: "0", _partArtwork: "" };
     const inst = deriveInstall(job.delivery); if (inst) ans.install = inst;
     if (item.notes) ans._scopeNotes = item.notes;
     if (item.io === "in" || item.io === "out") {
@@ -3667,7 +3686,9 @@ export default function App() {
   }
 
   function startProduct(key) {
-    const ans = { _partDue: job.targetDate || "", _originals: "", _copies: "0", _partArtwork: "" };
+    // Bug 2: default ORIGINALS to 1 (not "") so QTY reads "1 pc (1 new + 0 reprint)" on mount
+    // and the basics gate is satisfied without the rep touching the qty fields.
+    const ans = { _partDue: job.targetDate || "", _originals: "1", _copies: "0", _partArtwork: "" };
     // who installs is often already known from the job's fulfillment choice — pre-fill it
     const inst = deriveInstall(job.delivery);
     if (inst) ans.install = inst;
@@ -3892,7 +3913,7 @@ export default function App() {
     if (nf.needsFiles && nf.delivery === "send_link") allFlags.push({ qid: "_", type: "confirm", text: `No files yet — upload link will be sent to ${ans._fileUploadEmail || customer.email || "the customer"}; production waits on files.` });
     if (fs === "partial") allFlags.push({ qid: "_", type: "info", text: "Partial files — prepress requested before proof." });
     if (fs === "design") allFlags.push({ qid: "_", type: "info", text: "Design requested — adds design step + time before proof; pricing preliminary until hours confirmed." });
-    if (fs === "catalog") allFlags.push({ qid: "_", type: "info", text: "Catalogue / template selection — no artwork upload needed." });
+    if (fs === "catalog") allFlags.push({ qid: "_", type: "info", text: "Catalog / template selection — no artwork upload needed." });
     if (fs === "none") allFlags.push({ qid: "_", type: "info", text: "No files needed — install / handling only (no artwork)." });
     if (ans._sched?.siteSurveyWaived) allFlags.push({ qid: "_", type: "confirm", text: "Recommended site survey waived (rep override) — customer acknowledges on the quote." });
     // KB sub-batch 22–25 derived flags: production posture / partner attribution, site-survey
@@ -4563,16 +4584,16 @@ export default function App() {
                 <b style={{ fontWeight: "var(--fw-value-critical)" }}>{dateRead.avail} working days out.</b> {dateRead.band} <span style={{ opacity: .85 }}>Exact rush is calculated per product as you spec.</span>
               </div>
             ))}
-            {job.targetDate && (
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: "var(--ls-label)", color: "var(--ink2)", marginBottom: 8 }}>Is that date firm?</label>
-                <div className="hb-toggle" style={{ marginTop: 0, maxWidth: 360 }}>
-                  <button className={job.dateMode === "firm" ? "on" : ""} onClick={() => setJob({ ...job, dateMode: "firm" })}>Firm — can't slip</button>
-                  <button className={job.dateMode === "flexible" ? "on" : ""} onClick={() => setJob({ ...job, dateMode: "flexible" })}>Some flexibility</button>
-                </div>
-                <p className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>{job.dateMode === "firm" ? "Treated as a hard deadline — drives rush and feasibility." : "We'll target it but have room to negotiate if production needs it."}</p>
+            {/* Bug 3: render unconditionally (was gated on job.targetDate, so it vanished on
+                reload/reset before a date was typed). dateMode defaults to "flexible". */}
+            <div style={{ marginBottom: 14 }}>
+              <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: "var(--ls-label)", color: "var(--ink2)", marginBottom: 8 }}>Is that date firm?</label>
+              <div className="hb-toggle" style={{ marginTop: 0, maxWidth: 360 }}>
+                <button className={job.dateMode === "firm" ? "on" : ""} onClick={() => setJob({ ...job, dateMode: "firm" })}>Firm — can't slip</button>
+                <button className={job.dateMode === "flexible" ? "on" : ""} onClick={() => setJob({ ...job, dateMode: "flexible" })}>Some flexibility</button>
               </div>
-            )}
+              <p className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>{job.dateMode === "firm" ? "Treated as a hard deadline — drives rush and feasibility." : "We'll target it but have room to negotiate if production needs it."}</p>
+            </div>
             {/* P-UX3: job-level default delivery — products inherit this on Stage 3 (one-click override). */}
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: "var(--ls-label)", color: "var(--ink2)", marginBottom: 8 }}>Default delivery for this job</label>
@@ -4618,7 +4639,7 @@ export default function App() {
               </div>
             )}
             {/* delivery is no longer a Stage-2 gate (moved to per-product in P1-F) */}
-            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(0)}>← Back</button><button className="hb-btn" onClick={() => setStage(2)}>{mode === "scope" ? "Next: What do they want? →" : "Next: Products →"}</button></div>
+            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(0)}>← Back</button><button className="hb-btn" disabled={!!job._programsLoading} title={job._programsLoading ? "Loading program suggestions…" : undefined} onClick={() => setStage(2)}>{mode === "scope" ? "Next: What do they want? →" : "Next: Products →"}</button></div>
           </div>
           );
         })()}
@@ -4895,7 +4916,7 @@ export default function App() {
                             </div>
                           )}
                           {q === "catalog" && (
-                            <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Catalogue / template selection</label><input value={draft.answers._catalogSku || ""} onChange={(e) => setBasic("_catalogSku", e.target.value)} placeholder="e.g. Fasara SH2FGCH Charcoal" /></div>
+                            <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Catalog / template selection</label><input value={draft.answers._catalogSku || ""} onChange={(e) => setBasic("_catalogSku", e.target.value)} placeholder="e.g. Fasara SH2FGCH Charcoal" /></div>
                           )}
                           {/* Notes to Prepress / Design — print-ready / partial / design AND no-files
                               (replaces the old "what's being installed" line); styled like Notes to Planner. */}
@@ -4925,7 +4946,7 @@ export default function App() {
                     const uc = (subs.find((s) => s.id === liveComp?.substrate) || subs[0])?.use_context || "";
                     const dir = /^outdoor/.test(uc) ? "Outdoor" : /^indoor|pop_retail/.test(uc) ? "Indoor" : null; // null = ambiguous
                     const dirOf = (o) => /out|ext/i.test(o.value + " " + o.label) ? "Outdoor" : /in|int/i.test(o.value + " " + o.label) ? "Indoor" : null;
-                    const opts = exposureQ.options.filter((o) => !o.isUnknown);
+                    const opts = (exposureQ?.options || []).filter((o) => !o.isUnknown);
                     const defOpt = dir ? opts.find((o) => dirOf(o) === dir) : null;
                     const cur = draft.answers[exposureQ.id] || (defOpt ? defOpt.value : "");
                     const curDir = dirOf({ value: cur, label: "" });
@@ -4947,7 +4968,9 @@ export default function App() {
                     const ans = draft.answers, answered = i < activeIndex;
                     // P-UX1 render-mode audit: binary/ternary with no option notes → dropdown;
                     // option notes carry meaning → keep pill/opt rows. (q.render overrides.)
-                    const realOpts = q.options.filter((o) => !o.isUnknown);
+                    // Bug 1 guard: custom-rendered questions (glass_type / install_side) have no
+                    // options array — `(q.options || [])` prevents an undefined.filter() white-screen.
+                    const realOpts = (q.options || []).filter((o) => !o.isUnknown);
                     const asDropdown = q.render ? q.render === "dropdown" : (q.type === "single" && !q.proxy && realOpts.length <= 3 && realOpts.every((o) => !o.note && !o.routeOut));
                     return (
                       <div key={q.id} style={{ opacity: answered ? 0.55 : 1, marginBottom: 22, borderBottom: i === activeIndex ? "none" : "1px dotted var(--line2)", paddingBottom: i === activeIndex ? 4 : 0 }}>
@@ -4964,7 +4987,7 @@ export default function App() {
                         {q.type === "single" && asDropdown && (
                           <select value={ans[q.id] || ""} onChange={(e) => answer(q.id, e.target.value, q)} style={{ maxWidth: 300 }}>
                             <option value="">— select —</option>
-                            {q.options.map((o) => <option key={o.value} value={o.value}>{o.isUnknown ? "Not sure" : o.label}</option>)}
+                            {(q.options || []).map((o) => <option key={o.value} value={o.value}>{o.isUnknown ? "Not sure" : o.label}</option>)}
                           </select>
                         )}
                         {/* P17: custom-rendered Window Graphic questions (glass type + install side). */}
@@ -5004,7 +5027,7 @@ export default function App() {
                         })()}
                         {q.type === "single" && q.render !== "custom" && !asDropdown && q.pill && (
                           <div className="hb-pills">
-                            {q.options.map((o) => {
+                            {(q.options || []).map((o) => {
                               const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
                               return (
                                 <button key={o.value} type="button"
@@ -5018,7 +5041,7 @@ export default function App() {
                         )}
                         {q.type === "single" && q.render !== "custom" && !asDropdown && !q.pill && (
                           <div className="hb-opts">
-                            {q.options.map((o) => {
+                            {(q.options || []).map((o) => {
                               const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
                               return (
                                 <div key={o.value} className={"hb-opt" + (sel ? " sel" : "") + (o.isUnknown ? " unk" : "") + (o.routeOut ? " routeout" : "")} onClick={() => answer(q.id, o.value, q)}>
@@ -5042,7 +5065,7 @@ export default function App() {
                           }
                           return (
                             <div className="hb-opts">
-                              {q.options.map((o) => {
+                              {(q.options || []).map((o) => {
                                 const sel = arr.includes(o.value);
                                 return (
                                   <div key={o.value} className={"hb-opt" + (sel ? " sel" : "")} onClick={() => answerMulti(q.id, o.value)}>
@@ -5059,7 +5082,7 @@ export default function App() {
                           <div className="hb-proxy"><div className="pi">{q.proxy.intro}</div>
                             {q.proxy.questions.map((pq) => (
                               <div key={pq.id}><div className="pq">{pq.label}</div><div className="hb-pills">
-                                {pq.options.map((po) => { const psel = ans["__px_" + q.id + "_" + pq.id] === po.value; return <button key={po.value} type="button" className={"hb-pill-btn" + (psel ? " sel" : "")} onClick={() => answerProxy(q, pq.id, po.value)}>{po.label}</button>; })}
+                                {(pq.options || []).map((po) => { const psel = ans["__px_" + q.id + "_" + pq.id] === po.value; return <button key={po.value} type="button" className={"hb-pill-btn" + (psel ? " sel" : "")} onClick={() => answerProxy(q, pq.id, po.value)}>{po.label}</button>; })}
                               </div></div>
                             ))}
                           </div>
