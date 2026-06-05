@@ -294,9 +294,34 @@ function AccHeader({ label, open, onToggle, right }) {
 }
 const mdFmt = (ymd) => { if (!ymd) return ""; const p = String(ymd).split("-"); return p.length === 3 ? `${parseInt(p[1])}/${parseInt(p[2])}` : ymd; };
 
+// Locale-aware USD, no cents (e.g. "$1,250"). Shared by chip + Review + Quote.
+const USD0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const usd = (x) => USD0.format(Math.round(Number(x) || 0));
+
+// Customer-facing plain-language reason (P2-C). Prefer the estimator's
+// reasonCustomerFacing; else map the rep-internal reasonText to customer language so
+// no rep jargon ("site survey required", "seaming") leaks onto the Customer Quote.
+function customerReasonText(est) {
+  if (!est) return "once we finalize the spec with you";
+  if (est.reasonCustomerFacing) return est.reasonCustomerFacing;
+  const r = String(est.reasonText || "").toLowerCase();
+  if (/site survey|measure on-site/.test(r)) return "once we measure on-site";
+  if (/seam|54|dimension|oversize/.test(r)) return "once we confirm final dimensions";
+  if (/custom|complex|planner|scope/.test(r)) return "once our planner finalizes the spec";
+  if (/partner|outsourc|specialty/.test(r)) return "once we confirm specialty pricing";
+  if (/low-e|glass|treated/.test(r)) return "once we verify your glass type";
+  return "once we finalize the spec with you";
+}
+
+// P2-B: Review pill (light-card) styling per pricing state.
+const REVIEW_STATE = {
+  PRICED: { label: "PRICED", bg: "#E6F4EA", fg: "#1E4A2E", bd: "#A5D6A7" },
+  PRELIMINARY: { label: "PRELIMINARY", bg: "#FFF7E0", fg: "#7A5B00", bd: "#E0B83A" },
+  NEEDS_QUOTE: { label: "NEEDS QUOTE", bg: "#ECEFF1", fg: "#455A64", bd: "#B0BEC5" },
+};
+
 // P2-A: pricing chip in the Live Spec sidebar. Calls the estimator (stub today,
 // n8n webhook later) via React Query; refetches when qty/size/substrate/finish change.
-const usd = (x) => `$${Math.round(x).toLocaleString()}`;
 function PricingChip({ req }) {
   const fa = req.formAnswers || {};
   const queryKey = ["estimate", req.product?.id, req.composition?.id, JSON.stringify({
@@ -3998,6 +4023,68 @@ export default function App() {
 
   const liveComp = draft && flow ? flow.resolve(draft.answers) : null;
 
+  // P2-A/B/C: build the estimator request (the shape the future n8n webhook receives)
+  // from a product key + resolved composition + answers. Sourced from the /api/kb/all
+  // product entry + the composition matched to it; PRODUCT_KB/SITE_SURVEY fallback before
+  // the KB payload resolves. Shared by the Live Spec chip (draft) and Review/Quote (committed).
+  function buildEstimateReq(appKey, comp, answers, isCustom) {
+    const a = answers || {};
+    const kbEntry = (kbAllQ.data?.entries || []).find((e) => e.entryType === "product" && kbIdToAppKey(e.id) === appKey);
+    const fm = kbEntry?.frontmatter || {};
+    const comps = fm.typical_compositions || [];
+    const toks = String(comp?.product || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+    let kbComp = comps[0] || {}, best = 0;
+    for (const c of comps) { const name = String(c.name || "").toLowerCase(); const score = toks.filter((t) => name.includes(t)).length; if (score > best) { best = score; kbComp = c; } }
+    const lkb = PRODUCT_KB[appKey] || {};
+    return {
+      product: {
+        id: kbEntry?.id || appKey,
+        confidenceScore: fm.confidence_score,
+        statusFlag: fm.status,
+        default_production_mode: fm.default_production_mode || lkb.default_production_mode || "in_house",
+        site_survey: fm.site_survey || lkb.site_survey || { requirement: SITE_SURVEY[appKey] || "never" },
+        size_constraints: fm.size_constraints || lkb.size_constraints || {},
+        customization_scope: fm.customization_scope || lkb.customization_scope || {},
+        isCustom: !!isCustom,
+      },
+      composition: {
+        name: kbComp.name || comp?.product || PRODUCTS[appKey]?.label,
+        id: kbComp.name || comp?.lifespanKey || comp?.product || appKey,
+        production_mode: kbComp.production_mode || "in_house",
+        complexity: kbComp.complexity || "standard",
+        substrates: comp?.substrate ? [{ id: comp.substrate }] : [],
+      },
+      formAnswers: {
+        qtyNew: parseInt(a._originals) || 0,
+        qtyReprint: parseInt(a._copies) || 0,
+        widthIn: parseFloat(a.dimensions?.w_in) || 0,
+        heightIn: parseFloat(a.dimensions?.h_in) || 0,
+        substrateTier: comp?.tier,
+        substrateId: comp?.substrate,
+        finishingId: Object.values(a._finishing || {}).flat().filter(Boolean)[0],
+        indoorOutdoor: a.exposure || a.location_io || a.io,
+        surveyTriggered: (SITE_SURVEY[appKey] || "never") === "conditional" && surveyConditionalTriggered(a),
+      },
+      customer: { industry: customer.industry, installAddress: a._installAddr || null },
+    };
+  }
+
+  // Memoized per-product estimates for Review (P2-B) + Customer Quote (P2-C). Custom /
+  // specialist parts have no composition → always NEEDS_QUOTE.
+  const productEstimates = useMemo(
+    () => products.map((p) => p.custom
+      ? { state: "NEEDS_QUOTE", reasonText: "Specialist consult — planner will price.", reasonCustomerFacing: "your rep will confirm before production begins", breakdown: [], source: "stub" }
+      : getEstimate(buildEstimateReq(p.product, p.comp, p.answers, false))),
+    [products, kbAllQ.data, customer.industry] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // P2-C (light-touch, foreshadows P21): KB confidence/status gating → "*" marker.
+  function kbLowConfidence(appKey) {
+    const e = (kbAllQ.data?.entries || []).find((x) => x.entryType === "product" && kbIdToAppKey(x.id) === appKey);
+    const fm = e?.frontmatter || {};
+    return (typeof fm.confidence_score === "number" && fm.confidence_score < 5) || fm.status === "draft";
+  }
+
   function openKb(id) { const m = MATERIAL_KB[id]; if (m) setKbPopup({ id, ...m }); }
   function openInfo(name, body) { setKbPopup({ name, body, generic: true }); }
   function openPortal() {
@@ -4035,47 +4122,8 @@ export default function App() {
   function SpecSidebar() {
     const ans = draft?.answers || {};
     const artLabel = CONFIG.artworkOptions.find((a) => a.value === ans._partArtwork)?.label;
-    // P2-A: build the estimator request from the KB product entry + resolved composition
-    // (matches the contract the future n8n webhook will receive). Falls back to the
-    // transcribed PRODUCT_KB / SITE_SURVEY when the /api/kb/all payload hasn't resolved.
-    const estimateReq = (() => {
-      const kbEntry = (kbAllQ.data?.entries || []).find((e) => e.entryType === "product" && kbIdToAppKey(e.id) === selProd);
-      const fm = kbEntry?.frontmatter || {};
-      const comps = fm.typical_compositions || [];
-      const toks = String(liveComp?.product || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
-      let comp = comps[0] || {}, bestScore = 0;
-      for (const c of comps) { const name = String(c.name || "").toLowerCase(); const score = toks.filter((t) => name.includes(t)).length; if (score > bestScore) { bestScore = score; comp = c; } }
-      const lkb = PRODUCT_KB[selProd] || {};
-      return {
-        product: {
-          id: kbEntry?.id || selProd,
-          default_production_mode: fm.default_production_mode || lkb.default_production_mode || "in_house",
-          site_survey: fm.site_survey || lkb.site_survey || { requirement: SITE_SURVEY[selProd] || "never" },
-          size_constraints: fm.size_constraints || lkb.size_constraints || {},
-          customization_scope: fm.customization_scope || lkb.customization_scope || {},
-          isCustom: false,
-        },
-        composition: {
-          name: comp.name || liveComp?.product || PRODUCTS[selProd]?.label,
-          id: comp.name || liveComp?.lifespanKey || liveComp?.product || selProd,
-          production_mode: comp.production_mode || "in_house",
-          complexity: comp.complexity || "standard",
-          substrates: liveComp?.substrate ? [{ id: liveComp.substrate }] : [],
-        },
-        formAnswers: {
-          qtyNew: parseInt(ans._originals) || 0,
-          qtyReprint: parseInt(ans._copies) || 0,
-          widthIn: parseFloat(ans.dimensions?.w_in) || 0,
-          heightIn: parseFloat(ans.dimensions?.h_in) || 0,
-          substrateTier: liveComp?.tier,
-          substrateId: liveComp?.substrate,
-          finishingId: Object.values(ans._finishing || {}).flat().filter(Boolean)[0],
-          indoorOutdoor: exposureQ ? ans[exposureQ.id] : undefined,
-          surveyTriggered: (SITE_SURVEY[selProd] || "never") === "conditional" && surveyConditionalTriggered(ans),
-        },
-        customer: { industry: customer.industry, installAddress: ans._installAddr || null },
-      };
-    })();
+    // P2-A: estimator request from the KB entry + resolved composition (shared builder).
+    const estimateReq = buildEstimateReq(selProd, liveComp, ans, false);
     return (
       <div className="hb-spec">
         <div className="hb-spec-h">Live Spec — {selProd ? PRODUCTS[selProd].label : ""}</div>
@@ -5224,7 +5272,7 @@ export default function App() {
               return (
                 <div className={"hb-sku" + (p.custom ? " custom" : "")} key={i}>
                   <div className="hb-sku-h">
-                    <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{!p.custom && p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}</span>
+                    <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{!p.custom && p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}{(() => { const s = REVIEW_STATE[productEstimates[i]?.state] || REVIEW_STATE.NEEDS_QUOTE; return <span style={{ marginLeft: 6, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em", padding: "2px 7px", borderRadius: 10, background: s.bg, color: s.fg, border: `1px solid ${s.bd}` }} title="Estimator pricing state">{s.label}</span>; })()}</span>
                     <span style={{ display: "inline-flex", alignItems: "center" }}>
                       <span className="ix">{p.soId || `SKU ${String(i + 1).padStart(2, "0")}`}</span>
                       <span className="hb-sku-act">
@@ -5411,7 +5459,7 @@ export default function App() {
                 {!mgrNotified && <button className="hb-btn ghost sm" onClick={() => setMgrNotified(true)}>✉ Flag a manager to review</button>}
               </div>
             )}
-            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(2)}>← Back to products</button><button className="hb-btn" disabled={products.length === 0} onClick={() => setStage(4)}>Generate quote →</button></div>
+            <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(2)}>← Back to products</button>{(() => { const anyNeedsQuote = productEstimates.some((e) => e?.state === "NEEDS_QUOTE"); return <button className="hb-btn" disabled={products.length === 0} title={anyNeedsQuote ? "One or more items require manual pricing. Send a preliminary quote now, or wait for full pricing." : undefined} onClick={() => setStage(4)}>{anyNeedsQuote ? "Generate preliminary quote →" : "Generate quote →"}</button>; })()}</div>
           </div>
         )}
 
@@ -5505,6 +5553,20 @@ export default function App() {
                 <div className="hb-doc-head"><div className="pt">Project Proposal{job.so ? ` · ${job.so}` : ""}</div><h2>{job.name || customer.name || "Your Project"}</h2><div className="meta">{job.name && customer.name ? `${customer.name} · ` : ""}{customer.industry ? customer.industry + " · " : ""}{products.length} product(s){job.targetDate ? ` · Target: ${job.targetDate}` : ""}{jobHasRush(products) ? " · RUSH" : ""}</div></div>
                 <div className="hb-doc-s"><div className="hb-note">Thank you for choosing HONBLUE. For nearly 60 years we've built our reputation on doing right by Hawaii's businesses — and that starts with making sure everyone is on the same page before a single panel is printed. By approving this proposal, you agree to the terms below and authorize us to begin.</div></div>
                 <div className="hb-doc-s"><h3>Your Project</h3>
+                  {/* P2-C: pricing context (moved from footnote) + quote-total summary. */}
+                  <p className="hb-note" style={{ marginTop: 0, marginBottom: 10 }}>Pricing provided by your representative. Items shown as “From …” or “pricing to follow” are finalized before production begins.</p>
+                  {(() => {
+                    const ests = products.map((_, i) => productEstimates[i]).filter(Boolean);
+                    if (!ests.length) return null;
+                    const pricedSum = ests.reduce((s, e) => s + (e.state === "PRICED" ? (e.amount || 0) : 0), 0);
+                    const allPriced = ests.every((e) => e.state === "PRICED");
+                    const pendingN = ests.filter((e) => e.state !== "PRICED").length;
+                    return (
+                      <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 14 }}>
+                        {allPriced ? <>Total: {usd(pricedSum)}</> : <>Confirmed: {usd(pricedSum)} · Pending: {pendingN} item{pendingN === 1 ? "" : "s"}</>}
+                      </div>
+                    );
+                  })()}
                   {products.map((p, i) => {
                     const a = itemActions[i] || { status: "pending", comment: "", commentOpen: false };
                     const t = CONFIG.productTerms[p.product];
@@ -5518,7 +5580,14 @@ export default function App() {
                           {a.status === "hold" && <span className="hb-qitem-status hold">On hold</span>}
                         </div>
                         <div className="hb-qitem-b">
-                          <div><span className="k">material</span><span className="v">{MATERIAL_KB[p.comp.substrate]?.name || "TBD"}{p.comp.forced ? " + slip-laminate" : ""}</span></div>
+                          {(() => {
+                            const e = productEstimates[i];
+                            if (!e) return null;
+                            if (e.state === "PRICED") return <div><span className="k">price</span><span className="v">{usd(e.amount)} <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".06em", padding: "1px 6px", borderRadius: 8, background: "#E6F4EA", color: "#1E4A2E", border: "1px solid #A5D6A7" }}>Confirmed</span></span></div>;
+                            if (e.state === "PRELIMINARY") return <div><span className="k">price</span><span className="v">From {usd(e.rangeLow)} <span style={{ color: "var(--ink2)", fontStyle: "italic" }}>— final {customerReasonText(e)}</span></span></div>;
+                            return <div><span className="k">price</span><span className="v" style={{ color: "var(--ink2)" }}>Pricing to follow — your rep will confirm before production begins</span></div>;
+                          })()}
+                          <div><span className="k">material</span><span className="v">{MATERIAL_KB[p.comp.substrate]?.name || "TBD"}{p.comp.forced ? " + slip-laminate" : ""}{!p.custom && kbLowConfidence(p.product) ? "*" : ""}</span></div>
                           <div><span className="k">size</span><span className="v">{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div>
                           <div><span className="k">due</span><span className="v">{p.partDue || "—"}</span></div>
                           <div><span className="k">expected life</span><span className="v">{life}</span></div>
@@ -5552,7 +5621,8 @@ export default function App() {
                       </div>
                     );
                   })}
-                  <p className="hb-help" style={{ marginTop: 12, marginBottom: 0 }}>Pricing provided separately by your representative. Lifespans are typical Hawaii ranges — UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.</p>
+                  <p className="hb-help" style={{ marginTop: 12, marginBottom: 0 }}>Lifespans are typical Hawaii ranges — UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.</p>
+                  {products.some((p) => !p.custom && kbLowConfidence(p.product)) && <p className="hb-help" style={{ marginTop: 6, marginBottom: 0 }}>* Subject to confirmation by your rep.</p>}
                 </div>
                 <div className="hb-doc-s"><h3>Your Key Dates</h3>
                   {(() => {
