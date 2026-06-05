@@ -15,7 +15,7 @@ const CUSTOMER_REASON = {
   survey: "once we measure on-site",
   oversize: "once we confirm seaming for the large-format size",
   outsourced: "your rep will confirm pricing before production begins",
-  hybrid: "once we confirm the partner-produced portion",
+  hybrid: "once we confirm the production plan",
   complexity: "once we finalize the custom scope",
   custom: "your rep will confirm before production begins",
   design: "once we finalize design hours",

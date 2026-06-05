@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "kb:lint": "node scripts/kb-lint.mjs",
+    "test": "vitest run",
     "vercel-build": "npm run kb:lint && vite build"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vitest": "^4.1.8"
   }
 }

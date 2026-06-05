@@ -5,6 +5,8 @@ import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
 import { getEstimate, ESTIMATOR_SOURCE } from "./lib/estimator/index.js";
 import { FINISHING_CATEGORIES, FINISHING_META, GROUP_TO_CATEGORY, categoryOf, finishingLabel } from "./lib/intake/finishingCategories.js";
 import { isOutOfSpec, getOutOfSpecReason } from "./lib/intake/substrateChecks.js";
+import { partnerLabel } from "./lib/kb/partners.js";
+import { BLOCKLIST, scrubText, customerReasonText } from "./lib/scrub.js";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -301,19 +303,7 @@ const USD0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD"
 const usd = (x) => USD0.format(Math.round(Number(x) || 0));
 
 // Customer-facing plain-language reason (P2-C). Prefer the estimator's
-// reasonCustomerFacing; else map the rep-internal reasonText to customer language so
-// no rep jargon ("site survey required", "seaming") leaks onto the Customer Quote.
-function customerReasonText(est) {
-  if (!est) return "once we finalize the spec with you";
-  if (est.reasonCustomerFacing) return est.reasonCustomerFacing;
-  const r = String(est.reasonText || "").toLowerCase();
-  if (/site survey|measure on-site/.test(r)) return "once we measure on-site";
-  if (/seam|54|dimension|oversize/.test(r)) return "once we confirm final dimensions";
-  if (/custom|complex|planner|scope/.test(r)) return "once our planner finalizes the spec";
-  if (/partner|outsourc|specialty/.test(r)) return "once we confirm specialty pricing";
-  if (/low-e|glass|treated/.test(r)) return "once we verify your glass type";
-  return "once we finalize the spec with you";
-}
+// customerReasonText moved to src/lib/scrub.js (imported above) so the scrub test can use it.
 
 // P-UX1: Live Spec files line label per 4-state taxonomy.
 const FILES_LABEL = { print_ready: "Print-ready", send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalogue selection", none: "No files needed" };
@@ -478,8 +468,8 @@ function kbCommitFlags(productKey, comp, answers) {
   const out = [];
   const { mode, partners, unknownPartner } = productionPosture(productKey);
   if (mode === "hybrid" || mode === "outsourced") {
-    if (unknownPartner) out.push({ qid: "_kbPartner", type: "confirm", text: `Production posture: ${mode} — outsource partner not yet assigned in KB (SME-pending). Confirm partner before quote.` });
-    else out.push({ qid: "_kbPartner", type: "info", text: `Production posture: ${mode} via ${partners.join(", ")}. Sales decision pending: show partner to customer (transparent) or wrap under HONBLUE.` });
+    if (unknownPartner) out.push({ qid: "_kbPartner", type: "confirm", text: "Action required: production partner pricing not yet confirmed — contact your manager before sending the quote." });
+    else out.push({ qid: "_kbPartner", type: "info", text: `Action required: confirm ${partners.map(partnerLabel).join(", ")} pricing before sending the quote.` });
   }
   if (kb?.site_survey?.requirement === "always") out.push({ qid: "_kbSurvey", type: "survey", text: `Site survey REQUIRED — auto-scheduled. ${kb.site_survey.conditions || ""}`.trim() });
   else if (kb?.site_survey?.requirement === "conditional") out.push({ qid: "_kbSurvey", type: "info", text: `Site survey may be required: ${kb.site_survey.conditions || "see KB conditions"}` });
@@ -3508,7 +3498,8 @@ export default function App() {
   const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false });
   // P-UX4: per-product customer risk acknowledgements (keys: survey_<i> / oos_<i>). Written
   // to state.quote.acknowledgements when the customer ticks them (Batch 5 Before-You-Send reads this).
-  const [quote, setQuote] = useState({ acknowledgements: {} });
+  const [quote, setQuote] = useState({ acknowledgements: {}, preflightChecks: {} });
+  const [showSendModal, setShowSendModal] = useState(false); // P13: unresolved-items confirm
   // P1-F legacy: KB fulfillment entries for the per-product delivery dropdown (display_names).
   const kbAllQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
   const fulfillmentOptions = useMemo(() => {
@@ -3916,7 +3907,7 @@ export default function App() {
     setProjOpen(false);
     setNavConfirm(null);
     setQuoteView("rep"); setQuoteRecipient(""); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
-    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false }); setQuote({ acknowledgements: {} });
+    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false }); setQuote({ acknowledgements: {}, preflightChecks: {} });
     setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   }
 
@@ -4021,6 +4012,58 @@ export default function App() {
   // _filesDelivery is the orthogonal DELIVERY axis {send_link, upload, null}. Default quality is
   // print_ready (or none for no-print products). normFiles() decomposes legacy send_link/upload.
   function defaultFilesState(appKey, comp) { return compHasPrintWorkflow(appKey, comp) ? "print_ready" : "none"; }
+
+  // P11: match the resolved legacy comp to its KB composition (same fuzzy match as buildEstimateReq),
+  // then read composition-level production_mode + outsource_partner (the operational truth per §3.1).
+  function matchKbComposition(appKey, comp) {
+    const entries = kbAllQ.data?.entries || [];
+    const kbEntry = entries.find((e) => e.entryType === "product" && kbIdToAppKey(e.id) === appKey);
+    const comps = kbEntry?.frontmatter?.typical_compositions || [];
+    if (!comps.length) return null;
+    const toks = String(comp?.product || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+    let best = comps[0], bestScore = 0;
+    for (const c of comps) { const n = String(c.name || "").toLowerCase(); const s = toks.filter((t) => n.includes(t)).length; if (s > bestScore) { bestScore = s; best = c; } }
+    return best;
+  }
+  function compProductionMode(appKey, comp) {
+    const kc = matchKbComposition(appKey, comp);
+    const pm = kc?.production_mode || PRODUCT_KB[appKey]?.default_production_mode || "in_house";
+    return String(pm).trim().split(/\s+/)[0]; // "in_house (or hybrid…)" → "in_house"
+  }
+  function compPartner(appKey, comp) {
+    const kc = matchKbComposition(appKey, comp);
+    return kc?.outsource_partner || (PRODUCT_KB[appKey]?.default_outsource_partners || [])[0] || null;
+  }
+  // P12: rep-actionable "needs resolution" copy — most severe first (custom_complex >
+  // site_survey always > production not in_house). null when nothing needs resolution.
+  function actionRequired(appKey, comp) {
+    const kc = matchKbComposition(appKey, comp);
+    if (String(kc?.complexity || "").trim() === "custom_complex") return "Action required: Planner judgment needed. Tag a manager for review before sending.";
+    if ((SITE_SURVEY[appKey] || "never") === "always") return "Action required: This item needs a site survey before we can quote. Schedule before sending.";
+    if (compProductionMode(appKey, comp) !== "in_house") return `Action required: ${partnerLabel(compPartner(appKey, comp))} pricing not yet confirmed. Contact partner or your manager before sending quote.`;
+    return null;
+  }
+
+  // P13: Before-You-Send checklist. Rep-actionable ☐ items (preflightChecks) + read-only ✓
+  // items reflecting customer risk acknowledgements (P-UX4 keys: survey_/oos_ + installConditional).
+  function buildPreflight() {
+    const items = [];
+    products.forEach((p, i) => {
+      const name = p.comp?.product || p.label || `Part ${i + 1}`;
+      if (p.custom) { items.push({ key: `${i}_manualQuote`, type: "rep", label: `Manual quote pending for ${name}` }); return; }
+      const mode = compProductionMode(p.product, p.comp);
+      const survey = (SITE_SURVEY[p.product] || "never") === "always";
+      if (mode !== "in_house") items.push({ key: `${i}_partner`, type: "rep", label: `Confirm ${partnerLabel(compPartner(p.product, p.comp))} pricing for ${name}` });
+      else if (productEstimates[i]?.state === "NEEDS_QUOTE" && !survey) items.push({ key: `${i}_manualQuote`, type: "rep", label: `Manual quote pending for ${name}` });
+      if (survey) items.push({ key: `${i}_survey`, type: "rep", label: `Site survey scheduled for ${name}` });
+      if (p.comp?.substrate === "3m-ij8150-clearview") items.push({ key: `${i}_whiteink`, type: "rep", label: `White-ink press capability confirmed for ${name} (KB flag)` });
+      if (p.answers?._sched?.siteSurveyWaived && quote.acknowledgements[`survey_${i}`]) items.push({ key: `${i}_ackSurvey`, type: "ack", label: `Customer acknowledged waived site survey for ${name}` });
+      if (p.answers?._substrateOutOfSpec && quote.acknowledgements[`oos_${i}`]) items.push({ key: `${i}_ackOos`, type: "ack", label: `Customer acknowledged off-label substrate use (${substrateInfo(p.answers._substrateOutOfSpec.substrateId).name}) for ${name}` });
+      if (p.answers?._sched?.installConditional && operationalAcks.installConditional) items.push({ key: `${i}_ackCond`, type: "ack", label: `Customer acknowledged conditional install commit for ${name}` });
+    });
+    const unresolved = items.filter((it) => it.type === "rep" && !quote.preflightChecks[it.key]).length;
+    return { items, unresolved };
+  }
   function normFiles(a, appKey, comp) {
     let q = a?._filesState, d = a?._filesDelivery;
     if (q === "send_link") { q = "print_ready"; d = d || "send_link"; }
@@ -4064,6 +4107,18 @@ export default function App() {
   useEffect(() => {
     if (stage === 1 && job.defaultFulfillmentId === undefined) setJob((j) => ({ ...j, defaultFulfillmentId: jobFulfillmentSmartDefault() }));
   }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // P12: dev-mode customer-language scrub — warn if rep-internal jargon reaches the rendered
+  // Customer Quote / Email / Install Portal (.hb-doc / .hb-email). Dev-only.
+  useEffect(() => {
+    if (!(import.meta.env && import.meta.env.DEV) || stage !== 4) return;
+    const id = setTimeout(() => {
+      document.querySelectorAll(".hb-doc, .hb-email").forEach((el) => {
+        scrubText(el.textContent || "").forEach((t) => console.warn(`[customer-language scrub] Found blocklisted term in Customer Quote: ${t}`));
+      });
+    }, 0);
+    return () => clearTimeout(id);
+  }, [stage, quoteView, products, portal.submitted, customerApproved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function openKb(id) { const m = MATERIAL_KB[id]; if (m) setKbPopup({ id, ...m }); }
   function openInfo(name, body) { setKbPopup({ name, body, generic: true }); }
@@ -4213,6 +4268,18 @@ export default function App() {
             const perPart = job.defaultFulfillmentId == null && !ov;
             const tag = ov ? " (override)" : job.defaultFulfillmentId ? " (job default)" : "";
             return <div className="hb-line"><span className="k">Delivery</span><span className={"v" + (perPart ? " pending" : "")}>{perPart ? "Set per part" : fulName(resolveFulfillment(ans, selProd, ans._installAddr))}<span style={{ color: "#7E8B98" }}>{tag}</span></span></div>;
+          })()}
+          {/* P11: partner-production pill — composition is outsourced/hybrid. Muted grey (not warning). */}
+          {(() => {
+            const mode = compProductionMode(selProd, liveComp);
+            if (mode === "in_house") return null;
+            const pl = partnerLabel(compPartner(selProd, liveComp));
+            return (
+              <div style={{ padding: "8px 0 2px" }}>
+                <span style={{ display: "inline-block", fontFamily: "IBM Plex Mono, monospace", fontSize: 9, textTransform: "uppercase", letterSpacing: ".08em", padding: "2px 7px", borderRadius: 3, background: "#33414D", color: "#B0BEC5", border: "1px solid #4A5763" }}>Partner Production · {pl}</span>
+                <div style={{ fontSize: 11, color: "#9BA8B5", marginTop: 4, lineHeight: 1.4 }}>{mode === "outsourced" ? `Pricing: manual — ${pl} quote required before sending.` : `HONBLUE produces in-house portion; ${pl} handles partner portion. Lead time adds ~5–10 business days (stub).`}</div>
+              </div>
+            );
           })()}
           {INSTALL_PRODUCTS.has(selProd) && (() => {
             const sc = ans._sched || {};
@@ -5308,7 +5375,7 @@ export default function App() {
               return (
                 <div className={"hb-sku" + (p.custom ? " custom" : "")} key={i}>
                   <div className="hb-sku-h">
-                    <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{!p.custom && p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}{(() => { const s = REVIEW_STATE[productEstimates[i]?.state] || REVIEW_STATE.NEEDS_QUOTE; return <span style={{ marginLeft: 6, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em", padding: "2px 7px", borderRadius: 10, background: s.bg, color: s.fg, border: `1px solid ${s.bd}` }} title="Estimator pricing state">{s.label}</span>; })()}</span>
+                    <span className="nm">{p.comp.product}<span className="hb-tag">{p.custom ? "✨ Custom" : p.label}</span>{p.clonedFrom && <span className="hb-lineage">↳ clone of SKU {p.clonedFrom.sku}</span>}{!p.custom && p.comp.specialist && <span className="hb-tag">specialist</span>}{p.comp.assess && <span className="hb-tag">assess</span>}{p.status === "pending" && <span className="hb-tag" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>{p.blockingCount} open item{p.blockingCount > 1 ? "s" : ""}</span>}{(() => { const s = REVIEW_STATE[productEstimates[i]?.state] || REVIEW_STATE.NEEDS_QUOTE; return <span style={{ marginLeft: 6, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em", padding: "2px 7px", borderRadius: 10, background: s.bg, color: s.fg, border: `1px solid ${s.bd}` }} title="Estimator pricing state">{s.label}</span>; })()}{!p.custom && compProductionMode(p.product, p.comp) !== "in_house" && <span style={{ marginLeft: 6, fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em", padding: "2px 7px", borderRadius: 10, background: "#ECEFF1", color: "#455A64", border: "1px solid #B0BEC5" }} title={`Partner production · ${partnerLabel(compPartner(p.product, p.comp))}`}>Partner</span>}</span>
                     <span style={{ display: "inline-flex", alignItems: "center" }}>
                       <span className="ix">{p.soId || `SKU ${String(i + 1).padStart(2, "0")}`}</span>
                       <span className="hb-sku-act">
@@ -5317,6 +5384,7 @@ export default function App() {
                       </span>
                     </span>
                   </div>
+                  {!p.custom && (() => { const ar = actionRequired(p.product, p.comp); return ar ? <div style={{ margin: "0 16px 12px", padding: "9px 12px", borderLeft: "3px solid var(--stop)", background: "#FBE9E7", color: "#922B21", fontSize: 12.5, lineHeight: 1.45 }}>{ar}</div> : null; })()}
                   {p.custom ? (
                     <div className="hb-sku-custom-b">
                       {p.customDesc && <div className="desc">"{p.customDesc}"</div>}
@@ -5547,6 +5615,40 @@ export default function App() {
                     </div>
                   );
                 })()}
+                {/* P13: Before You Send checklist — unresolved rep items + customer-acknowledged ✓ flags. */}
+                {!emailSent && (() => {
+                  const { items } = buildPreflight();
+                  if (!items.length) return null;
+                  return (
+                    <div className="hb-opsacks" style={{ marginBottom: 14 }}>
+                      <div className="hb-opsacks-h">Before you send</div>
+                      {items.map((it) => it.type === "rep" ? (
+                        <label key={it.key}>
+                          <input type="checkbox" checked={!!quote.preflightChecks[it.key]} onChange={() => setQuote((q) => ({ ...q, preflightChecks: { ...q.preflightChecks, [it.key]: !q.preflightChecks[it.key] } }))} />
+                          <span>{it.label}</span>
+                        </label>
+                      ) : (
+                        <label key={it.key} style={{ cursor: "default" }}>
+                          <span style={{ color: "var(--ok)", fontWeight: 700, marginRight: 6 }}>✓</span>
+                          <span style={{ color: "var(--ink2)" }}>{it.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  );
+                })()}
+                {showSendModal && (
+                  <div className="hb-overlay" onClick={() => setShowSendModal(false)}>
+                    <div className="hb-modal" onClick={(e) => e.stopPropagation()}>
+                      <div className="hb-modal-h"><div><span className="kbt">Unresolved items</span></div><button className="hb-modal-x" onClick={() => setShowSendModal(false)}>×</button></div>
+                      <div className="hb-modal-b">You have {buildPreflight().unresolved} unresolved item(s). Send a preliminary quote anyway?
+                        <div style={{ display: "flex", gap: 8, marginTop: 16, justifyContent: "flex-end" }}>
+                          <button className="hb-btn ghost sm" onClick={() => setShowSendModal(false)}>Cancel</button>
+                          <button className="hb-btn sm" onClick={() => { setShowSendModal(false); setEmailSent(true); }}>Send anyway</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 {!emailSent ? (
                   <div className="hb-sendbar"><div style={{ fontSize: 13 }}>
                     <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--ink2)", marginBottom: 4 }}>Ready to send to</div>
@@ -5554,7 +5656,7 @@ export default function App() {
                       ? <select value={quoteSendEmail} onChange={(e) => setQuoteRecipient(e.target.value)} style={{ maxWidth: 340, fontSize: 12.5 }}>{jobContacts.map((c) => <option key={c.email} value={c.email}>{c.name} · {c.email} ({c.role})</option>)}</select>
                       : <b>{quoteSendName}{quoteSendEmail ? ` · ${quoteSendEmail}` : ""}</b>}
                     <div style={{ marginTop: 4 }}>{products.length} product(s) · {products.reduce((n, p) => n + p.flags.length, 0)} flag(s)</div>
-                  </div><button className="hb-btn" onClick={() => setEmailSent(true)}>✉ Send quote{quoteSendEmail ? ` → ${quoteSendEmail}` : ""}</button></div>
+                  </div><button className="hb-btn" onClick={() => { if (buildPreflight().unresolved > 0) setShowSendModal(true); else setEmailSent(true); }}>✉ Send quote{quoteSendEmail ? ` → ${quoteSendEmail}` : ""}</button></div>
                 ) : <div className="hb-sent"><span>✓</span><span>Quote sent to <b>{quoteSendName}</b>{quoteSendEmail ? ` (${quoteSendEmail})` : ""}. {customerApproved ? "Approved — production authorized." : "Awaiting approval (switch to Customer quote to simulate)."}</span></div>}
                 <div className="hb-nav"><button className="hb-btn ghost" onClick={() => setStage(3)}>← Back to review</button><button className="hb-btn ghost" onClick={resetAll}>Start new intake ↺</button></div>
               </div>
