@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App.jsx";
 import PasswordGate from "./PasswordGate.jsx";
+import "./styles/tokens.css"; // Design system tokens + shared classes (P-DS1)
 import ReviewApp from "./routes/review/ReviewApp.jsx";
 
 // Shared React Query client. KB data is effectively static per deploy, so cache

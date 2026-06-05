@@ -1,0 +1,75 @@
+/* ==========================================================================
+   Design System — shared visual tokens (P-DS1)
+   --------------------------------------------------------------------------
+   This file is the CONTRACT for visual styling across the intake app. Stage
+   3 / 4 / 5 polish PRs MUST reuse these tokens + classes rather than inventing
+   new colors, spacings, or container treatments. See src/styles/design-system.md.
+
+   Tokens are scoped to `.hb-root` (not `:root`) because the base palette
+   (--ink, --accent, --stop, …) is defined on `.hb-root` in App.jsx's STYLE
+   block. Same element → var() references below resolve against that palette.
+   ========================================================================== */
+.hb-root {
+  /* — Letter-spacing tiers — consolidates the prior 5+ ad-hoc values.
+     chrome      : UI chrome, input labels, button text, mono index tags
+     label       : uppercase section labels ("RECENT JOBS", field labels)
+     supertitle  : page/stage supertitles ("STAGE 1 — CUSTOMER", brand sub) */
+  --ls-chrome: .06em;
+  --ls-label: .09em;
+  --ls-supertitle: .14em;
+
+  /* — Field value weight hierarchy —
+     normal   : incidental field values (names, descriptive metadata)
+     critical : operationally critical values — Net terms, $ amounts, totals,
+                status (Customer/Active), key-account tier, default delivery. */
+  --fw-value-normal: 400;
+  --fw-value-critical: 500;
+
+  /* — Rep-critical signal containers — same shape (3px left border, tinted bg),
+     three semantic variants. Colors match the existing .hb-notice palette. */
+  --sig-warning-border: var(--accent);   /* #C4882B amber — time/feasibility risk */
+  --sig-warning-bg: #FBF4E8;
+  --sig-warning-text: #6E4D17;
+  --sig-info-border: var(--line);        /* neutral grey — FYI / informational */
+  --sig-info-bg: var(--paper2);
+  --sig-info-text: var(--ink2);
+  --sig-risk-border: var(--stop);        /* #A12B22 red — risk / acknowledgement */
+  --sig-risk-bg: #F6E4E2;
+  --sig-risk-text: #6E211B;
+
+  /* — Selected pill state — must be unmistakable at a glance (dark fill + amber
+     bottom accent + off-white text). */
+  --pill-selected-bg: var(--ink);
+  --pill-selected-border: var(--accent);
+  --pill-selected-text: var(--paper2);
+
+  /* — Progressive disclosure — amber link + underline-on-hover (NOT body color,
+     which reads as a passive footnote). */
+  --disclosure-link-color: var(--accent-d);
+  --disclosure-link-hover: var(--accent);
+
+  /* — Taxonomic badges — small neutral pill for categorical labels (industry,
+     integration source), at clearly secondary visual weight beside primary text. */
+  --badge-bg: var(--paper);
+  --badge-text: var(--ink2);
+  --badge-border-radius: 3px;
+}
+
+/* — Signal containers ---------------------------------------------------- */
+.sig { padding: 12px 14px; font-size: 12.5px; line-height: 1.5; border-left: 3px solid var(--line); }
+.sig-warning { border-left-color: var(--sig-warning-border); background: var(--sig-warning-bg); color: var(--sig-warning-text); }
+.sig-info    { border-left-color: var(--sig-info-border);    background: var(--sig-info-bg);    color: var(--sig-info-text); }
+.sig-risk    { border-left-color: var(--sig-risk-border);    background: var(--sig-risk-bg);    color: var(--sig-risk-text); }
+
+/* — Selected pill ------------------------------------------------------- */
+.pill-selected { background: var(--pill-selected-bg) !important; color: var(--pill-selected-text) !important; border-color: var(--pill-selected-bg) !important; box-shadow: 0 2px 0 var(--pill-selected-border); font-weight: 600; }
+
+/* — Progressive disclosure link ----------------------------------------- */
+.disclosure-link { color: var(--disclosure-link-color); cursor: pointer; }
+.disclosure-link:hover { color: var(--disclosure-link-hover); text-decoration: underline; }
+/* Dashed border on a disclosure control is a DELIBERATE pattern: dashed =
+   "progressive disclosure — clicking reveals more content" (e.g. Show more). */
+.disclosure-dashed { border-style: dashed; }
+
+/* — Taxonomic badge ----------------------------------------------------- */
+.badge { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; text-transform: uppercase; letter-spacing: var(--ls-label); padding: 2px 6px; background: var(--badge-bg); color: var(--badge-text); border: 1px solid var(--line); border-radius: var(--badge-border-radius); }
