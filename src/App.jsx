@@ -4112,6 +4112,30 @@ export default function App() {
     return (es.find((s) => s.id === subId) || {}).use_context || "";
   }
 
+  // P-UX3: job-level fulfillment. Smart default from the customer's install address;
+  // per-product resolve order = override → job default → smart per-product default (PR #12).
+  function jobInstallAddr() {
+    const acct = customer.existing ? MOCK_HUBSPOT[customer.name] : null;
+    const props = (customer.properties || []).filter(Boolean);
+    if (props.length >= 2) return { city: props[0].city, stateZip: props[0].stateZip };
+    return acct?.address || customer.installAddress || null;
+  }
+  function jobFulfillmentSmartDefault() {
+    return isNeighborIslandAddr(jobInstallAddr()) ? "neighbor-island-freight" : "install-fulfillment-oahu";
+  }
+  function resolveFulfillment(answers, appKey, ia) {
+    const ov = answers?._fulfillmentOverride ?? answers?._fulfillmentId; // legacy PR#12 key fallback
+    if (ov) return ov;
+    if (job.defaultFulfillmentId) return job.defaultFulfillmentId;
+    return defaultFulfillment(appKey, ia || jobInstallAddr());
+  }
+  const fulName = (id) => fulfillmentOptions.find((f) => f.id === id)?.displayName || id;
+  // Pre-select the job default the first time the rep reaches Stage 2 (undefined = untouched;
+  // null = explicit "I'll set per product"; an id = chosen default).
+  useEffect(() => {
+    if (stage === 1 && job.defaultFulfillmentId === undefined) setJob((j) => ({ ...j, defaultFulfillmentId: jobFulfillmentSmartDefault() }));
+  }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function openKb(id) { const m = MATERIAL_KB[id]; if (m) setKbPopup({ id, ...m }); }
   function openInfo(name, body) { setKbPopup({ name, body, generic: true }); }
   function openPortal() {
@@ -4246,6 +4270,12 @@ export default function App() {
           <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
           <div className="hb-line"><span className="k">Files</span><span className="v">{FILES_LABEL[ans._filesState || "send_link"]}</span></div>
           {INSTALL_PRODUCTS.has(selProd) && (() => {
+            const ov = !!(ans._fulfillmentOverride ?? ans._fulfillmentId);
+            const perPart = job.defaultFulfillmentId == null && !ov;
+            const tag = ov ? " (override)" : job.defaultFulfillmentId ? " (job default)" : "";
+            return <div className="hb-line"><span className="k">Delivery</span><span className={"v" + (perPart ? " pending" : "")}>{perPart ? "Set per part" : fulName(resolveFulfillment(ans, selProd, ans._installAddr))}<span style={{ color: "#7E8B98" }}>{tag}</span></span></div>;
+          })()}
+          {INSTALL_PRODUCTS.has(selProd) && (() => {
             const sc = ans._sched || {};
             const survey = surveyNeeded(selProd, ans);
             // Scheduling-mode label: Survey + Conditional Install | Survey only | Install.
@@ -4296,6 +4326,11 @@ export default function App() {
           if (ssReq === "always") fyis.push(["stop", "Site survey ALWAYS required (HONBLUE)"]);
           else if (ssReq === "conditional") fyis.push(["info", ans._sched?.siteSurveyWaived ? "Site survey waived (rep override)" : ans.dimensions?.mode === "survey" ? "Site survey flagged" : "Site survey conditional — confirm scope"]);
           if (dir && curDir && curDir !== dir) fyis.push(["warn", `Atypical use — ${curDir.toLowerCase()} application`]);
+          // P-UX3 soft prompt: install address on a neighbor island but delivery isn't freight.
+          if (INSTALL_PRODUCTS.has(selProd)) {
+            const effIa = ans._installAddr || jobInstallAddr();
+            if (isNeighborIslandAddr(effIa) && resolveFulfillment(ans, selProd, ans._installAddr) !== "neighbor-island-freight") fyis.push(["warn", "Address on neighbor island — consider switching to neighbor-island freight"]);
+          }
           sizeFlags.forEach((f) => fyis.push([f.type === "stop" ? "stop" : "warn", f.text]));
           const dflags = draft?.flags || [];
           return (
@@ -4503,6 +4538,15 @@ export default function App() {
                 <p className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>{job.dateMode === "firm" ? "Treated as a hard deadline — drives rush and feasibility." : "We'll target it but have room to negotiate if production needs it."}</p>
               </div>
             )}
+            {/* P-UX3: job-level default delivery — products inherit this on Stage 3 (one-click override). */}
+            <div style={{ marginBottom: 14 }}>
+              <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 8 }}>Default delivery for this job</label>
+              <select value={job.defaultFulfillmentId == null ? "__perproduct" : job.defaultFulfillmentId} onChange={(e) => setJob({ ...job, defaultFulfillmentId: e.target.value === "__perproduct" ? null : e.target.value })} style={{ maxWidth: 440 }}>
+                {fulfillmentOptions.map((f) => <option key={f.id} value={f.id}>{f.displayName}</option>)}
+                <option value="__perproduct">I'll set this per product</option>
+              </select>
+              <p className="hb-help" style={{ marginTop: 6, marginBottom: 0, fontSize: 11 }}>You can change this for individual parts later.</p>
+            </div>
             {/* P1-G: KB-driven "recognized program" picker, keyed off the customer's industry. Renders nothing when no industry is set/mapped. */}
             <UseCaseProgramPicker industryLabel={customer.industry} job={job} setJob={setJob} />
 
@@ -4964,8 +5008,11 @@ export default function App() {
                     const setIA = (patch) => setBasic("_installAddr", { ...ia, ...patch });
                     const setIACustom = (patch) => setBasic("_installAddr", { ...ia, mode: "custom", property: undefined, propertyLabel: undefined, ...patch });
                     const addrLine = [ia.street, ia.city, ia.stateZip].filter(Boolean).join(", ");
-                    const fid = draft.answers._fulfillmentId || defaultFulfillment(selProd, ia);
-                    const isInstallFul = fid === "install-fulfillment-oahu";
+                    const fid = resolveFulfillment(draft.answers, selProd, ia);
+                    const isInstallFul = fid === "install-fulfillment-oahu" || fid === "installation-delivery-service";
+                    const fulOverride = !!(draft.answers._fulfillmentOverride ?? draft.answers._fulfillmentId);
+                    // Expand the dropdown by default only when the job is "set per product" and no override yet.
+                    const fulOpen = draft.answers._fulfillmentOpen ?? (job.defaultFulfillmentId == null && !fulOverride);
 
                     // Scheduling state + calendar adapters.
                     const s = draft.answers._sched || {};
@@ -4988,18 +5035,25 @@ export default function App() {
 
                     return (
                       <>
-                        {/* Delivery method — single line, always visible. */}
+                        {/* Delivery method — collapsed one-line indicator inheriting the job default,
+                            with one-click per-part override (P-UX3). */}
                         <div style={{ marginBottom: 18 }}>
-                          <div className="hb-field" style={{ maxWidth: 440 }}>
-                            <label>Delivery method</label>
-                            <select value={fid} onChange={(e) => setBasic("_fulfillmentId", e.target.value)}>
-                              {fulfillmentOptions.map((f) => <option key={f.id} value={f.id}>{f.displayName}</option>)}
-                            </select>
-                          </div>
-                          {!draft.answers._fulfillmentId && (
-                            <p className="hb-help" style={{ fontSize: 11.5, marginTop: 4 }}>
-                              {isNeighborIslandAddr(ia) ? "Pre-selected: neighbor-island address → freight." : "Pre-selected: on-site install (O'ahu)."} Change if needed.
-                            </p>
+                          <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Delivery</div>
+                          {fulOpen ? (
+                            <div className="hb-field" style={{ maxWidth: 440 }}>
+                              <select value={fid} onChange={(e) => { setBasic("_fulfillmentOverride", e.target.value); setBasic("_fulfillmentOpen", false); }}>
+                                {fulfillmentOptions.map((f) => <option key={f.id} value={f.id}>{f.displayName}</option>)}
+                              </select>
+                              {(job.defaultFulfillmentId == null && !fulOverride) && <p className="hb-help" style={{ fontSize: 11.5, marginTop: 4 }}>Choose delivery for this part.</p>}
+                            </div>
+                          ) : (
+                            <div style={{ fontSize: 13 }}>
+                              <span>{fulName(fid)}</span>
+                              <span style={{ color: "var(--ink2)" }}>{fulOverride && job.defaultFulfillmentId ? " (override for this part)" : job.defaultFulfillmentId ? " (using job default)" : ""}</span>
+                              {fulOverride && job.defaultFulfillmentId
+                                ? <button type="button" style={{ marginLeft: 8, background: "none", border: "none", padding: 0, color: "var(--ink2)", textDecoration: "underline", cursor: "pointer", fontSize: 12 }} onClick={() => { setBasic("_fulfillmentOverride", undefined); setBasic("_fulfillmentId", undefined); setBasic("_fulfillmentOpen", false); }}>Reset to job default →</button>
+                                : <button type="button" style={{ marginLeft: 8, background: "none", border: "none", padding: 0, color: "var(--ink2)", textDecoration: "underline", cursor: "pointer", fontSize: 12 }} onClick={() => setBasic("_fulfillmentOpen", true)}>Change for this part →</button>}
+                            </div>
                           )}
                         </div>
 
@@ -5610,6 +5664,7 @@ export default function App() {
                           <div><span className="k">size</span><span className="v">{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div>
                           <div><span className="k">due</span><span className="v">{p.partDue || "—"}</span></div>
                           <div><span className="k">expected life</span><span className="v">{life}</span></div>
+                          {!p.custom && INSTALL_PRODUCTS.has(p.product) && <div><span className="k">delivery</span><span className="v">{fulName(resolveFulfillment(p.answers, p.product, p.answers._installAddr))}</span></div>}
                         </div>
                         {!p.custom && (() => {
                           const sub = substrateInfo(p.comp.substrate);
