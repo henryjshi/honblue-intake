@@ -1153,12 +1153,17 @@ const PRODUCTS = {
           proxy: { intro: "Quick one to sort it out:", questions: [{ id: "exp_out", label: "Is the glass on the building's outside wall (facing the street)?", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] }], resolve: (a) => (a.exp_out === "yes" ? { value: "exterior", flag: "Indoor/outdoor set by follow-up → outdoor-facing" } : { value: "interior", flag: "Indoor/outdoor set by follow-up → indoor" }) },
         },
         dimensions: { order: 7, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "windows" },
+        // P17: glass type (outdoor only) + install side. Custom-rendered (sub-options + KB warnings).
+        glass_type: { order: 8, label: "WHAT TYPE OF GLASS IS IT?", showIf: { exposure: ["exterior"] }, type: "single", render: "custom", unknown: "default", resolvedBy: "confirm", defaultValue: "standard" },
+        install_side: { order: 9, label: "WHICH SIDE WILL THE FILM BE APPLIED TO?", type: "single", render: "custom", unknown: "default", resolvedBy: "confirm", defaultValue: "outside" },
       },
       resolve: (a) => {
         if (a.graphic_type === "other") return { product: "Custom Window — Specialist Consult", substrate: "TBD", lifespanKey: null, specialist: true };
         if (a.graphic_type === "decorative") return { product: "Decorative Privacy Film (Fasara)", substrate: "3m-fasara", lifespanKey: "Decorative Privacy Film (Fasara)", catalog: true, forced: [] };
         if (a.location === "vehicle") return { product: "Vehicle Window Decal", substrate: a.coverage === "perforated" ? "3m-8170-perforated-window" : "3m-ij8150-clearview", lifespanKey: "Vehicle Window Decal", regCheck: true };
         if (a.coverage === "perforated") return { product: "Perforated One-Way Vision", substrate: "3m-8170-perforated-window", lifespanKey: "Perforated One-Way Vision" };
+        // P17: interior-mounted partition print → FLEXcon 6180 two-sided right-read system.
+        if (a.install_side === "inside" && a.graphic_type === "printed" && a.location === "partition") return { product: "Two-Sided Right-Read Interior Window Graphic (FLEXcon 6180)", substrate: "flexcon-6180-window-system", lifespanKey: "Clear-View Selective Graphic" };
         return { product: "Clear-View Selective Graphic", substrate: "3m-ij8150-clearview", lifespanKey: "Clear-View Selective Graphic" };
       },
     },
@@ -3955,6 +3960,9 @@ export default function App() {
         finishingId: (a._finishings || [])[0],
         indoorOutdoor: a.exposure || a.location_io || a.io,
         surveyTriggered: (SITE_SURVEY[appKey] || "never") === "conditional" && surveyConditionalTriggered(a),
+        glassType: a._glassType,
+        installSide: a._installSide,
+        glassNeedsVerification: !!a._glassNeedsVerification,
         filesState: normFiles(a, appKey, comp).quality,
         siteSurveyWaived: !!a._sched?.siteSurveyWaived,
         isRush: !!(ptl && ptl.shortfall > 0),
@@ -4298,11 +4306,14 @@ export default function App() {
             ));
           })()}
           {ans._repNotes && <div className="hb-line"><span className="k">Rep notes</span><span className="v" style={{ fontStyle: "italic", color: "#B7C2CC" }}>{ans._repNotes}</span></div>}
-          {visibleQs.filter((q) => q.type !== "dimensions" && q.id !== "install" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
+          {visibleQs.filter((q) => q.type !== "dimensions" && q.id !== "install" && q.render !== "custom" && ans[q.id] !== undefined && ans[q.id] !== "unknown").map((q) => {
             let v = ans[q.id]; if (Array.isArray(v)) v = v.length ? v.join(", ") : "none";
             else { const o = q.options?.find((o) => o.value === ans[q.id]); v = o ? o.label.replace(/\(.*\)/, "").trim() : v; }
             return <div className="hb-line" key={q.id}><span className="k">{q.specLabel || q.label.split(/[?(]/)[0].trim()}</span><span className="v">{v}</span></div>;
           })}
+          {/* P17: glass type + install side (custom-rendered questions). */}
+          {ans._glassType && <div className="hb-line"><span className="k">Glass type</span><span className="v">{({ standard: "Standard clear", tinted_standard: "Tinted", tinted_anti_reflective: "Tinted · anti-reflective", tinted_scratch_resistant: "Tinted · scratch-resist", low_e: "Low-E / treated", tempered: "Tempered / safety", double_pane: "Double-pane / IGU", not_sure: "Not sure" })[ans._glassType] || ans._glassType}</span></div>}
+          {ans._installSide && <div className="hb-line"><span className="k">Install side</span><span className="v">{({ inside: "Inside", outside: "Outside", not_sure: "Not sure" })[ans._installSide] || ans._installSide}</span></div>}
         </div>
         {/* Preliminary pricing chip (P2-A estimator). Header is explicit that everything is
             preliminary until customer approval — true even for a green PRICED chip here. */}
@@ -4945,7 +4956,42 @@ export default function App() {
                             {q.options.map((o) => <option key={o.value} value={o.value}>{o.isUnknown ? "Not sure" : o.label}</option>)}
                           </select>
                         )}
-                        {q.type === "single" && !asDropdown && q.pill && (
+                        {/* P17: custom-rendered Window Graphic questions (glass type + install side). */}
+                        {q.render === "custom" && q.id === "glass_type" && (() => {
+                          const sub = ans._substrateId || liveComp?.substrate;
+                          const isPerf = sub === "3m-8170-perforated-window";
+                          const cat = ans.glass_type, tint = ans._glassTint || "standard";
+                          const pick = (v) => { setBasic("_glassNeedsVerification", v === "low_e" || v === "double_pane"); setBasic("_glassType", v === "tinted" ? "tinted_" + (ans._glassTint || "standard") : v); answer(q.id, v, q); };
+                          const GLASS = [["standard", "Standard clear glass"], ["tinted", "Tinted glass"], ["low_e", "Low-E or treated glass"], ["tempered", "Tempered / safety glass"], ["double_pane", "Double-pane / IGU"], ["not_sure", "Not sure"]];
+                          return (
+                            <div>
+                              <div className="hb-pills">{GLASS.map(([v, l]) => <button key={v} type="button" className={"hb-pill-btn" + (cat === v ? " sel" : "")} onClick={() => pick(v)}>{l}</button>)}</div>
+                              {cat === "tinted" && (
+                                <div style={{ marginTop: 8 }}>
+                                  <div style={{ fontSize: 11, color: "var(--ink2)", marginBottom: 4 }}>Tint detail</div>
+                                  <div className="hb-pills">{[["standard", "Standard tinted"], ["anti_reflective", "Anti-reflective coated"], ["scratch_resistant", "Scratch-resistance coated"]].map(([v, l]) => <button key={v} type="button" className={"hb-pill-btn" + (tint === v ? " sel" : "")} onClick={() => { setBasic("_glassTint", v); setBasic("_glassType", "tinted_" + v); }}>{l}</button>)}</div>
+                                </div>
+                              )}
+                              {cat === "tinted" && (tint === "anti_reflective" || tint === "scratch_resistant") && isPerf && <div className="hb-notice stop" style={{ marginTop: 10, fontSize: 12 }}>⛔ Perforated film not compatible with coated glass per 3M PB §1.D. Please choose a different substrate (e.g. IJ8150 Clear-View) or change the glass surface.</div>}
+                              {(cat === "low_e" || cat === "double_pane") && <div className="hb-notice" style={{ marginTop: 10, fontSize: 12 }}>Low-E and treated glass may need film compatibility verification before production. We'll confirm with you before final approval.</div>}
+                              {cat === "tempered" && <div className="hb-notice" style={{ marginTop: 10, fontSize: 12 }}>Dark or high-opacity artwork on sunlit tempered glass can cause thermal stress and breakage (3M PB IJ8150 §Caution). We'll verify your artwork ink coverage before production.</div>}
+                              {cat === "not_sure" && <div style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>We'll confirm during the site survey.{ans.dimensions?.mode !== "survey" && <button type="button" className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setBasic("dimensions", { ...(ans.dimensions || {}), mode: "survey" })}>Flag site survey</button>}</div>}
+                            </div>
+                          );
+                        })()}
+                        {q.render === "custom" && q.id === "install_side" && (() => {
+                          const sub = ans._substrateId || liveComp?.substrate;
+                          const isPerf = sub === "3m-8170-perforated-window";
+                          const cur = ans.install_side;
+                          const SIDE = [["inside", "Inside surface of glass (interior application)", "Most common for office partitions, interior decorative work, and FLEXcon two-sided systems"], ["outside", "Outside surface of glass (exterior application)", "Required for perforated one-way vision (first-surface only) and most storefront installs"], ["not_sure", "Not sure", "We'll confirm during the site survey or pre-install scope review."]];
+                          return (
+                            <div className="hb-opts">
+                              {SIDE.map(([v, l, n]) => <div key={v} className={"hb-opt" + (cur === v ? " sel" : "")} onClick={() => { setBasic("_installSide", v); answer(q.id, v, q); }}><span><span className="lab">{l}</span><span className="note">{n}</span></span></div>)}
+                              {cur === "inside" && isPerf && <div className="hb-notice stop" style={{ marginTop: 10, fontSize: 12 }}>⛔ Perforated film is first-surface only per 3M PB §1. Inside-mounted application defeats the one-way vision design. Please select Outside surface or change substrate.</div>}
+                            </div>
+                          );
+                        })()}
+                        {q.type === "single" && q.render !== "custom" && !asDropdown && q.pill && (
                           <div className="hb-pills">
                             {q.options.map((o) => {
                               const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
@@ -4959,7 +5005,7 @@ export default function App() {
                             })}
                           </div>
                         )}
-                        {q.type === "single" && !asDropdown && !q.pill && (
+                        {q.type === "single" && q.render !== "custom" && !asDropdown && !q.pill && (
                           <div className="hb-opts">
                             {q.options.map((o) => {
                               const sel = ans[q.id] === o.value || (o.isUnknown && ans[q.id] === "unknown");
@@ -5215,7 +5261,10 @@ export default function App() {
                   {(() => {
                     const blocking = draft.flags.filter((f) => flagLevel(f.type) === "block");
                     const cloneReviewComplete = !draft.clone || draft.clone.confirmed;
-                    const done = basicsComplete && activeIndex >= visibleQs.length && cloneReviewComplete;
+                    // P17: hard-block commit on glass/install + substrate incompatibilities.
+                    const _sub = draft.answers._substrateId || liveComp?.substrate;
+                    const glassInstallConflict = selProd === "window_graphic" && _sub === "3m-8170-perforated-window" && (draft.answers._installSide === "inside" || draft.answers._glassType === "tinted_anti_reflective" || draft.answers._glassType === "tinted_scratch_resistant");
+                    const done = basicsComplete && activeIndex >= visibleQs.length && cloneReviewComplete && !glassInstallConflict;
                     const surveyItems = blocking.filter((f) => f.type === "survey");
                     const confirmItems = blocking.filter((f) => f.type === "confirm" || f.type === "stop");
                     return (
@@ -5717,6 +5766,7 @@ export default function App() {
                           <div><span className="k">expected life</span><span className="v">{life}</span></div>
                           {!p.custom && INSTALL_PRODUCTS.has(p.product) && <div><span className="k">delivery</span><span className="v">{fulName(resolveFulfillment(p.answers, p.product, p.answers._installAddr))}</span></div>}
                         </div>
+                        {p.answers._glassNeedsVerification && <p className="hb-note" style={{ margin: "0 0 8px", fontSize: 12.5 }}>Note: Final film selection for {p.comp.product} will be confirmed after we verify your glass type. Pricing shown is preliminary.</p>}
                         {!p.custom && (() => {
                           const sub = substrateInfo(p.comp.substrate);
                           const fins = (p.answers._finishings || []).map(finishingLabel);
