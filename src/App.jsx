@@ -4778,6 +4778,7 @@ export default function App() {
                       ];
                       const placeholder = q === "design" ? "Describe the design ask — references, target style, must-haves"
                         : q === "partial" ? "What's missing or needs prepress cleanup?"
+                        : q === "none" ? "Anything production should know? (e.g. customer-supplied graphic, frame only, install existing)"
                         : "Any color profile, file prep, or RIP notes for prepress?";
                       return (
                         <div>
@@ -4807,11 +4808,9 @@ export default function App() {
                           {q === "catalog" && (
                             <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Catalogue / template selection</label><input value={draft.answers._catalogSku || ""} onChange={(e) => setBasic("_catalogSku", e.target.value)} placeholder="e.g. Fasara SH2FGCH Charcoal" /></div>
                           )}
-                          {q === "none" && (
-                            <div className="hb-field" style={{ marginTop: 8 }}><label>What's being installed / laminated / handled? <span style={{ textTransform: "none", letterSpacing: 0, opacity: .7 }}>(optional — helps production planning)</span></label><textarea value={draft.answers._noFilesNote || ""} onChange={(e) => setBasic("_noFilesNote", e.target.value)} placeholder="e.g. customer-supplied banner, frame only; install existing graphic" style={{ minHeight: 50 }} /></div>
-                          )}
-                          {/* Notes to Prepress / Design — print-ready / partial / design only; styled like Notes to Planner. */}
-                          {nf.needsFiles && (
+                          {/* Notes to Prepress / Design — print-ready / partial / design AND no-files
+                              (replaces the old "what's being installed" line); styled like Notes to Planner. */}
+                          {(nf.needsFiles || q === "none") && (
                             <div style={{ marginTop: 14 }}>
                               <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>
                                 Notes to Prepress / Design
