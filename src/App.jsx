@@ -4,6 +4,7 @@ import { fetchEntry, fetchAll, queryKeys } from "./lib/api.js";
 import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
 import { getEstimate, ESTIMATOR_SOURCE } from "./lib/estimator/index.js";
 import { FINISHING_CATEGORIES, FINISHING_META, GROUP_TO_CATEGORY, categoryOf, finishingLabel } from "./lib/intake/finishingCategories.js";
+import { isOutOfSpec, getOutOfSpecReason } from "./lib/intake/substrateChecks.js";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -3631,6 +3632,9 @@ export default function App() {
   const [customerApproved, setCustomerApproved] = useState(false);
   const [itemActions, setItemActions] = useState({});  // { [idx]: { status: "pending"|"approved"|"hold", comment, commentOpen } }
   const [operationalAcks, setOperationalAcks] = useState({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false });
+  // P-UX4: per-product customer risk acknowledgements (keys: survey_<i> / oos_<i>). Written
+  // to state.quote.acknowledgements when the customer ticks them (Batch 5 Before-You-Send reads this).
+  const [quote, setQuote] = useState({ acknowledgements: {} });
   // P1-F legacy: KB fulfillment entries for the per-product delivery dropdown (display_names).
   const kbAllQ = useQuery({ queryKey: queryKeys.all(), queryFn: fetchAll });
   const fulfillmentOptions = useMemo(() => {
@@ -4032,7 +4036,7 @@ export default function App() {
     setProjOpen(false);
     setNavConfirm(null);
     setQuoteView("rep"); setQuoteRecipient(""); setEmailSent(false); setCustomerApproved(false); setMgrNotified(false);
-    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false });
+    setItemActions({}); setOperationalAcks({ site: false, dryRun: false, terms: false, measure: false, substrate: false, structural: false, installConditional: false, siteSurveyWaived: false }); setQuote({ acknowledgements: {} });
     setPortal({ slots: [], deliveryDate: "", entry: "", dayOfName: "", dayOfPhone: "", dayOfEmail: "", readiness: {}, seeded: false, submitted: false });
   }
 
@@ -4110,6 +4114,21 @@ export default function App() {
   function substrateUseContext(appKey, subId) {
     const es = PRODUCT_KB[appKey]?.eligible_substrates || [];
     return (es.find((s) => s.id === subId) || {}).use_context || "";
+  }
+
+  // P-UX4: KB substrate entry (frontmatter incl. not_suitable_for / suitable_use_contexts).
+  function kbSubstrateEntry(id) {
+    const e = (kbAllQ.data?.entries || []).find((x) => x.entryType === "substrate" && x.id === id);
+    return e ? { id: e.id, display_name: e.displayName, ...(e.frontmatter || {}) } : null;
+  }
+  // The application's resolved use_context, mapped to the substrate use_context enum.
+  function resolvedUseContext(appKey, answers) {
+    if (appKey === "floor_graphic" || appKey === "event_floor_mat") return "floor_traffic";
+    if (["fleet_wrap", "vehicle_decal", "kiosk_wrap"].includes(appKey)) return "fleet";
+    const exp = answers?.exposure || answers?.location_io || answers?.io || "";
+    if (/out|ext/i.test(exp)) return "outdoor_permanent";
+    if (/in|int/i.test(exp)) return "indoor_permanent";
+    return null;
   }
 
   // P-UX3: job-level fulfillment. Smart default from the customer's install address;
@@ -4192,6 +4211,15 @@ export default function App() {
     const curExp = exposureQ ? ans[exposureQ.id] : null;
     const curDir = /out|ext/i.test(curExp || "") ? "Outdoor" : /in|int/i.test(curExp || "") ? "Indoor" : null;
     const atypical = dir && curDir && curDir !== dir;
+    // P-UX4: substrate out-of-spec (off-label) detection vs KB not_suitable_for.
+    const selEntry = kbSubstrateEntry(selId);
+    const ruc = resolvedUseContext(selProd, ans);
+    const oos = isOutOfSpec(selEntry, ruc);
+    useEffect(() => {
+      const cur = ans._substrateOutOfSpec;
+      if (oos && (!cur || cur.substrateId !== selId)) setBasic("_substrateOutOfSpec", { substrateId: selId, useContext: ruc, reason: getOutOfSpecReason(selEntry, ruc) });
+      else if (!oos && cur) setBasic("_substrateOutOfSpec", undefined);
+    }, [selId, ruc, oos]); // eslint-disable-line react-hooks/exhaustive-deps
     const cats = [...new Set((PRODUCT_FINISHING[selProd] || []).map((g) => GROUP_TO_CATEGORY[g]).filter(Boolean))];
     const finishings = ans._finishings || [];
     const toggleFin = (id) => {
@@ -4223,6 +4251,7 @@ export default function App() {
           </div>
         )}
         {atypical && <div style={{ marginTop: 8, display: "inline-block", fontSize: 11, color: "var(--warn)", background: "#FBE9DD", border: "1px solid var(--warn)", borderRadius: 4, padding: "2px 8px" }}>Atypical use — substrate adjusted for {curDir.toLowerCase()} application</div>}
+        {oos && <div style={{ marginTop: 8, fontSize: 12, color: "#922B21", background: "#FBE9E7", border: "1px solid #D9534F", borderRadius: 4, padding: "8px 10px", lineHeight: 1.45 }}>⚠ Off-label use — {selEntry?.display_name || substrateInfo(selId).name} isn't manufacturer-rated for {ruc} applications. Warranty does not apply. The customer will need to acknowledge this in the quote.</div>}
         {cats.length > 0 && (
           <>
             <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", margin: "16px 0 6px" }}>Recommended finishing</div>
@@ -4326,6 +4355,9 @@ export default function App() {
           if (ssReq === "always") fyis.push(["stop", "Site survey ALWAYS required (HONBLUE)"]);
           else if (ssReq === "conditional") fyis.push(["info", ans._sched?.siteSurveyWaived ? "Site survey waived (rep override)" : ans.dimensions?.mode === "survey" ? "Site survey flagged" : "Site survey conditional — confirm scope"]);
           if (dir && curDir && curDir !== dir) fyis.push(["warn", `Atypical use — ${curDir.toLowerCase()} application`]);
+          // P-UX4 RISK FLAGS — warranty-affecting rep choices the customer must acknowledge.
+          if (ans._sched?.siteSurveyWaived) fyis.push(["stop", "⚠ Site survey waived — warranty voided"]);
+          if (ans._substrateOutOfSpec) fyis.push(["stop", "⚠ Substrate off-label — warranty doesn't apply"]);
           // P-UX3 soft prompt: install address on a neighbor island but delivery isn't freight.
           if (INSTALL_PRODUCTS.has(selProd)) {
             const effIa = ans._installAddr || jobInstallAddr();
@@ -5757,12 +5789,19 @@ export default function App() {
                   // P1-E/P1-F: any product committed as a hard-date conditional install requires
                   // the customer to acknowledge install timing is subject to survey confirmation.
                   const anyConditionalInstall = products.some((p) => p.answers?._sched?.installConditional === true);
-                  // P-UX1: any product where the recommended site survey was waived (rep override).
-                  const anySurveyWaived = products.some((p) => p.answers?._sched?.siteSurveyWaived === true);
+                  // P-UX4: per-product risk acknowledgements — waived site survey + off-label substrate.
+                  const riskAcks = [];
+                  products.forEach((p, i) => {
+                    const name = p.comp?.product || p.label || `Part ${i + 1}`;
+                    if (p.answers?._sched?.siteSurveyWaived) riskAcks.push({ key: `survey_${i}`, type: "survey", name });
+                    const oos = p.answers?._substrateOutOfSpec;
+                    if (oos) riskAcks.push({ key: `oos_${i}`, type: "oos", name, sub: substrateInfo(oos.substrateId).name, ctx: oos.useContext });
+                  });
+                  const riskAcksOk = riskAcks.every((a) => quote.acknowledgements[a.key]);
                   const allOpsAcked = operationalAcks.site && operationalAcks.dryRun && operationalAcks.terms
                     && (!selfMeasured || (operationalAcks.measure && operationalAcks.substrate && operationalAcks.structural))
                     && (!anyConditionalInstall || operationalAcks.installConditional)
-                    && (!anySurveyWaived || operationalAcks.siteSurveyWaived);
+                    && riskAcksOk;
                   const canSubmitMaster = isQuoteReadyForSignOff && allOpsAcked;
                   const lockMsg = !isQuoteReadyForSignOff
                     ? "Please approve or flag each job part above to unlock final quote submission."
@@ -5791,11 +5830,20 @@ export default function App() {
                             <span>I understand install timing is subject to site survey confirmation. If the survey reveals scope issues, install may need to be rescheduled.</span>
                           </label>
                         )}
-                        {anySurveyWaived && (
-                          <label>
-                            <input type="checkbox" checked={operationalAcks.siteSurveyWaived} onChange={() => setOperationalAcks((o) => ({ ...o, siteSurveyWaived: !o.siteSurveyWaived }))} />
-                            <span>I understand we have chosen to skip the recommended site survey for this part. HONBLUE is not responsible for issues that arise from spec changes that a site survey would have caught (final dimensions, surface condition, access constraints).</span>
-                          </label>
+                        {riskAcks.length > 0 && (
+                          <>
+                            <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--stop)", margin: "12px 0 4px" }}>Risk acknowledgements</div>
+                            {riskAcks.map((a) => (
+                              <label key={a.key}>
+                                <input type="checkbox" checked={!!quote.acknowledgements[a.key]} onChange={() => setQuote((q) => ({ ...q, acknowledgements: { ...q.acknowledgements, [a.key]: !q.acknowledgements[a.key] } }))} />
+                                {a.type === "survey" ? (
+                                  <span>I have chosen to skip the recommended site survey for <b>{a.name}</b>. I acknowledge that: HONBLUE's manufacturer warranty for this product depends on a site survey to verify surface compatibility, access, and final dimensions; skipping the survey voids manufacturer warranty for this part; if the site is not ready, or the selected substrate is incompatible with the actual surface, additional charges apply (re-routing, material re-order, re-installation); and I accept these risks and authorize HONBLUE to proceed without a site survey.</span>
+                                ) : (
+                                  <span>I have requested <b>{a.sub}</b> for <b>{a.name}</b>, which is outside the manufacturer's stated use case ({a.ctx}). I acknowledge that: manufacturer warranty does not apply to off-label substrate use; HONBLUE is not responsible for substrate failure, delamination, color shift, or other issues caused by application outside the manufacturer's intended use; and I accept this substrate selection with full knowledge of the limitations.</span>
+                                )}
+                              </label>
+                            ))}
+                          </>
                         )}
                         {selfMeasured && (
                           <>
