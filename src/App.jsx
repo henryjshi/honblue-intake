@@ -316,7 +316,7 @@ function customerReasonText(est) {
 }
 
 // P-UX1: Live Spec files line label per 4-state taxonomy.
-const FILES_LABEL = { send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalogue selection", none: "No files needed" };
+const FILES_LABEL = { print_ready: "Print-ready", send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalogue selection", none: "No files needed" };
 
 // P2-B: Review pill (light-card) styling per pricing state.
 const REVIEW_STATE = {
@@ -484,7 +484,7 @@ function kbCommitFlags(productKey, comp, answers) {
   if (kb?.site_survey?.requirement === "always") out.push({ qid: "_kbSurvey", type: "survey", text: `Site survey REQUIRED — auto-scheduled. ${kb.site_survey.conditions || ""}`.trim() });
   else if (kb?.site_survey?.requirement === "conditional") out.push({ qid: "_kbSurvey", type: "info", text: `Site survey may be required: ${kb.site_survey.conditions || "see KB conditions"}` });
   out.push(...kbSizeFlags(productKey, answers?.dimensions));
-  if (answers?.install === "honblue") out.push({ qid: "_kbInstall", type: "info", text: "Install labor line: capture install_environment + mounting_method + scope modifiers (KB enums available; per-labor-entry tagging is SME-pending — sub-batch 22)." });
+  // Install-labor flag is added in commitProduct (driven by resolveFulfillment, not a question).
   return out;
 }
 
@@ -1163,8 +1163,6 @@ const PRODUCTS = {
           proxy: { intro: "Quick one to sort it out:", questions: [{ id: "exp_out", label: "Is the glass on the building's outside wall (facing the street)?", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] }], resolve: (a) => (a.exp_out === "yes" ? { value: "exterior", flag: "Indoor/outdoor set by follow-up → outdoor-facing" } : { value: "interior", flag: "Indoor/outdoor set by follow-up → indoor" }) },
         },
         dimensions: { order: 7, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "windows" },
-        install: { order: 8, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE" }, { value: "customer", label: "Customer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.graphic_type === "other") return { product: "Custom Window — Specialist Consult", substrate: "TBD", lifespanKey: null, specialist: true };
@@ -1245,8 +1243,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 6, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "walls/pieces" },
-        install: { order: 7, label: "Who puts it up?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE" }, { value: "customer", label: "Customer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.surface === "textured") return { product: "Textured Wall — Site Assessment Required", substrate: "3m-ij8624", lifespanKey: "Textured Wall — Site Assessment Required", assess: true };
@@ -1306,8 +1302,6 @@ const PRODUCTS = {
           options: [{ value: "floor", label: "Flat floor" }, { value: "riser", label: "Stair risers" }],
         },
         dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "graphics" },
-        install: { order: 6, label: "Who puts it down?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm", type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE" }, { value: "customer", label: "Customer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.io === "outdoor") return { product: "Outdoor Floor — Specialist Consult", substrate: "TBD", lifespanKey: null, specialist: true };
@@ -1374,10 +1368,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "rooms/walls" },
-        install: { order: 6, label: "Who hangs it?",
-          help: "Hanging wallcovering is a specialized trade — different crew from vinyl graphic install.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE's wallcovering crew — confirm", type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE crew" }, { value: "customer", label: "Customer / their installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.removable === "removable") return { product: "Peel-and-Stick (TI / Rental)", substrate: "peel-and-stick-wallcovering", lifespanKey: "Peel-and-Stick (TI / Rental)", wia: true };
@@ -1429,9 +1419,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "A-frames" },
-        install: { order: 5, label: "Who sets it up on-site?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most A-frames are will-call pickup",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer pickup" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.frame === "signicade_mdx") return { product: "Compact A-Frame", substrate: a.blank === "aluminum" ? "aluminum-sheet" : a.blank === "foam" ? "foam-board" : "corrugated-polypropylene", lifespanKey: "Compact A-Frame", forced: [{ id: "plasticade-a-frame", reason: "Plasticade Signicade MDX hardware bundled with blank" }] };
@@ -1490,9 +1477,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 5, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
-        install: { order: 6, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.tuned === "yes") return { product: "Acoustic Consultant Tuned Project", substrate: "polysorb-acoustic-panel", lifespanKey: "Acoustic Consultant Tuned Project", specialist: true };
@@ -1540,11 +1524,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
-        install: { order: 5, label: "Who installs?",
-          help: "ADA install is compliance-critical — mounting height is verified per ADA spec. HONBLUE strongly preferred.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — ADA mounting height compliance",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.scale === "large") return { product: "Full-Building ADA Program", substrate: a.tier === "entry" ? "pvc-sheet-ada" : "cast-acrylic-ada", lifespanKey: "Full-Building ADA Program", specialist: true };
@@ -1593,10 +1572,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
-        install: { order: 5, label: "Install scope?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — backlit install is specialty work",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.type === "specialty") return { product: "Specialty Day/Night Backlit", substrate: "TBD", lifespanKey: "Specialty Day/Night Backlit", specialist: true };
@@ -1636,9 +1611,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
-        install: { order: 4, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Tradeshow defaults to customer-installed (portable system)",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         const needFrame = a.frame !== "have_frame";
@@ -1680,9 +1652,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "sections" },
-        install: { order: 4, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         const sub = a.duration === "long" || a.context === "stadium" || a.context === "building" ? "mesh-banner-heavy" : "mesh-banner-standard";
@@ -1730,9 +1699,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "banners" },
-        install: { order: 5, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — banners are typically self-install",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.sides === "double") return { product: "Double-Sided Pole Banner", substrate: "vinyl-banner-18oz-blockout", lifespanKey: "Double-Sided Pole Banner" };
@@ -1771,11 +1737,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
-        install: { order: 4, label: "Who installs?",
-          help: "Construction sites need GC coordination for access. HONBLUE typical for branded programs; customer / GC crew for basic jobsite ID.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — confirm",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / GC crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.tier === "fence_wrap") return { product: "Construction Fence Wrap (Mesh)", substrate: "mesh-banner-standard", lifespanKey: "Construction Fence Wrap (Mesh)" };
@@ -1823,9 +1784,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
-        install: { order: 5, label: "Who installs?", unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE coordinating; high-elevation install partner typical",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE (with partner)" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.scale === "multi_story") {
@@ -1873,9 +1831,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size (per sticker)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "stickers" },
-        install: { order: 5, label: "Who applies?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — stickers are self-apply",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE applies" }, { value: "customer", label: "Customer applies" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.print === "cut") return { product: "Cut Vinyl Sticker", substrate: "3m-7125-cut-vinyl", lifespanKey: "Cut Vinyl Sticker" };
@@ -1922,11 +1877,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Letter height + set size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "letters" },
-        install: { order: 5, label: "Who installs?",
-          help: "Dimensional letters install needs a 2-person crew with stand-off hardware or pad-mount alignment. Illuminated letters require licensed electrician coordination.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.placement === "outdoor") {
@@ -1969,11 +1919,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Wall area", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "walls" },
-        install: { order: 4, label: "Who installs?",
-          help: "Walltalkers warranty requires an installer with ≥3 years wallcovering experience. HB Dry Erase and SEAL Write use standard wall-graphic install.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their installer" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.tier === "promo") return { product: "HB Dry Erase (Promo Tier)", substrate: "hb-dry-erase-vinyl", lifespanKey: "HB Dry Erase (Promo Tier)" };
@@ -2012,9 +1957,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Mat size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "mats" },
-        install: { order: 4, label: "Who deploys?", unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — mats roll out at event setup",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer (will-call)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.backer === "yes") return { product: "Floor Mat with Non-Slip Backer", substrate: "jessup-matador-floor-mat", lifespanKey: "Floor Mat with Non-Slip Backer" };
@@ -2059,10 +2001,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
-        install: { order: 5, label: "Who installs?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE installing — confirm",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.placement === "outdoor") {
@@ -2125,11 +2063,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 5, label: "Vehicle size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "vehicles" },
-        install: { order: 6, label: "Who installs?",
-          help: "HONBLUE is PDAA Master Certified — the only Hawaii shop with both 3M MCS manufacturing AND 3M install certification (per company materials). Customer install voids the MCS warranty.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — MCS warranty requires certified install",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE (PDAA certified)" }, { value: "customer", label: "Customer install", note: "voids MCS warranty" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.sustain === "yes") return { product: "Premium Sustainability Fleet Wrap", substrate: "3m-envision-lx480mc", lifespanKey: "Premium Sustainability Fleet Wrap", forced: [{ id: "3m-overlaminate", reason: "Matched 3M overlaminate for MCS warranty path" }] };
@@ -2178,11 +2111,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "kiosks" },
-        install: { order: 5, label: "Who installs?",
-          help: "Compound-curve technique = vehicle-wrap install crew. HONBLUE 3M / UASG certified.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — compound-curve technique",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE (certified install)" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.duration === "rotating") return { product: "Short-Term Promotional Kiosk Wrap", substrate: "3m-ij180mc-10ur", lifespanKey: "Short-Term Promotional Kiosk Wrap", forced: [{ id: "3m-overlaminate", reason: "Overlaminate protects touch-wear surface" }] };
@@ -2221,10 +2149,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "magnets" },
-        install: { order: 4, label: "Who applies?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — magnets are self-apply",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer pickup / DIY" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.use === "vehicle") return { product: "Vehicle Magnetic Sign", substrate: "magnetic-vinyl", lifespanKey: "Vehicle Magnetic Sign" };
@@ -2271,10 +2195,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size (per piece)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "pieces" },
-        install: { order: 5, label: "Who deploys?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — POP is typically merchandiser-deployed",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE deploys" }, { value: "customer", label: "Customer / merchandiser" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.scale === "activation") return { product: "Premium In-Store Brand Activation", substrate: "pvc-sheet-6mm", lifespanKey: "Premium In-Store Brand Activation", specialist: true };
@@ -2313,10 +2233,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size (per piece)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "pieces" },
-        install: { order: 4, label: "Who installs?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most POS is self-install",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.format === "translite") return { product: "Translite / Backlit Menu Board", substrate: "acrylic-sheet", lifespanKey: "Translite / Backlit Menu Board", specialist: true };
@@ -2374,10 +2290,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 5, label: "Size (per board)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "boards" },
-        install: { order: 6, label: "Who installs?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most rigid-board work is will-call",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer (will-call)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.placement === "outdoor") {
@@ -2420,10 +2332,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "backdrops" },
-        install: { order: 4, label: "Setup scope?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer self-deploy — confirm",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE on-site setup" }, { value: "customer", label: "Customer self-deploy" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.scale === "premium") return { product: "Premium Red-Carpet Multi-Panel Backdrop", substrate: "seg-fabric", lifespanKey: "Premium Red-Carpet Multi-Panel Backdrop", forced: [{ id: "seg-frame-aluminum", reason: "Matched SEG aluminum-extrusion frame" }] };
@@ -2463,10 +2371,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size (per panel)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "panels" },
-        install: { order: 4, label: "Who installs?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — modular system assembly",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer (tool-free assembly)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.insert === "illuminated") return { product: "T3 Litebox / Wandlite (Illuminated)", substrate: "t3versaframe-system", lifespanKey: "T3 Litebox / Wandlite (Illuminated)", specialist: true };
@@ -2513,10 +2417,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "displays" },
-        install: { order: 5, label: "Who installs?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — tradeshow displays are customer-portable",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer installs" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.scope === "retractable") return { product: "Retractable Banner Stand", substrate: "seg-fabric", lifespanKey: "Retractable Banner Stand", forced: [{ id: "retractable-banner-stand", reason: "Retractable banner stand chassis" }] };
@@ -2554,10 +2454,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Booth footprint", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "kits" },
-        install: { order: 4, label: "Setup scope?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer self-setup — confirm",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE setup at venue" }, { value: "customer", label: "Customer self-setup" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.component === "retractable") return { product: "Retractable Banner Stand Rental", substrate: "retractable-banner-stand", lifespanKey: "Retractable Banner Stand Rental" };
@@ -2597,11 +2493,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "vehicles" },
-        install: { order: 4, label: "Who installs?",
-          help: "HONBLUE PDAA-certified install crew handles partial wraps and spot graphics. Cut vinyl lettering is simpler — customer can apply.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — vehicle install is specialty work",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE (certified install)" }, { value: "customer", label: "Customer applies (cut vinyl / magnetic)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.coverage === "magnetic") return { product: "Magnetic Vehicle Sign", substrate: "magnetic-vinyl", lifespanKey: "Magnetic Vehicle Sign" };
@@ -2641,10 +2532,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size (per print)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "prints" },
-        install: { order: 4, label: "Who installs?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer — most wall art is will-call pickup",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer (will-call)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.tier === "acrylic") return { product: "Face-Mount Acrylic Print", substrate: "acrylic-sheet", lifespanKey: "Face-Mount Acrylic Print" };
@@ -2684,10 +2571,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Coverage area", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "walls" },
-        install: { order: 4, label: "Who applies?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — specialty coating application",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE applies" }, { value: "customer", label: "Customer applies" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.cert === "yes" || a.format === "liquid") return { product: "ClearShield Wall Armor (Type II Certified)", substrate: "clearshield-wall-armor", lifespanKey: "ClearShield Wall Armor (Type II Certified)" };
@@ -2735,11 +2618,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 4, label: "Sign size (typical)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
-        install: { order: 5, label: "Who installs?",
-          help: "Wayfinding programs need a multi-day coordinated install with ADA mounting-height verification throughout. HONBLUE strongly preferred.",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "honblue", defaultFlag: "Defaulted to HONBLUE — multi-day program coordination",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE installs" }, { value: "customer", label: "Customer / their crew" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.scale === "large") {
@@ -2780,10 +2658,6 @@ const PRODUCTS = {
           ],
         },
         dimensions: { order: 3, label: "Size (per sign)", upfront: true, unknown: "range", type: "dimensions", qtyLabel: "signs" },
-        install: { order: 4, label: "Who deploys?",
-          unknown: "default", resolvedBy: "confirm", defaultValue: "customer", defaultFlag: "Defaulted to customer self-deploy — H-stake push-in",
-          type: "single", pill: true,
-          options: [{ value: "honblue", label: "HONBLUE delivers" }, { value: "customer", label: "Customer (will-call + DIY deploy)" }, { value: "unknown", label: "Not sure", isUnknown: true }] },
       },
       resolve: (a) => {
         if (a.use === "premium" || a.duration === "multi_year") return { product: "Premium Real Estate Sign", substrate: "acm", lifespanKey: "Premium Real Estate Sign", forced: [{ id: "h-wire-stake", reason: "H-wire stake hardware for ground deploy" }] };
@@ -4009,11 +3883,12 @@ export default function App() {
     if (comp.regCheck) allFlags.push({ qid: "_", type: "stop", text: "Vehicle window — verify local film regulations." });
     if (comp.catalog) allFlags.push({ qid: "_", type: "info", text: "Catalog selection (Fasara) — no artwork upload needed; customer picks design SKU." });
     if (comp.wia) allFlags.push({ qid: "_", type: "info", text: "Wallcovering install (WIA discipline) — distinct from vinyl graphic install." });
-    // Files #6: file-capture flags from the 5 Quality states (_filesState). Persist the
-    // effective value so downstream (quote upload card, sidebar) reads a concrete state.
-    const fs = ans._filesState || defaultFilesState(selProd, comp);
+    // Files #2/#6: decompose into quality + delivery; persist both so downstream reads a concrete state.
+    const nf = normFiles(ans, selProd, comp);
+    const fs = nf.quality;
     ans._filesState = fs;
-    if (fs === "send_link") allFlags.push({ qid: "_", type: "confirm", text: `No files yet — upload link will be sent to ${ans._fileUploadEmail || customer.email || "the customer"}; production waits on files.` });
+    ans._filesDelivery = nf.delivery;
+    if (nf.needsFiles && nf.delivery === "send_link") allFlags.push({ qid: "_", type: "confirm", text: `No files yet — upload link will be sent to ${ans._fileUploadEmail || customer.email || "the customer"}; production waits on files.` });
     if (fs === "partial") allFlags.push({ qid: "_", type: "info", text: "Partial files — prepress requested before proof." });
     if (fs === "design") allFlags.push({ qid: "_", type: "info", text: "Design requested — adds design step + time before proof; pricing preliminary until hours confirmed." });
     if (fs === "catalog") allFlags.push({ qid: "_", type: "info", text: "Catalogue / template selection — no artwork upload needed." });
@@ -4023,11 +3898,13 @@ export default function App() {
     // routing (always→auto-schedule, conditional→ask), size_constraints (seaming / oversize),
     // and install labor-line capture.
     allFlags.push(...kbCommitFlags(selProd, comp, ans));
+    // Install-labor flag — HONBLUE installs when the resolved fulfillment is on-site install.
+    if (resolveFulfillment(ans, selProd, ans._installAddr) === "install-fulfillment-oahu") allFlags.push({ qid: "_kbInstall", type: "info", text: "Install labor line: capture install_environment + mounting_method + scope modifiers (KB enums available; per-labor-entry tagging is SME-pending — sub-batch 22)." });
     const blocking = allFlags.filter((f) => flagLevel(f.type) === "block");
     const status = (comp.specialist || comp.assess) ? "specialist" : blocking.length === 0 ? "clean" : "pending";
     const quantity = { originals: parseInt(ans._originals) || 0, copies: parseInt(ans._copies) || 0 };
     const clonedFrom = draft.clone ? { sku: draft.clone.fromSku, name: draft.clone.fromName } : null;
-    const partArtwork = { send_link: "unknown", upload: "print_ready", partial: "print_ready", design: "needs_design", catalog: "catalog", none: "print_ready" }[fs] || ans._partArtwork;
+    const partArtwork = { print_ready: nf.delivery === "send_link" ? "unknown" : "print_ready", partial: "print_ready", design: "needs_design", catalog: "catalog", none: "print_ready" }[fs] || ans._partArtwork;
     setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom, soId: job.so ? `${job.so}-${p.length + 1}` : null }]);
     setDraft(null); setSelProd(null); setDueEdit(false);
   }
@@ -4087,7 +3964,7 @@ export default function App() {
         finishingId: (a._finishings || [])[0],
         indoorOutdoor: a.exposure || a.location_io || a.io,
         surveyTriggered: (SITE_SURVEY[appKey] || "never") === "conditional" && surveyConditionalTriggered(a),
-        filesState: a._filesState || defaultFilesState(appKey, comp),
+        filesState: normFiles(a, appKey, comp).quality,
         siteSurveyWaived: !!a._sched?.siteSurveyWaived,
         isRush: !!(ptl && ptl.shortfall > 0),
         standardLeadDays: ptl ? ptl.needed : 0,
@@ -4140,7 +4017,20 @@ export default function App() {
     for (const e of entries) if (e.entryType === "workflow") wfCat[e.id] = e.frontmatter?.workflow_category;
     return kbComp.workflows.some((w) => wfCat[w.id] === "print");
   }
-  function defaultFilesState(appKey, comp) { return compHasPrintWorkflow(appKey, comp) ? "send_link" : "none"; }
+  // Files #6/#2: _filesState is the QUALITY axis {print_ready, partial, design, catalog, none};
+  // _filesDelivery is the orthogonal DELIVERY axis {send_link, upload, null}. Default quality is
+  // print_ready (or none for no-print products). normFiles() decomposes legacy send_link/upload.
+  function defaultFilesState(appKey, comp) { return compHasPrintWorkflow(appKey, comp) ? "print_ready" : "none"; }
+  function normFiles(a, appKey, comp) {
+    let q = a?._filesState, d = a?._filesDelivery;
+    if (q === "send_link") { q = "print_ready"; d = d || "send_link"; }
+    else if (q === "upload") { q = "print_ready"; d = d || "upload"; }
+    if (!q) q = defaultFilesState(appKey, comp);
+    const needsFiles = q === "print_ready" || q === "partial" || q === "design";
+    if (needsFiles && !d) d = "send_link";
+    if (!needsFiles) d = null;
+    return { quality: q, delivery: d, needsFiles };
+  }
   // The application's resolved use_context, mapped to the substrate use_context enum.
   function resolvedUseContext(appKey, answers) {
     if (appKey === "floor_graphic" || appKey === "event_floor_mat") return "floor_traffic";
@@ -4317,7 +4207,7 @@ export default function App() {
             </>);
           })()}
           <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
-          <div className="hb-line"><span className="k">Files</span><span className="v">{FILES_LABEL[ans._filesState || defaultFilesState(selProd, liveComp)]}</span></div>
+          {(() => { const nf = normFiles(ans, selProd, liveComp); return <div className="hb-line"><span className="k">Files</span><span className="v">{FILES_LABEL[nf.quality]}{nf.needsFiles ? (nf.delivery === "upload" ? " · upload" : " · send link") : ""}</span></div>; })()}
           {INSTALL_PRODUCTS.has(selProd) && (() => {
             const ov = !!(ans._fulfillmentOverride ?? ans._fulfillmentId);
             const perPart = job.defaultFulfillmentId == null && !ov;
@@ -4872,59 +4762,63 @@ export default function App() {
                       <DimInput value={draft.answers.dimensions} totalQty={qtyTotal(draft.answers)} productKey={selProd} onChange={setDims} survey={draft.answers._sched} onSurvey={(patch) => setBasic("_sched", { ...(draft.answers._sched || {}), ...patch })} />
                     </div>
 
-                    {/* Per-part files — 5 top-level Quality states; Print-ready has an inline
-                        send-link/upload sub-toggle. Auto-detects "No files needed" when the
-                        resolved composition has no print workflow (Files #6). */}
+                    {/* Per-part files — orthogonal axes: QUALITY (_filesState) + DELIVERY
+                        (_filesDelivery). Print-ready / Some files / Design each get the
+                        link-vs-upload sub-toggle + a "Notes to Prepress / Design" textarea (P-UX5). */}
                     {(() => {
-                      const fs = draft.answers._filesState || defaultFilesState(selProd, liveComp);
-                      const printReady = fs === "send_link" || fs === "upload";
+                      const nf = normFiles(draft.answers, selProd, liveComp);
+                      const q = nf.quality, dlv = nf.delivery;
+                      const setQ = (qk) => setBasic("_filesState", qk);
                       const top = [
-                        { key: "print", label: "Print-ready files", active: printReady, set: () => setBasic("_filesState", printReady ? fs : "send_link") },
-                        { key: "partial", label: "Some files — prepress needed", active: fs === "partial", set: () => setBasic("_filesState", "partial") },
-                        { key: "design", label: "Design help needed", active: fs === "design", set: () => setBasic("_filesState", "design") },
-                        ...(productSupportsCatalog(selProd) ? [{ key: "catalog", label: "Catalog / template selection", active: fs === "catalog", set: () => setBasic("_filesState", "catalog") }] : []),
-                        { key: "none", label: "No files needed", active: fs === "none", set: () => setBasic("_filesState", "none") },
+                        { key: "print_ready", label: "Print-ready files" },
+                        { key: "partial", label: "Some files — prepress needed" },
+                        { key: "design", label: "Design help needed" },
+                        ...(productSupportsCatalog(selProd) ? [{ key: "catalog", label: "Catalog / template selection" }] : []),
+                        { key: "none", label: "No files needed" },
                       ];
+                      const placeholder = q === "design" ? "Describe the design ask — references, target style, must-haves"
+                        : q === "partial" ? "What's missing or needs prepress cleanup?"
+                        : "Any color profile, file prep, or RIP notes for prepress?";
                       return (
                         <div>
                           <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Files for this part</label>
                           <div className="hb-pills" style={{ marginBottom: 4 }}>
-                            {top.map((o) => <button key={o.key} type="button" className={"hb-pill-btn" + (o.active ? " sel" : "")} onClick={o.set}>{o.label}</button>)}
+                            {top.map((o) => <button key={o.key} type="button" className={"hb-pill-btn" + (q === o.key ? " sel" : "")} onClick={() => setQ(o.key)}>{o.label}</button>)}
                           </div>
-                          {printReady && (
+                          {q === "design" && <div className="hb-notice" style={{ fontSize: 12, marginTop: 8 }}>Design adds production time and pricing is preliminary until hours are confirmed.</div>}
+                          {/* Delivery sub-toggle — applies to every state that involves files. */}
+                          {nf.needsFiles && (
                             <div style={{ marginTop: 8 }}>
+                              <div style={{ fontSize: 11, color: "var(--ink2)", marginBottom: 4 }}>Where are they coming from?</div>
                               <div className="hb-pills" style={{ marginBottom: 6 }}>
-                                <button type="button" className={"hb-pill-btn" + (fs === "send_link" ? " sel" : "")} onClick={() => setBasic("_filesState", "send_link")}>Send customer a link to upload</button>
-                                <button type="button" className={"hb-pill-btn" + (fs === "upload" ? " sel" : "")} onClick={() => setBasic("_filesState", "upload")}>I have the files — upload here</button>
+                                <button type="button" className={"hb-pill-btn" + (dlv === "send_link" ? " sel" : "")} onClick={() => setBasic("_filesDelivery", "send_link")}>Customer uploads via link</button>
+                                <button type="button" className={"hb-pill-btn" + (dlv === "upload" ? " sel" : "")} onClick={() => setBasic("_filesDelivery", "upload")}>I'll upload here</button>
                               </div>
-                              {fs === "send_link" && (
+                              {dlv === "send_link" && (
                                 <div className="hb-field" style={{ maxWidth: 360 }}><label>Send upload link to</label><input value={draft.answers._fileUploadEmail ?? (customer.email || "")} onChange={(e) => setBasic("_fileUploadEmail", e.target.value)} placeholder="name@company.com" /></div>
                               )}
-                              {fs === "upload" && (
+                              {dlv === "upload" && (
                                 <div style={{ border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
                                   <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span><HoverHelp>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</HoverHelp></div>
                                 </div>
                               )}
                             </div>
                           )}
-                          {fs === "none" && (
+                          {q === "catalog" && (
+                            <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Catalogue / template selection</label><input value={draft.answers._catalogSku || ""} onChange={(e) => setBasic("_catalogSku", e.target.value)} placeholder="e.g. Fasara SH2FGCH Charcoal" /></div>
+                          )}
+                          {q === "none" && (
                             <div className="hb-field" style={{ marginTop: 8 }}><label>What's being installed / laminated / handled? <span style={{ textTransform: "none", letterSpacing: 0, opacity: .7 }}>(optional — helps production planning)</span></label><textarea value={draft.answers._noFilesNote || ""} onChange={(e) => setBasic("_noFilesNote", e.target.value)} placeholder="e.g. customer-supplied banner, frame only; install existing graphic" style={{ minHeight: 50 }} /></div>
                           )}
-                          {fs === "partial" && (
-                            <div style={{ marginTop: 8 }}>
-                              <div style={{ border: "1.5px dashed var(--line)", background: "var(--white)", padding: "14px 16px", textAlign: "center" }}><div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag the files you have, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span></div></div>
-                              <div className="hb-field" style={{ marginTop: 8 }}><label>What's needed for prepress?</label><textarea value={draft.answers._prepressNotes || ""} onChange={(e) => setBasic("_prepressNotes", e.target.value)} placeholder="e.g. logo is low-res, need vector; bleed not set up" style={{ minHeight: 50 }} /></div>
+                          {/* Notes to Prepress / Design — print-ready / partial / design only; styled like Notes to Planner. */}
+                          {nf.needsFiles && (
+                            <div style={{ marginTop: 14 }}>
+                              <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>
+                                Notes to Prepress / Design
+                                <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 8.5, padding: "2px 6px", background: "var(--ink)", color: "var(--paper2)", letterSpacing: ".06em" }}>INTERNAL ONLY — NOT SHOWN TO CUSTOMER</span>
+                              </label>
+                              <textarea value={draft.answers._prepressNotes || ""} onChange={(e) => setBasic("_prepressNotes", e.target.value)} rows={4} placeholder={placeholder} style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit", fontSize: 13, lineHeight: 1.5, padding: "10px 12px", border: "1px solid var(--line)", background: "var(--white)", color: "var(--ink)" }} />
                             </div>
-                          )}
-                          {fs === "design" && (
-                            <div style={{ marginTop: 8 }}>
-                              <div className="hb-notice" style={{ fontSize: 12, marginBottom: 8 }}>Design adds production time and pricing is preliminary until hours are confirmed.</div>
-                              <div style={{ border: "1.5px dashed var(--line)", background: "var(--white)", padding: "14px 16px", textAlign: "center" }}><div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Optional — drag reference images, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span></div></div>
-                              <div className="hb-field" style={{ marginTop: 8 }}><label>Describe the design ask</label><textarea value={draft.answers._designNotes || ""} onChange={(e) => setBasic("_designNotes", e.target.value)} placeholder="What should the design accomplish? Brand colors, references, must-haves." style={{ minHeight: 50 }} /></div>
-                            </div>
-                          )}
-                          {fs === "catalog" && (
-                            <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Catalogue / template selection</label><input value={draft.answers._catalogSku || ""} onChange={(e) => setBasic("_catalogSku", e.target.value)} placeholder="e.g. Fasara SH2FGCH Charcoal" /></div>
                           )}
                         </div>
                       );
@@ -5531,22 +5425,8 @@ export default function App() {
                       )}
                     </div>
                     {p.comp.forced?.map((f, j) => <div className="hb-kv" key={j}><span className="k">+ required</span><span>{MATERIAL_KB[f.id]?.name}</span></div>)}
-                    {/* INSTALL — select from product's own install options */}
-                    <div className={"hb-kv ed" + (isEd("install") ? " editing" : "")}>
-                      <span className="k">install</span>
-                      {isEd("install") ? (
-                        <span className="hb-kv-edit">
-                          <select autoFocus defaultValue={p.answers.install || ""}
-                            onChange={(e) => { updateProduct(i, { install: e.target.value }, "install"); stopEdit(); }}
-                            onBlur={stopEdit}>
-                            <option value="">— select —</option>
-                            {installOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                          </select>
-                        </span>
-                      ) : (
-                        <span className={"v" + flashClass("install")} onClick={() => startEdit("install")}>{installOpts.find((o) => o.value === p.answers.install)?.label || p.answers.install || "—"}</span>
-                      )}
-                    </div>
+                    {/* INSTALL — derived from resolved fulfillment (P-UX5; "who puts it up?" removed) */}
+                    {INSTALL_PRODUCTS.has(p.product) && <div className="hb-kv"><span className="k">install</span><span>{resolveFulfillment(p.answers, p.product, p.answers._installAddr) === "install-fulfillment-oahu" ? "HONBLUE" : "Customer"}</span></div>}
                     {(() => { const picked = (p.answers._finishings || []).map(finishingLabel); return picked.length ? <div className="hb-kv"><span className="k">finishing</span><span>{picked.join(", ")}</span></div> : null; })()}
                   </div>
                   )}
@@ -5766,9 +5646,9 @@ export default function App() {
                     );
                   })}
                   {/* P-UX1: upload action card — items where files come from the customer (send-link). */}
-                  {products.some((p) => (p.answers._filesState || defaultFilesState(p.product, p.comp)) === "send_link") && (
+                  {products.some((p) => normFiles(p.answers, p.product, p.comp).delivery === "send_link") && (
                     <div style={{ marginTop: 14, border: "1px solid var(--accent-d)", background: "#F4EAD4", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                      <div style={{ fontSize: 13, color: "#5A3F0E" }}><b>📎 Upload your files</b> — we'll print from your artwork. Send files for {products.filter((p) => (p.answers._filesState || defaultFilesState(p.product, p.comp)) === "send_link").length} item(s) so production can begin.</div>
+                      <div style={{ fontSize: 13, color: "#5A3F0E" }}><b>📎 Upload your files</b> — we'll print from your artwork. Send files for {products.filter((p) => normFiles(p.answers, p.product, p.comp).delivery === "send_link").length} item(s) so production can begin.</div>
                       <button type="button" className="hb-btn sm" onClick={() => alert("Mock — opens the secure upload portal for this job.")}>Open upload link →</button>
                     </div>
                   )}
@@ -5911,7 +5791,7 @@ export default function App() {
               </div>
             )}
             {quoteView === "portal" && (() => {
-              const weInstall = job.delivery === "We install on-site" || products.some((p) => p.answers.install === "honblue");
+              const weInstall = products.some((p) => resolveFulfillment(p.answers, p.product, p.answers._installAddr) === "install-fulfillment-oahu");
               const isPickup = job.delivery === "Will-call (pickup)";
               const surveyNeeded = products.some((p) => p.flags.some((f) => f.type === "survey"));
               const showCal = weInstall || surveyNeeded; // a visit needs scheduling
@@ -6164,16 +6044,6 @@ function DimInput({ value, totalQty, productKey, onChange, survey, onSurvey }) {
             ? <><b>Wallcovering is precision-critical.</b> Per the KB this product <b>always requires a HONBLUE site survey</b> — a 1–2 in error ruins a panel run. Enter rough measurements for the preliminary quote; final dimensions come from the survey.</>
             : <>Per the KB this product <b>always requires a HONBLUE site survey</b>{conditions ? ` — ${conditions}` : "."} Enter rough measurements for the preliminary estimate; final dimensions are confirmed on the survey.</>}
         </div>
-      ) : req === "conditional" ? (
-        <div style={{ fontSize: 12, color: "var(--ink2)", marginBottom: 10, lineHeight: 1.5 }}>
-          <label style={{ display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" }}>
-            <input type="checkbox" checked={surveyOn} onChange={() => { if (autoTriggered) onSurvey?.({ siteSurveyWaived: !waived }); else setMode(v.mode === "survey" ? "measured" : "survey"); }} />
-            <span>This one needs a HONBLUE site survey</span>
-          </label>
-          {autoTriggered && !waived && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--warn)" }}>Auto: large-format install</span>}
-          {autoTriggered && waived && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--stop)" }}>Survey waived (rep override) — customer acknowledges on the quote</span>}
-          {!autoTriggered && v.mode === "survey" && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--ink2)" }}>Manual: rep flagged</span>}
-        </div>
       ) : null}
       <div className="hb-row" style={{ maxWidth: 280 }}>
         <div className="hb-field" style={{ maxWidth: 130 }}>
@@ -6189,6 +6059,18 @@ function DimInput({ value, totalQty, productKey, onChange, survey, onSurvey }) {
         <div className="hb-mono" style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>
           ≈ <b style={{ color: "var(--ink)" }}>{inToFtIn(v.w_in) || "—"} × {inToFtIn(v.h_in) || "—"}</b>
           {sqft != null && <> · <b style={{ color: "var(--ink)" }}>{sqft} sqft</b> total ({totalQty || 1} pc{(totalQty || 1) > 1 ? "s" : ""}){effMode === "survey" ? " — rough, confirmed on survey" : ""}</>}
+        </div>
+      )}
+      {/* P-UX5: site survey checkbox now sits BELOW the W/H boxes. */}
+      {!forcedSurvey && req === "conditional" && (
+        <div style={{ fontSize: 12, color: "var(--ink2)", marginTop: 10, lineHeight: 1.5 }}>
+          <label style={{ display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" }}>
+            <input type="checkbox" checked={surveyOn} onChange={() => { if (autoTriggered) onSurvey?.({ siteSurveyWaived: !waived }); else setMode(v.mode === "survey" ? "measured" : "survey"); }} />
+            <span>This one needs a HONBLUE site survey</span>
+          </label>
+          {autoTriggered && !waived && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--warn)" }}>Auto: large-format install</span>}
+          {autoTriggered && waived && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--stop)" }}>Survey waived (rep override) — customer acknowledges on the quote</span>}
+          {!autoTriggered && v.mode === "survey" && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--ink2)" }}>Manual: rep flagged</span>}
         </div>
       )}
     </div>
