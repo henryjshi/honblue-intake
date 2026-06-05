@@ -19,6 +19,7 @@ const CUSTOMER_REASON = {
   complexity: "once we finalize the custom scope",
   custom: "your rep will confirm before production begins",
   design: "once we finalize design hours",
+  glass: "once we verify your glass type",
   generic: "once we finalize the details",
 };
 
@@ -69,6 +70,8 @@ export function getEstimate(req) {
 
   // Design files → at least PRELIMINARY (hours pending review).
   if (formAnswers.filesState === "design" && state === "PRICED") { state = "PRELIMINARY"; kind = "design"; reasonText = "Design hours pending review"; }
+  // P17: glass compatibility verification (Low-E / double-pane) → at least PRELIMINARY.
+  if (formAnswers.glassNeedsVerification && state === "PRICED") { state = "PRELIMINARY"; kind = "glass"; reasonText = "Glass compatibility verification needed"; }
   // Site survey waived (rep override) → annotate rep reason; state unchanged.
   if (formAnswers.siteSurveyWaived) reasonText = (reasonText ? reasonText + " · " : "") + "Site survey waived (rep override)";
 
