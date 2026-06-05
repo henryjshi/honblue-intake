@@ -4347,9 +4347,13 @@ export default function App() {
             return <div className="hb-line" key={q.id}><span className="k">{q.specLabel || q.label.split(/[?(]/)[0].trim()}</span><span className="v">{v}</span></div>;
           })}
         </div>
-        {/* Pricing chip — placeholder; estimator → composition wiring lands in Prompt 8. */}
+        {/* Preliminary pricing chip (P2-A estimator). Header is explicit that everything is
+            preliminary until customer approval — true even for a green PRICED chip here. */}
         <div style={{ padding: "12px 18px", borderTop: "1px solid #2B3947" }}>
-          <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".12em", color: "#8A98A6", marginBottom: 6 }}>Pricing</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".12em", color: "#8A98A6" }}>Preliminary Pricing</span>
+            <button type="button" onClick={() => openInfo("Preliminary pricing", "All pricing is preliminary until the customer approves the quote. The chip below shows what we'd expect, but specs and pricing can shift before customer approval.")} style={{ background: "none", border: "1px solid #4A5763", color: "#9BA8B5", borderRadius: "50%", width: 15, height: 15, lineHeight: "13px", fontSize: 10, cursor: "pointer", padding: 0, flexShrink: 0 }} title="Why preliminary?">i</button>
+          </div>
           <PricingChip req={estimateReq} />
         </div>
         {liveComp?.forced?.length > 0 && (
