@@ -3,6 +3,7 @@ import { useQuery, useQueries } from "@tanstack/react-query";
 import { fetchEntry, fetchAll, queryKeys } from "./lib/api.js";
 import { PRODUCT_PARENTS } from "./lib/kb-shapes.js";
 import { getEstimate, ESTIMATOR_SOURCE } from "./lib/estimator/index.js";
+import { FINISHING_CATEGORIES, FINISHING_META, GROUP_TO_CATEGORY, categoryOf, finishingLabel } from "./lib/intake/finishingCategories.js";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -3995,7 +3996,10 @@ export default function App() {
   }
 
   function commitProduct() {
-    const ans = draft.answers, comp = flow.resolve(ans), allFlags = [...draft.flags];
+    const ans = draft.answers, allFlags = [...draft.flags];
+    let comp = flow.resolve(ans);
+    // P-UX2: persist the Output-panel substrate override onto the committed composition.
+    if (ans._substrateId && ans._substrateId !== comp.substrate) comp = { ...comp, substrate: ans._substrateId };
     if (comp.specialist) allFlags.push({ qid: "_", type: "stop", text: "Routed to specialist — not auto-priced." });
     if (comp.assess) allFlags.push({ qid: "_", type: "stop", text: "Textured surface — requires site assessment before quote." });
     if (comp.regCheck) allFlags.push({ qid: "_", type: "stop", text: "Vehicle window — verify local film regulations." });
@@ -4071,9 +4075,9 @@ export default function App() {
         qtyReprint: parseInt(a._copies) || 0,
         widthIn: parseFloat(a.dimensions?.w_in) || 0,
         heightIn: parseFloat(a.dimensions?.h_in) || 0,
-        substrateTier: comp?.tier,
-        substrateId: comp?.substrate,
-        finishingId: Object.values(a._finishing || {}).flat().filter(Boolean)[0],
+        substrateTier: a._substrateTier || comp?.tier,
+        substrateId: a._substrateId || comp?.substrate,
+        finishingId: (a._finishings || [])[0],
         indoorOutdoor: a.exposure || a.location_io || a.io,
         surveyTriggered: (SITE_SURVEY[appKey] || "never") === "conditional" && surveyConditionalTriggered(a),
         filesState: a._filesState || "send_link",
@@ -4099,6 +4103,13 @@ export default function App() {
     const e = (kbAllQ.data?.entries || []).find((x) => x.entryType === "product" && kbIdToAppKey(x.id) === appKey);
     const fm = e?.frontmatter || {};
     return (typeof fm.confidence_score === "number" && fm.confidence_score < 5) || fm.status === "draft";
+  }
+
+  // P-UX2: a substrate's KB use_context (for atypical-use detection). Available for the
+  // core printed products (PRODUCT_KB.eligible_substrates); "" otherwise.
+  function substrateUseContext(appKey, subId) {
+    const es = PRODUCT_KB[appKey]?.eligible_substrates || [];
+    return (es.find((s) => s.id === subId) || {}).use_context || "";
   }
 
   function openKb(id) { const m = MATERIAL_KB[id]; if (m) setKbPopup({ id, ...m }); }
@@ -4134,6 +4145,79 @@ export default function App() {
   })();
   const quoteSendEmail = quoteRecipient || jobContacts[0]?.email || "";
   const quoteSendName = jobContacts.find((c) => c.email === quoteSendEmail)?.name || customer.contactName || customer.name || "customer";
+
+  // P-UX2: Output panel — "here's what we'd build". Substrate recommendation (tier chips +
+  // variant) + finishing chips (category-based exclusivity). Sits between the customer-input
+  // wizard and the delivery/scheduling sections.
+  function OutputPanel() {
+    if (!selProd || !PRODUCTS[selProd]) return null;
+    const ans = draft?.answers || {};
+    const subs = (PRODUCT_SUBSTRATES[selProd] || []).slice().sort((a, b) => (TIER_RANK[a.tier] ?? 9) - (TIER_RANK[b.tier] ?? 9));
+    const compResolved = basicsComplete && !!liveComp?.substrate && activeIndex >= visibleQs.length;
+    const header = <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".12em", color: "var(--accent-d)", fontWeight: 600, marginBottom: 10 }}>Output — here's what we'd build</div>;
+    if (!compResolved) {
+      return <div style={{ border: "1px solid var(--line)", background: "#F4F1EA", padding: "14px 16px", marginBottom: 18 }}>{header}<div className="hb-help" style={{ margin: 0 }}>Answer a few more questions to lock in your substrate.</div></div>;
+    }
+    const selId = ans._substrateId || liveComp?.substrate || (subs.find((s) => s.tier === "standard") || subs[0])?.id;
+    const selSub = subs.find((s) => s.id === selId) || subs[0];
+    const selTier = selSub?.tier;
+    const tiers = [...new Set(subs.map((s) => s.tier))].sort((a, b) => (TIER_RANK[a] ?? 9) - (TIER_RANK[b] ?? 9));
+    const tierSubs = subs.filter((s) => s.tier === selTier);
+    const uc = substrateUseContext(selProd, selId);
+    const dir = /^outdoor/.test(uc) ? "Outdoor" : /^indoor|pop_retail/.test(uc) ? "Indoor" : null;
+    const curExp = exposureQ ? ans[exposureQ.id] : null;
+    const curDir = /out|ext/i.test(curExp || "") ? "Outdoor" : /in|int/i.test(curExp || "") ? "Indoor" : null;
+    const atypical = dir && curDir && curDir !== dir;
+    const cats = [...new Set((PRODUCT_FINISHING[selProd] || []).map((g) => GROUP_TO_CATEGORY[g]).filter(Boolean))];
+    const finishings = ans._finishings || [];
+    const toggleFin = (id) => {
+      const cat = categoryOf(id); const c = FINISHING_CATEGORIES[cat];
+      let next;
+      if (c.exclusive) next = finishings.filter((f) => categoryOf(f) !== cat).concat(finishings.includes(id) ? [] : [id]);
+      else next = finishings.includes(id) ? finishings.filter((f) => f !== id) : [...finishings, id];
+      setBasic("_finishings", next);
+    };
+    const chip = (label, sel, onClick, info, rec) => (
+      <span key={label} style={{ display: "inline-flex", alignItems: "center" }}>
+        <button type="button" className={"hb-pill-btn" + (sel ? " sel" : "")} onClick={onClick}>{label}{rec && <span title="Recommended" style={{ marginLeft: 5, color: "var(--accent-d)" }}>★</span>}</button>
+        {info && <button className="hb-iq" onClick={info}>i</button>}
+      </span>
+    );
+    return (
+      <div style={{ border: "1px solid var(--line)", background: "#F4F1EA", padding: "14px 16px", marginBottom: 18 }}>
+        {header}
+        <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Recommended substrate</div>
+        <div className="hb-pills" style={{ marginBottom: 8 }}>
+          {tiers.map((t) => chip(TIER_LABEL[t].toUpperCase(), t === selTier, () => { const first = subs.find((s) => s.tier === t); setBasic("_substrateTier", t); setBasic("_substrateId", first?.id); }))}
+        </div>
+        <div style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)" }}>{substrateInfo(selId).name}<button className="hb-iq" onClick={() => openInfo(substrateInfo(selId).name, selSub?.notes || "No additional notes.")}>i</button></div>
+        {tierSubs.length > 1 && (
+          <div style={{ marginTop: 8 }}>
+            <select value={selId} onChange={(e) => setBasic("_substrateId", e.target.value)} style={{ maxWidth: 320 }}>
+              {tierSubs.map((s) => <option key={s.id} value={s.id}>{substrateInfo(s.id).name}</option>)}
+            </select>
+          </div>
+        )}
+        {atypical && <div style={{ marginTop: 8, display: "inline-block", fontSize: 11, color: "var(--warn)", background: "#FBE9DD", border: "1px solid var(--warn)", borderRadius: 4, padding: "2px 8px" }}>Atypical use — substrate adjusted for {curDir.toLowerCase()} application</div>}
+        {cats.length > 0 && (
+          <>
+            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", margin: "16px 0 6px" }}>Recommended finishing</div>
+            {cats.map((catKey) => {
+              const c = FINISHING_CATEGORIES[catKey];
+              return (
+                <div key={catKey} style={{ marginTop: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>{c.label}{c.exclusive ? "" : " (choose any)"}</div>
+                  <div className="hb-pills">
+                    {c.members.map((id) => chip(finishingLabel(id), finishings.includes(id), () => toggleFin(id), (e) => { e.stopPropagation(); openInfo(finishingLabel(id), FINISHING_META[id]?.note || ""); }, c.recommended === id))}
+                  </div>
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
+    );
+  }
 
   function SpecSidebar() {
     const ans = draft?.answers || {};
@@ -4194,105 +4278,35 @@ export default function App() {
             {liveComp.forced.map((f, i) => <div className="fl" key={i}><span className="lock">🔒</span><span><b>Always included:</b> {MATERIAL_KB[f.id]?.name || f.id}. {f.reason}</span></div>)}
           </div>
         )}
-        {selProd && (() => {
-          const kb = PRODUCT_KB[selProd];
-          const post = productionPosture(selProd);
-          const ans = draft?.answers || {};
-          const tone = { fontSize: 11, color: "var(--ink2)" };
-          const flagColor = (v) => v === "yes" ? "var(--ok)" : v === "limited" ? "var(--warn)" : "var(--ink2)";
-          const cur = liveComp?.substrate;
-          const subs = (PRODUCT_SUBSTRATES[selProd] || []).slice().sort((a, b) => (TIER_RANK[a.tier] ?? 9) - (TIER_RANK[b.tier] ?? 9));
-          const curIdx = subs.findIndex((s) => s.id === cur);
-          const cheaper = curIdx > 0 ? subs[curIdx - 1] : null;
-          const premium = curIdx >= 0 && curIdx < subs.length - 1 ? subs[curIdx + 1] : null;
-          const sizeFlags = kbSizeFlags(selProd, ans.dimensions);
-          const cs = kb?.customization_scope;
-          const cflags = cs ? [["Size", customFlag(cs.custom_size)], ["Shape", customFlag(cs.custom_shape)], ["Finish", customFlag(cs.custom_finish)], ["Substrate", customFlag(cs.custom_substrate)]] : null;
-          const ssReq = SITE_SURVEY[selProd] || "never";
-          // open the exact-material detail popup (for advanced clients) from the (i)
-          const showSub = (s) => { const info = substrateInfo(s.id); openInfo(info.name, <><div style={{ marginBottom: 6 }}><b>{TIER_LABEL[s.tier]} tier</b>{info.spec ? <> · {info.spec}</> : null}</div>{s.notes && <div style={{ marginBottom: 6 }}>{s.notes}</div>}<div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 11, color: "var(--ink2)" }}>KB substrate id: {s.id}</div></>); };
-          return (
-            <div style={{ border: "1px solid var(--line)", background: "var(--white)", padding: "10px 12px", margin: "0 0 10px" }}>
-              <div style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".07em", color: "var(--ink2)", marginBottom: 8, fontWeight: 600 }}>KB intelligence · substrate + finishing</div>
-
-              {/* production posture + partner attribution */}
-              <div style={{ ...tone, marginBottom: 8 }}>
-                <b style={{ color: "var(--ink)" }}>Production:</b> {post.mode}
-                {post.mode !== "in_house" && (post.unknownPartner
-                  ? <span style={{ color: "var(--warn)" }}> · partner TBD (SME-pending) — confirm before quote</span>
-                  : <span> · via {post.partners.join(", ")}</span>)}
-              </div>
-
-              {/* eligible substrates + tier swaps + exact-material (i) */}
-              {subs.length > 0 && (
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ ...tone, marginBottom: 4 }}><b style={{ color: "var(--ink)" }}>Substrate tiers</b> <span style={{ color: "var(--ink2)" }}>— tap (i) for the exact material</span></div>
-                  {subs.map((s) => (
-                    <div key={s.id} style={{ display: "flex", gap: 6, alignItems: "baseline", fontSize: 11, color: s.id === cur ? "var(--ink)" : "var(--ink2)", fontWeight: s.id === cur ? 600 : 400 }}>
-                      <span style={{ width: 62, flexShrink: 0, color: "var(--warn)", textTransform: "uppercase", fontSize: 9.5, letterSpacing: ".04em" }}>{TIER_LABEL[s.tier]}</span>
-                      <span>{s.id === cur ? "▸ " : ""}{substrateInfo(s.id).name}</span>
-                      <button className="hb-info" style={{ marginLeft: "auto" }} onClick={() => showSub(s)} title="Exact material spec">i</button>
-                    </div>
-                  ))}
-                  {(cheaper || premium) && (
-                    <div style={{ ...tone, marginTop: 5, fontStyle: "italic" }}>
-                      Offer: {cheaper && <>cheaper → <b>{TIER_LABEL[cheaper.tier]}</b> ({substrateInfo(cheaper.id).name})</>}{cheaper && premium && " · "}{premium && <>premium → <b>{TIER_LABEL[premium.tier]}</b> ({substrateInfo(premium.id).name})</>}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* live size-constraint check (only where KB carries size_constraints) */}
-              {kb?.size_constraints && (
-                <div style={{ ...tone, marginBottom: 8 }}>
-                  <b style={{ color: "var(--ink)" }}>Size check:</b>{" "}
-                  {!ans.dimensions ? <span>enter size to check seaming / oversize</span>
-                    : sizeFlags.length === 0 ? <span style={{ color: "var(--ok)" }}>within unseamed limits</span>
-                    : sizeFlags.map((f, i) => <div key={i} style={{ color: f.type === "stop" ? "var(--stop)" : "var(--warn)" }}>{f.type === "stop" ? "⛔ " : "✂ "}{f.text}</div>)}
-                </div>
-              )}
-
-              {/* finishing summary (selected) */}
-              {(PRODUCT_FINISHING[selProd] || []).length > 0 && (
-                <div style={{ ...tone, marginBottom: 8 }}>
-                  <b style={{ color: "var(--ink)" }}>Finishing:</b>{" "}
-                  {(() => { const fin = ans._finishing || {}; const picked = Object.values(fin).flat().filter(Boolean); return picked.length ? picked.join(", ") : <span style={{ fontStyle: "italic" }}>none selected yet</span>; })()}
-                </div>
-              )}
-
-              {/* site survey */}
-              <div style={{ ...tone, marginBottom: 8 }}>
-                <b style={{ color: "var(--ink)" }}>Site survey:</b>{" "}
-                {ssReq === "always" ? <span style={{ color: "var(--stop)" }}>ALWAYS — HONBLUE survey</span>
-                  : ssReq === "conditional" ? <span style={{ color: "var(--warn)" }}>conditional{kb?.site_survey?.conditions ? ` — ${kb.site_survey.conditions}` : ""}</span>
-                  : <span>not required — client confirms at approval</span>}
-              </div>
-
-              {/* customization scope toggles (only where KB carries customization_scope) */}
-              {cflags && (
-                <>
-                  <div style={{ ...tone, marginBottom: 4 }}>
-                    <b style={{ color: "var(--ink)" }}>Custom:</b>{" "}
-                    {cflags.map(([lab, v], i) => <span key={i} style={{ marginRight: 8, color: flagColor(v) }}>{lab}: {v}</span>)}
-                  </div>
-                  <div style={{ ...tone, fontStyle: "italic", marginBottom: 6 }}>{cs.pricing_implication}</div>
-                </>
-              )}
-
-              <div style={{ fontSize: 9.5, color: "var(--ink2)", textTransform: "uppercase", letterSpacing: ".05em" }}>Division: {DIVISION_LABEL[kb?.division || "lfg"]}</div>
-            </div>
-          );
-        })()}
         {/* Hawaii Notes — placeholder; per-substrate climate guidance surfaces here later. */}
         <div style={{ padding: "12px 18px", borderTop: "1px solid #2B3947" }}>
           <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".12em", color: "#8A98A6", marginBottom: 6 }}>Hawaii Notes</div>
           <div style={{ fontSize: 11.5, color: "#9BA8B5" }}>Climate guidance (UV · salt air · humidity · pool/beach) surfaces here per substrate &amp; environment.</div>
         </div>
-        <div className="hb-flags">
-          <div className="hb-flags-h">FYIs / flags ({draft?.flags.length || 0})</div>
-          {(!draft || draft.flags.length === 0) ? <div className="hb-empty">No assumptions yet.</div>
-            : draft.flags.map((f, i) => <div className="hb-flag" key={i}><span className={"dot " + FLAG_META[flagLevel(f.type)].dot} /><span>{f.text}</span></div>)}
-        </div>
+        {/* FLAGS / FYIs (P-UX2): site-survey status + size warnings + atypical use + draft flags. */}
+        {(() => {
+          const ans = draft?.answers || {};
+          const ssReq = SITE_SURVEY[selProd] || "never";
+          const sizeFlags = kbSizeFlags(selProd, ans.dimensions);
+          const uc = substrateUseContext(selProd, ans._substrateId || liveComp?.substrate);
+          const dir = /^outdoor/.test(uc) ? "Outdoor" : /^indoor|pop_retail/.test(uc) ? "Indoor" : null;
+          const curExp = exposureQ ? ans[exposureQ.id] : null;
+          const curDir = /out|ext/i.test(curExp || "") ? "Outdoor" : /in|int/i.test(curExp || "") ? "Indoor" : null;
+          const fyis = [];
+          if (ssReq === "always") fyis.push(["stop", "Site survey ALWAYS required (HONBLUE)"]);
+          else if (ssReq === "conditional") fyis.push(["info", ans._sched?.siteSurveyWaived ? "Site survey waived (rep override)" : ans.dimensions?.mode === "survey" ? "Site survey flagged" : "Site survey conditional — confirm scope"]);
+          if (dir && curDir && curDir !== dir) fyis.push(["warn", `Atypical use — ${curDir.toLowerCase()} application`]);
+          sizeFlags.forEach((f) => fyis.push([f.type === "stop" ? "stop" : "warn", f.text]));
+          const dflags = draft?.flags || [];
+          return (
+            <div className="hb-flags">
+              <div className="hb-flags-h">FYIs / flags ({dflags.length + fyis.length})</div>
+              {fyis.map(([lvl, text], i) => <div className="hb-flag" key={"fyi" + i}><span className={"dot " + (lvl === "stop" ? "stop" : lvl === "warn" ? "warn" : "info")} /><span>{text}</span></div>)}
+              {dflags.map((f, i) => <div className="hb-flag" key={i}><span className={"dot " + FLAG_META[flagLevel(f.type)].dot} /><span>{f.text}</span></div>)}
+              {dflags.length + fyis.length === 0 && <div className="hb-empty">No assumptions yet.</div>}
+            </div>
+          );
+        })()}
       </div>
     );
   }
@@ -4930,42 +4944,10 @@ export default function App() {
                   {liveComp?.catalog && <div className="hb-notice">Decorative film is selected from the Fasara catalog — no artwork file needed. Customer picks a design SKU.</div>}
                   {draft.answers.duration === "long" && selProd === "floor_graphic" && <div className="hb-notice">Heads-up to set with the customer: even long-term floor graphics are ~1-year products due to foot traffic.</div>}
 
-                  {/* Finishing — collapsed accordion with a selection summary (spec-card tighten) */}
-                  {basicsComplete && (PRODUCT_FINISHING[selProd] || []).length > 0 && (() => {
-                    const accOpen = draft.answers._accOpen;
-                    const fin = draft.answers._finishing || {};
-                    const labels = (PRODUCT_FINISHING[selProd] || []).flatMap((gk) => {
-                      const g = FINISHING_GROUPS[gk]; if (!g) return [];
-                      return (fin[gk] || []).map((v) => (g.options.find((o) => o.value === v)?.label) || v);
-                    });
-                    const summary = labels.length ? labels.join(", ") : "Choose →";
-                    const open = accOpen === "finishing";
-                    return (
-                      <>
-                        <AccHeader label={<>Finishing: <span style={{ fontWeight: 400, color: "var(--ink2)" }}>{summary}</span></>} open={open} onToggle={() => setBasic("_accOpen", open ? null : "finishing")} />
-                        {open && (
-                          <div style={{ border: "1px solid var(--line)", borderTop: "none", padding: "14px 16px", marginBottom: 18 }}>
-                            <div style={{ fontSize: 11.5, color: "var(--ink2)", marginBottom: 4 }}>From the KB for {PRODUCTS[selProd].label.toLowerCase()} — pick what applies; (hover a chip for detail).</div>
-                            {(PRODUCT_FINISHING[selProd]).map((gk) => {
-                              const g = FINISHING_GROUPS[gk]; if (!g) return null;
-                              const sel = (draft.answers._finishing || {})[gk] || [];
-                              return (
-                                <div key={gk} style={{ marginTop: 12 }}>
-                                  <div style={{ fontSize: 13, fontWeight: 600 }}>{g.label}</div>
-                                  {g.note && <div style={{ fontSize: 11, color: "var(--ink2)", marginBottom: 6 }}>{g.note}</div>}
-                                  <div className="hb-pills">
-                                    {g.options.map((o) => (
-                                      <button key={o.value} type="button" className={"hb-pill-btn" + (sel.includes(o.value) ? " sel" : "")} onClick={() => toggleFinishing(gk, o.value)} title={o.note}>{o.label}</button>
-                                    ))}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
+                  {/* Output panel (P-UX2): substrate recommendation + finishing — between the
+                      customer-input wizard and the delivery/scheduling sections. (Replaces the
+                      PR #13 Finishing accordion.) */}
+                  {basicsComplete && <OutputPanel />}
 
                   {/* Install logistics (P1-D + P1-E refinement): Delivery (line) → Scheduling
                        (accordion) → Install address (accordion, moved below scheduling) →
@@ -5441,7 +5423,7 @@ export default function App() {
                         <span className={"v" + flashClass("install")} onClick={() => startEdit("install")}>{installOpts.find((o) => o.value === p.answers.install)?.label || p.answers.install || "—"}</span>
                       )}
                     </div>
-                    {(() => { const fin = p.answers._finishing || {}; const picked = Object.values(fin).flat().filter(Boolean); return picked.length ? <div className="hb-kv"><span className="k">finishing</span><span>{picked.join(", ")}</span></div> : null; })()}
+                    {(() => { const picked = (p.answers._finishings || []).map(finishingLabel); return picked.length ? <div className="hb-kv"><span className="k">finishing</span><span>{picked.join(", ")}</span></div> : null; })()}
                   </div>
                   )}
                   {p.flags.length > 0 && p.flags.map((f, j) => {
@@ -5631,7 +5613,7 @@ export default function App() {
                         </div>
                         {!p.custom && (() => {
                           const sub = substrateInfo(p.comp.substrate);
-                          const fins = finishingLabels(p.answers._finishing);
+                          const fins = (p.answers._finishings || []).map(finishingLabel);
                           const forced = (p.comp.forced || []).map((f) => substrateInfo(f.id).name);
                           return (
                             <details style={{ margin: "0 0 4px", fontSize: 12.5 }}>
