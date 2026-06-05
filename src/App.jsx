@@ -316,7 +316,7 @@ function customerReasonText(est) {
 }
 
 // P-UX1: Live Spec files line label per 4-state taxonomy.
-const FILES_LABEL = { send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalogue selection" };
+const FILES_LABEL = { send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalogue selection", none: "No files needed" };
 
 // P2-B: Review pill (light-card) styling per pricing state.
 const REVIEW_STATE = {
@@ -3759,7 +3759,7 @@ export default function App() {
   }
   // promote one scoped item into the full spec, carrying what we roughly know
   function promoteScopeItem(item) {
-    const ans = { _partDue: job.targetDate || "", _originals: /^\d+$/.test(String(item.qty || "")) ? String(item.qty) : "", _copies: "0", _partArtwork: "", _filesState: "send_link" };
+    const ans = { _partDue: job.targetDate || "", _originals: /^\d+$/.test(String(item.qty || "")) ? String(item.qty) : "", _copies: "0", _partArtwork: "" };
     const inst = deriveInstall(job.delivery); if (inst) ans.install = inst;
     if (item.notes) ans._scopeNotes = item.notes;
     if (item.io === "in" || item.io === "out") {
@@ -3792,7 +3792,7 @@ export default function App() {
   }
 
   function startProduct(key) {
-    const ans = { _partDue: job.targetDate || "", _originals: "", _copies: "0", _partArtwork: "", _filesState: "send_link" };
+    const ans = { _partDue: job.targetDate || "", _originals: "", _copies: "0", _partArtwork: "" };
     // who installs is often already known from the job's fulfillment choice — pre-fill it
     const inst = deriveInstall(job.delivery);
     if (inst) ans.install = inst;
@@ -4009,12 +4009,15 @@ export default function App() {
     if (comp.regCheck) allFlags.push({ qid: "_", type: "stop", text: "Vehicle window — verify local film regulations." });
     if (comp.catalog) allFlags.push({ qid: "_", type: "info", text: "Catalog selection (Fasara) — no artwork upload needed; customer picks design SKU." });
     if (comp.wia) allFlags.push({ qid: "_", type: "info", text: "Wallcovering install (WIA discipline) — distinct from vinyl graphic install." });
-    // P-UX1: file-capture flags from the 4-state taxonomy (_filesState).
-    const fs = ans._filesState || "send_link";
+    // Files #6: file-capture flags from the 5 Quality states (_filesState). Persist the
+    // effective value so downstream (quote upload card, sidebar) reads a concrete state.
+    const fs = ans._filesState || defaultFilesState(selProd, comp);
+    ans._filesState = fs;
     if (fs === "send_link") allFlags.push({ qid: "_", type: "confirm", text: `No files yet — upload link will be sent to ${ans._fileUploadEmail || customer.email || "the customer"}; production waits on files.` });
     if (fs === "partial") allFlags.push({ qid: "_", type: "info", text: "Partial files — prepress requested before proof." });
     if (fs === "design") allFlags.push({ qid: "_", type: "info", text: "Design requested — adds design step + time before proof; pricing preliminary until hours confirmed." });
     if (fs === "catalog") allFlags.push({ qid: "_", type: "info", text: "Catalogue / template selection — no artwork upload needed." });
+    if (fs === "none") allFlags.push({ qid: "_", type: "info", text: "No files needed — install / handling only (no artwork)." });
     if (ans._sched?.siteSurveyWaived) allFlags.push({ qid: "_", type: "confirm", text: "Recommended site survey waived (rep override) — customer acknowledges on the quote." });
     // KB sub-batch 22–25 derived flags: production posture / partner attribution, site-survey
     // routing (always→auto-schedule, conditional→ask), size_constraints (seaming / oversize),
@@ -4024,7 +4027,7 @@ export default function App() {
     const status = (comp.specialist || comp.assess) ? "specialist" : blocking.length === 0 ? "clean" : "pending";
     const quantity = { originals: parseInt(ans._originals) || 0, copies: parseInt(ans._copies) || 0 };
     const clonedFrom = draft.clone ? { sku: draft.clone.fromSku, name: draft.clone.fromName } : null;
-    const partArtwork = { send_link: "unknown", upload: "print_ready", partial: "print_ready", design: "needs_design", catalog: "catalog" }[fs] || ans._partArtwork;
+    const partArtwork = { send_link: "unknown", upload: "print_ready", partial: "print_ready", design: "needs_design", catalog: "catalog", none: "print_ready" }[fs] || ans._partArtwork;
     setProducts((p) => [...p, { product: selProd, label: PRODUCTS[selProd].label, answers: ans, comp, flags: allFlags, status, blockingCount: blocking.length, quantity, partDue: ans._partDue, partArtwork, dueInherited: ans._partDue === job.targetDate, clonedFrom, soId: job.so ? `${job.so}-${p.length + 1}` : null }]);
     setDraft(null); setSelProd(null); setDueEdit(false);
   }
@@ -4084,7 +4087,7 @@ export default function App() {
         finishingId: (a._finishings || [])[0],
         indoorOutdoor: a.exposure || a.location_io || a.io,
         surveyTriggered: (SITE_SURVEY[appKey] || "never") === "conditional" && surveyConditionalTriggered(a),
-        filesState: a._filesState || "send_link",
+        filesState: a._filesState || defaultFilesState(appKey, comp),
         siteSurveyWaived: !!a._sched?.siteSurveyWaived,
         isRush: !!(ptl && ptl.shortfall > 0),
         standardLeadDays: ptl ? ptl.needed : 0,
@@ -4121,6 +4124,23 @@ export default function App() {
     const e = (kbAllQ.data?.entries || []).find((x) => x.entryType === "substrate" && x.id === id);
     return e ? { id: e.id, display_name: e.displayName, ...(e.frontmatter || {}) } : null;
   }
+
+  // Files #6: does the resolved KB composition include a print workflow? If not (service /
+  // hardware-only / install-only products) → default to "No files needed". Unknown → true.
+  function compHasPrintWorkflow(appKey, comp) {
+    const entries = kbAllQ.data?.entries || [];
+    const kbEntry = entries.find((e) => e.entryType === "product" && kbIdToAppKey(e.id) === appKey);
+    const comps = kbEntry?.frontmatter?.typical_compositions || [];
+    if (!comps.length) return true;
+    const toks = String(comp?.product || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+    let kbComp = comps[0], best = 0;
+    for (const c of comps) { const n = String(c.name || "").toLowerCase(); const s = toks.filter((t) => n.includes(t)).length; if (s > best) { best = s; kbComp = c; } }
+    if (!kbComp.workflows) return true;
+    const wfCat = {};
+    for (const e of entries) if (e.entryType === "workflow") wfCat[e.id] = e.frontmatter?.workflow_category;
+    return kbComp.workflows.some((w) => wfCat[w.id] === "print");
+  }
+  function defaultFilesState(appKey, comp) { return compHasPrintWorkflow(appKey, comp) ? "send_link" : "none"; }
   // The application's resolved use_context, mapped to the substrate use_context enum.
   function resolvedUseContext(appKey, answers) {
     if (appKey === "floor_graphic" || appKey === "event_floor_mat") return "floor_traffic";
@@ -4297,7 +4317,7 @@ export default function App() {
             </>);
           })()}
           <div className="hb-line"><span className="k">Due</span><span className={"v" + (ans._partDue ? "" : " pending")}>{ans._partDue || "pending"}{ans._partDue ? (ans._partDue === job.targetDate ? " (job)" : " (this part)") : ""}</span></div>
-          <div className="hb-line"><span className="k">Files</span><span className="v">{FILES_LABEL[ans._filesState || "send_link"]}</span></div>
+          <div className="hb-line"><span className="k">Files</span><span className="v">{FILES_LABEL[ans._filesState || defaultFilesState(selProd, liveComp)]}</span></div>
           {INSTALL_PRODUCTS.has(selProd) && (() => {
             const ov = !!(ans._fulfillmentOverride ?? ans._fulfillmentId);
             const perPart = job.defaultFulfillmentId == null && !ov;
@@ -4848,29 +4868,43 @@ export default function App() {
                       <DimInput value={draft.answers.dimensions} totalQty={qtyTotal(draft.answers)} productKey={selProd} onChange={setDims} survey={draft.answers._sched} onSurvey={(patch) => setBasic("_sched", { ...(draft.answers._sched || {}), ...patch })} />
                     </div>
 
-                    {/* Per-part files — 4-state taxonomy, "send link" default (P-UX1). */}
+                    {/* Per-part files — 5 top-level Quality states; Print-ready has an inline
+                        send-link/upload sub-toggle. Auto-detects "No files needed" when the
+                        resolved composition has no print workflow (Files #6). */}
                     {(() => {
-                      const fs = draft.answers._filesState || "send_link";
-                      const opts = [
-                        { v: "send_link", label: "Send customer a link to upload" },
-                        { v: "upload", label: "Print-ready files (upload here)" },
-                        { v: "partial", label: "Some files (prepress requested)" },
-                        { v: "design", label: "Design requested" },
+                      const fs = draft.answers._filesState || defaultFilesState(selProd, liveComp);
+                      const printReady = fs === "send_link" || fs === "upload";
+                      const top = [
+                        { key: "print", label: "Print-ready files", active: printReady, set: () => setBasic("_filesState", printReady ? fs : "send_link") },
+                        { key: "partial", label: "Some files — prepress needed", active: fs === "partial", set: () => setBasic("_filesState", "partial") },
+                        { key: "design", label: "Design help needed", active: fs === "design", set: () => setBasic("_filesState", "design") },
+                        ...(productSupportsCatalog(selProd) ? [{ key: "catalog", label: "Catalog / template selection", active: fs === "catalog", set: () => setBasic("_filesState", "catalog") }] : []),
+                        { key: "none", label: "No files needed", active: fs === "none", set: () => setBasic("_filesState", "none") },
                       ];
-                      if (productSupportsCatalog(selProd)) opts.push({ v: "catalog", label: "Catalogue or template" });
                       return (
                         <div>
                           <label style={{ display: "block", fontSize: 11, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--ink2)", marginBottom: 6 }}>Files for this part</label>
                           <div className="hb-pills" style={{ marginBottom: 4 }}>
-                            {opts.map((o) => <button key={o.v} type="button" className={"hb-pill-btn" + (fs === o.v ? " sel" : "")} onClick={() => setBasic("_filesState", o.v)}>{o.label}</button>)}
+                            {top.map((o) => <button key={o.key} type="button" className={"hb-pill-btn" + (o.active ? " sel" : "")} onClick={o.set}>{o.label}</button>)}
                           </div>
-                          {fs === "send_link" && (
-                            <div className="hb-field" style={{ marginTop: 8, maxWidth: 360 }}><label>Send upload link to</label><input value={draft.answers._fileUploadEmail ?? (customer.email || "")} onChange={(e) => setBasic("_fileUploadEmail", e.target.value)} placeholder="name@company.com" /></div>
-                          )}
-                          {fs === "upload" && (
-                            <div style={{ marginTop: 8, border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
-                              <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span><HoverHelp>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</HoverHelp></div>
+                          {printReady && (
+                            <div style={{ marginTop: 8 }}>
+                              <div className="hb-pills" style={{ marginBottom: 6 }}>
+                                <button type="button" className={"hb-pill-btn" + (fs === "send_link" ? " sel" : "")} onClick={() => setBasic("_filesState", "send_link")}>Send customer a link to upload</button>
+                                <button type="button" className={"hb-pill-btn" + (fs === "upload" ? " sel" : "")} onClick={() => setBasic("_filesState", "upload")}>I have the files — upload here</button>
+                              </div>
+                              {fs === "send_link" && (
+                                <div className="hb-field" style={{ maxWidth: 360 }}><label>Send upload link to</label><input value={draft.answers._fileUploadEmail ?? (customer.email || "")} onChange={(e) => setBasic("_fileUploadEmail", e.target.value)} placeholder="name@company.com" /></div>
+                              )}
+                              {fs === "upload" && (
+                                <div style={{ border: "1.5px dashed var(--line)", background: "var(--white)", padding: "18px 16px", textAlign: "center" }}>
+                                  <div className="hb-mono" style={{ fontSize: 12, color: "var(--ink2)" }}>⬆ Drag files here, or <span style={{ color: "var(--accent-d)", textDecoration: "underline", cursor: "pointer" }}>browse</span><HoverHelp>Mock uploader — real uploads route to the file server (FTP, set up elsewhere).</HoverHelp></div>
+                                </div>
+                              )}
                             </div>
+                          )}
+                          {fs === "none" && (
+                            <div className="hb-field" style={{ marginTop: 8 }}><label>What's being installed / laminated / handled? <span style={{ textTransform: "none", letterSpacing: 0, opacity: .7 }}>(optional — helps production planning)</span></label><textarea value={draft.answers._noFilesNote || ""} onChange={(e) => setBasic("_noFilesNote", e.target.value)} placeholder="e.g. customer-supplied banner, frame only; install existing graphic" style={{ minHeight: 50 }} /></div>
                           )}
                           {fs === "partial" && (
                             <div style={{ marginTop: 8 }}>
@@ -5728,9 +5762,9 @@ export default function App() {
                     );
                   })}
                   {/* P-UX1: upload action card — items where files come from the customer (send-link). */}
-                  {products.some((p) => (p.answers._filesState || "send_link") === "send_link") && (
+                  {products.some((p) => (p.answers._filesState || defaultFilesState(p.product, p.comp)) === "send_link") && (
                     <div style={{ marginTop: 14, border: "1px solid var(--accent-d)", background: "#F4EAD4", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                      <div style={{ fontSize: 13, color: "#5A3F0E" }}><b>📎 Upload your files</b> — we'll print from your artwork. Send files for {products.filter((p) => (p.answers._filesState || "send_link") === "send_link").length} item(s) so production can begin.</div>
+                      <div style={{ fontSize: 13, color: "#5A3F0E" }}><b>📎 Upload your files</b> — we'll print from your artwork. Send files for {products.filter((p) => (p.answers._filesState || defaultFilesState(p.product, p.comp)) === "send_link").length} item(s) so production can begin.</div>
                       <button type="button" className="hb-btn sm" onClick={() => alert("Mock — opens the secure upload portal for this job.")}>Open upload link →</button>
                     </div>
                   )}
