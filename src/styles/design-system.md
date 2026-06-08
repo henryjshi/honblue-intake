@@ -6,18 +6,37 @@ live in `src/styles/tokens.css` (scoped to `.hb-root`, where the base palette is
 spacings, or container treatments.** When something genuinely new is needed, add a token
 here first, then use it.
 
-## Signal containers — warning vs. info vs. risk
-One shape (3px left border + tinted background + matching text), three semantic variants.
-Use `.sig` plus one modifier.
+## Signal containers — info / warning / warning-strong / risk
+One shape (3px left border + tinted background + matching text), **four** semantic variants.
+Use `.sig` plus one modifier. Severity climbs green → amber → orange → red.
 
-- **`.sig-warning`** (amber `--accent`) — time / feasibility pressure the rep should act on:
-  rush / tight-timeline warnings, conditional-install commit banner, partner-pricing prompts.
-- **`.sig-info`** (neutral grey) — informational, no action implied: open balance (current),
-  FYI notes.
-- **`.sig-risk`** (red `--stop`) — risk or a risk the customer must acknowledge: past-due
-  balance / credit hold, waived site survey, off-label substrate, blocking incompatibilities.
+- **`.sig-info`** (green `--ok`) — informational, low urgency ("here's what to know"):
+  open balance (current), safety-standard-included banners, "routes to specialist after spec",
+  catalog/Fasara note, Hawaii field notes.
+- **`.sig-warning`** (amber `--accent`) — action required soon: rush / tight-timeline warning,
+  site-survey-required banner, conditional-install commit, **PRELIMINARY** pricing, site
+  assessment needed, glass verification (Low-E / tempered).
+- **`.sig-warning-strong`** (deep orange) — more rep attention than warning: **NEEDS_QUOTE**
+  pricing, manual-quote-required prompts.
+- **`.sig-risk`** (red `--stop`) — warranty / quality at stake, or a risk the customer must
+  acknowledge: past-due balance / credit hold, waived site survey, off-label substrate,
+  Wallpaper precision-critical survey, blocking incompatibilities.
 
-Never hand-roll a bordered callout with ad-hoc colors — pick a variant.
+Never hand-roll a bordered callout with ad-hoc colors — pick a variant. (Legacy `.hb-notice`
+is being migrated to `.sig-*`; new code uses `.sig-*`.)
+
+## Pricing chip color hierarchy (the inversion)
+The chip's three states map to the signal palette so urgency reads correctly at a glance:
+
+- **PRICED → green** (calm, confident, locked-in) — matches `.sig-info`.
+- **PRELIMINARY → amber** (heads-up, action soon) — matches `.sig-warning`.
+- **NEEDS_QUOTE → deep orange** (action required now; extra work for the rep) — matches
+  `.sig-warning-strong`.
+
+NEEDS_QUOTE is the **most** prominent, not grey. Grey read as "neutral / not urgent" — the
+opposite of what NEEDS_QUOTE means. The colors live in `REVIEW_STATE` (light Review/BYS pills)
+and `PricingChip`'s `PILL` (dark sidebar). The flag-count badge (`.count-badge.warn/.risk`)
+follows the same amber/red logic when the FLAGS/FYIs count is > 0.
 
 ## Field value weight — what counts as "operationally critical"
 Labels stay their existing weight; only the **value** changes.

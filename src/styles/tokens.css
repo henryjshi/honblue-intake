@@ -27,13 +27,16 @@
 
   /* — Rep-critical signal containers — same shape (3px left border, tinted bg),
      three semantic variants. Colors match the existing .hb-notice palette. */
-  --sig-warning-border: var(--accent);   /* #C4882B amber — time/feasibility risk */
+  --sig-info-border: var(--ok);          /* #2E6E4E green — informational, low urgency ("here's what to know") */
+  --sig-info-bg: #E4EEE7;
+  --sig-info-text: #1E4A2E;
+  --sig-warning-border: var(--accent);   /* #C4882B amber — action required soon */
   --sig-warning-bg: #FBF4E8;
   --sig-warning-text: #6E4D17;
-  --sig-info-border: var(--line);        /* neutral grey — FYI / informational */
-  --sig-info-bg: var(--paper2);
-  --sig-info-text: var(--ink2);
-  --sig-risk-border: var(--stop);        /* #A12B22 red — risk / acknowledgement */
+  --sig-warning-strong-border: #C2541C;  /* deep orange — more rep attention than warning (NEEDS_QUOTE) */
+  --sig-warning-strong-bg: #FBE5D6;
+  --sig-warning-strong-text: #7A3A12;
+  --sig-risk-border: var(--stop);        /* #A12B22 red — warranty/quality at stake / acknowledgement */
   --sig-risk-bg: #F6E4E2;
   --sig-risk-text: #6E211B;
 
@@ -56,10 +59,17 @@
 }
 
 /* — Signal containers ---------------------------------------------------- */
-.sig { padding: 12px 14px; font-size: 12.5px; line-height: 1.5; border-left: 3px solid var(--line); }
-.sig-warning { border-left-color: var(--sig-warning-border); background: var(--sig-warning-bg); color: var(--sig-warning-text); }
-.sig-info    { border-left-color: var(--sig-info-border);    background: var(--sig-info-bg);    color: var(--sig-info-text); }
-.sig-risk    { border-left-color: var(--sig-risk-border);    background: var(--sig-risk-bg);    color: var(--sig-risk-text); }
+.sig { margin-top: 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; border-left: 3px solid var(--line); }
+.sig.safety::before { content: "🔒 "; }
+.sig-info          { border-left-color: var(--sig-info-border);          background: var(--sig-info-bg);          color: var(--sig-info-text); }
+.sig-warning       { border-left-color: var(--sig-warning-border);       background: var(--sig-warning-bg);       color: var(--sig-warning-text); }
+.sig-warning-strong{ border-left-color: var(--sig-warning-strong-border); background: var(--sig-warning-strong-bg); color: var(--sig-warning-strong-text); }
+.sig-risk          { border-left-color: var(--sig-risk-border);          background: var(--sig-risk-bg);          color: var(--sig-risk-text); }
+
+/* — Pricing-chip count badge (Stage 3 FLAGS/FYIs count, >0 only) — Part 9.22 */
+.count-badge { display: inline-block; min-width: 16px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 8px; }
+.count-badge.warn { background: var(--sig-warning-bg); color: var(--sig-warning-text); border: 1px solid var(--sig-warning-border); }
+.count-badge.risk { background: var(--sig-risk-bg); color: var(--sig-risk-text); border: 1px solid var(--sig-risk-border); }
 
 /* — Selected pill ------------------------------------------------------- */
 .pill-selected { background: var(--pill-selected-bg) !important; color: var(--pill-selected-text) !important; border-color: var(--pill-selected-bg) !important; box-shadow: 0 2px 0 var(--pill-selected-border); font-weight: 600; }
