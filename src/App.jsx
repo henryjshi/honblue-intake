@@ -308,11 +308,13 @@ const usd = (x) => USD0.format(Math.round(Number(x) || 0));
 // P-UX1: Live Spec files line label per 4-state taxonomy.
 const FILES_LABEL = { print_ready: "Print-ready", send_link: "Print-ready, send link", upload: "Print-ready (uploaded)", partial: "Some files — prepress", design: "Needs design help", catalog: "Catalog selection", none: "No files needed" };
 
-// P2-B: Review pill (light-card) styling per pricing state.
+// P2-B: Review pill (light-card) styling per pricing state. Color hierarchy (P-DS1 Part 4):
+// PRICED green = calm/locked, PRELIMINARY amber = heads-up, NEEDS_QUOTE deep orange = action
+// required NOW (was grey — inverted; grey read as "not urgent", the opposite of its meaning).
 const REVIEW_STATE = {
   PRICED: { label: "PRICED", bg: "#E6F4EA", fg: "#1E4A2E", bd: "#A5D6A7" },
   PRELIMINARY: { label: "PRELIMINARY", bg: "#FFF7E0", fg: "#7A5B00", bd: "#E0B83A" },
-  NEEDS_QUOTE: { label: "NEEDS QUOTE", bg: "#ECEFF1", fg: "#455A64", bd: "#B0BEC5" },
+  NEEDS_QUOTE: { label: "NEEDS QUOTE", bg: "#FBE5D6", fg: "#7A3A12", bd: "#C2541C" },
 };
 
 // P2-A: pricing chip in the Live Spec sidebar. Calls the estimator (stub today,
@@ -330,11 +332,13 @@ function PricingChip({ req }) {
   const tag = dev ? ` [${est?.source || ESTIMATOR_SOURCE}]` : "";
   if (q.isLoading || !est) return <span style={{ fontSize: 11.5, color: "#9BA8B5", fontStyle: "italic" }}>estimating…</span>;
 
+  // Color hierarchy (P-DS1 Part 4): green calm → amber heads-up → deep orange action-now.
+  // NEEDS_QUOTE was grey (read as "not urgent") — inverted to the most prominent color.
   const PILL = {
     PRICED: { bg: "#16361F", bd: "#2E7D32", fg: "#A5D6A7" },
     PRELIMINARY: { bg: "#3A2E0A", bd: "#B9860B", fg: "#FFD970" },
-    NEEDS_QUOTE: { bg: "#2A323A", bd: "#4A5763", fg: "#B0BEC5" },
-  }[est.state] || { bg: "#2A323A", bd: "#4A5763", fg: "#B0BEC5" };
+    NEEDS_QUOTE: { bg: "#3A1E0A", bd: "#EA580C", fg: "#FFB066" },
+  }[est.state] || { bg: "#3A1E0A", bd: "#EA580C", fg: "#FFB066" };
   const label = est.state === "PRICED" ? `Est. ${usd(est.amount)} — locks on approval`
     : est.state === "PRELIMINARY" ? `Est. ${usd(est.rangeLow)}–${usd(est.rangeHigh)} — final on ${est.reasonText}`
     : `Manual quote required — ${est.reasonText}`;
@@ -4029,6 +4033,13 @@ export default function App() {
 
   // Files #6: does the resolved KB composition include a print workflow? If not (service /
   // hardware-only / install-only products) → default to "No files needed". Unknown → true.
+  // P-DS1 Part 9.21: the spec-card header reads the SAME KB display_name the picker card
+  // shows, so card label === spec header (eliminates the drifted legacy PRODUCTS.label string).
+  function productDisplayName(appKey) {
+    const entries = kbAllQ.data?.entries || [];
+    const e = entries.find((x) => x.entryType === "product" && kbIdToAppKey(x.id) === appKey);
+    return e?.displayName || PRODUCTS[appKey]?.label || appKey;
+  }
   function compHasPrintWorkflow(appKey, comp) {
     const entries = kbAllQ.data?.entries || [];
     const kbEntry = entries.find((e) => e.entryType === "product" && kbIdToAppKey(e.id) === appKey);
@@ -4277,7 +4288,7 @@ export default function App() {
     const estimateReq = buildEstimateReq(selProd, liveComp, ans, false);
     return (
       <div className="hb-spec">
-        <div className="hb-spec-h">Live Spec — {selProd ? PRODUCTS[selProd].label : ""}</div>
+        <div className="hb-spec-h">Live Spec — {selProd ? productDisplayName(selProd) : ""}</div>
         <div className="hb-spec-b">
           <div className="hb-line"><span className="k">Product</span><span className={"v" + (liveComp?.product ? "" : " pending")}>{liveComp?.product || "pending"}</span></div>
           {job.so && <div className="hb-line"><span className="k">SKU</span><span className="v">{job.so}-{products.length + 1}</span></div>}
@@ -4383,9 +4394,12 @@ export default function App() {
           }
           sizeFlags.forEach((f) => fyis.push([f.type === "stop" ? "stop" : "warn", f.text]));
           const dflags = draft?.flags || [];
+          // Part 9.22: count gets a colored badge when > 0 (red if any risk-class, else amber).
+          const flagCount = dflags.length + fyis.length;
+          const hasRisk = fyis.some(([lvl]) => lvl === "stop") || dflags.some((f) => flagLevel(f.type) === "block");
           return (
             <div className="hb-flags">
-              <div className="hb-flags-h">FYIs / flags ({dflags.length + fyis.length})</div>
+              <div className="hb-flags-h" style={{ display: "flex", alignItems: "center", gap: 7 }}>FYIs / flags {flagCount > 0 ? <span className={"count-badge " + (hasRisk ? "risk" : "warn")}>{flagCount}</span> : <span style={{ opacity: .7 }}>(0)</span>}</div>
               {fyis.map(([lvl, text], i) => <div className="hb-flag" key={"fyi" + i}><span className={"dot " + (lvl === "stop" ? "stop" : lvl === "warn" ? "warn" : "info")} /><span>{text}</span></div>)}
               {dflags.map((f, i) => <div className="hb-flag" key={i}><span className={"dot " + FLAG_META[flagLevel(f.type)].dot} /><span>{f.text}</span></div>)}
               {dflags.length + fyis.length === 0 && <div className="hb-empty">No assumptions yet.</div>}
@@ -4781,7 +4795,7 @@ export default function App() {
 
               {draft && !draft.custom && flow && (
                 <div className="hb-card">
-                  <p className="hb-h">{PRODUCTS[selProd].label} · Product Spec{draft.clone ? " · Clone" : ""}</p>
+                  <p className="hb-h">{productDisplayName(selProd)} · Product Spec{draft.clone ? " · Clone" : ""}</p>
 
                   {/* Due-date utility line — inherited from job by default, override via ✎ Change */}
                   {(() => {
@@ -4896,7 +4910,9 @@ export default function App() {
                           <div className="hb-pills" style={{ marginBottom: 4 }}>
                             {top.map((o) => <button key={o.key} type="button" className={"hb-pill-btn" + (q === o.key ? " sel" : "")} onClick={() => setQ(o.key)}>{o.label}</button>)}
                           </div>
-                          {q === "design" && <div className="hb-notice" style={{ fontSize: 12, marginTop: 8 }}>Design adds production time and pricing is preliminary until hours are confirmed.</div>}
+                          {/* Part 9.23: explain why "No files needed" was auto-selected (no rep choice yet). */}
+                          {q === "none" && !draft.answers._filesState && <p style={{ fontSize: 11, fontStyle: "italic", color: "var(--ink2)", margin: "6px 0 0" }}>Pre-selected because this product is frame-only or survey-first.</p>}
+                          {q === "design" && <div className="sig sig-warning" style={{ fontSize: 12, marginTop: 8 }}>Design adds production time and pricing is preliminary until hours are confirmed.</div>}
                           {/* Delivery sub-toggle — applies to every state that involves files. */}
                           {nf.needsFiles && (
                             <div style={{ marginTop: 8 }}>
@@ -5006,9 +5022,9 @@ export default function App() {
                                   <div className="hb-pills">{[["standard", "Standard tinted"], ["anti_reflective", "Anti-reflective coated"], ["scratch_resistant", "Scratch-resistance coated"]].map(([v, l]) => <button key={v} type="button" className={"hb-pill-btn" + (tint === v ? " sel" : "")} onClick={() => { setBasic("_glassTint", v); setBasic("_glassType", "tinted_" + v); }}>{l}</button>)}</div>
                                 </div>
                               )}
-                              {cat === "tinted" && (tint === "anti_reflective" || tint === "scratch_resistant") && isPerf && <div className="hb-notice stop" style={{ marginTop: 10, fontSize: 12 }}>⛔ Perforated film not compatible with coated glass per 3M PB §1.D. Please choose a different substrate (e.g. IJ8150 Clear-View) or change the glass surface.</div>}
-                              {(cat === "low_e" || cat === "double_pane") && <div className="hb-notice" style={{ marginTop: 10, fontSize: 12 }}>Low-E and treated glass may need film compatibility verification before production. We'll confirm with you before final approval.</div>}
-                              {cat === "tempered" && <div className="hb-notice" style={{ marginTop: 10, fontSize: 12 }}>Dark or high-opacity artwork on sunlit tempered glass can cause thermal stress and breakage (3M PB IJ8150 §Caution). We'll verify your artwork ink coverage before production.</div>}
+                              {cat === "tinted" && (tint === "anti_reflective" || tint === "scratch_resistant") && isPerf && <div className="sig sig-risk" style={{ marginTop: 10, fontSize: 12 }}>⛔ Perforated film not compatible with coated glass per 3M PB §1.D. Please choose a different substrate (e.g. IJ8150 Clear-View) or change the glass surface.</div>}
+                              {(cat === "low_e" || cat === "double_pane") && <div className="sig sig-warning" style={{ marginTop: 10, fontSize: 12 }}>Low-E and treated glass may need film compatibility verification before production. We'll confirm with you before final approval.</div>}
+                              {cat === "tempered" && <div className="sig sig-warning" style={{ marginTop: 10, fontSize: 12 }}>Dark or high-opacity artwork on sunlit tempered glass can cause thermal stress and breakage (3M PB IJ8150 §Caution). We'll verify your artwork ink coverage before production.</div>}
                               {cat === "not_sure" && <div style={{ marginTop: 8, fontSize: 12, color: "var(--ink2)" }}>We'll confirm during the site survey.{ans.dimensions?.mode !== "survey" && <button type="button" className="hb-btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setBasic("dimensions", { ...(ans.dimensions || {}), mode: "survey" })}>Flag site survey</button>}</div>}
                             </div>
                           );
@@ -5021,7 +5037,7 @@ export default function App() {
                           return (
                             <div className="hb-opts">
                               {SIDE.map(([v, l, n]) => <div key={v} className={"hb-opt" + (cur === v ? " sel" : "")} onClick={() => { setBasic("_installSide", v); answer(q.id, v, q); }}><span><span className="lab">{l}</span><span className="note">{n}</span></span></div>)}
-                              {cur === "inside" && isPerf && <div className="hb-notice stop" style={{ marginTop: 10, fontSize: 12 }}>⛔ Perforated film is first-surface only per 3M PB §1. Inside-mounted application defeats the one-way vision design. Please select Outside surface or change substrate.</div>}
+                              {cur === "inside" && isPerf && <div className="sig sig-risk" style={{ marginTop: 10, fontSize: 12 }}>⛔ Perforated film is first-surface only per 3M PB §1. Inside-mounted application defeats the one-way vision design. Please select Outside surface or change substrate.</div>}
                             </div>
                           );
                         })()}
@@ -5092,11 +5108,11 @@ export default function App() {
                   })}
 
                   {/* special-mechanic notices */}
-                  {liveComp?.specialist && <div className="hb-notice stop">This selection routes to a specialist — captured and flagged for consult rather than auto-priced.</div>}
-                  {liveComp?.assess && <div className="hb-notice">Textured surface needs a site assessment (specialty film + tools). Captured; flagged for assessment before quote.</div>}
-                  {liveComp?.forced?.length > 0 && <div className="hb-notice safety">🔒 Safety standard: this product always includes {MATERIAL_KB[liveComp.forced[0].id]?.name}. {liveComp.forced[0].reason}</div>}
-                  {liveComp?.catalog && <div className="hb-notice">Decorative film is selected from the Fasara catalog — no artwork file needed. Customer picks a design SKU.</div>}
-                  {draft.answers.duration === "long" && selProd === "floor_graphic" && <div className="hb-notice">Heads-up to set with the customer: even long-term floor graphics are ~1-year products due to foot traffic.</div>}
+                  {liveComp?.specialist && <div className="sig sig-info">This selection routes to a specialist — captured and flagged for consult rather than auto-priced.</div>}
+                  {liveComp?.assess && <div className="sig sig-warning">Textured surface needs a site assessment (specialty film + tools). Captured; flagged for assessment before quote.</div>}
+                  {liveComp?.forced?.length > 0 && <div className="sig sig-info safety">Safety standard: this product always includes {MATERIAL_KB[liveComp.forced[0].id]?.name}. {liveComp.forced[0].reason}</div>}
+                  {liveComp?.catalog && <div className="sig sig-info">Decorative film is selected from the Fasara catalog — no artwork file needed. Customer picks a design SKU.</div>}
+                  {draft.answers.duration === "long" && selProd === "floor_graphic" && <div className="sig sig-info">Heads-up to set with the customer: even long-term floor graphics are ~1-year products due to foot traffic.</div>}
 
                   {/* Output panel (P-UX2): substrate recommendation + finishing — between the
                       customer-input wizard and the delivery/scheduling sections. (Replaces the
@@ -5202,7 +5218,7 @@ export default function App() {
                                         <>
                                           <div style={{ fontSize: 12.5, fontWeight: 600, margin: "4px 0 6px" }}>Site survey scheduling</div>
                                           <SlotCalendar value={surveyCal.value} onChange={surveyCal.onChange} maxDate={effectiveDeadline} single />
-                                          <div className="hb-notice" style={{ marginTop: 10, fontSize: 12 }}>Install scheduling will be confirmed after the site survey reveals final scope. The customer will receive a separate scheduling link for install.</div>
+                                          <div className="sig sig-info" style={{ marginTop: 10, fontSize: 12 }}>Install scheduling will be confirmed after the site survey reveals final scope. The customer will receive a separate scheduling link for install.</div>
                                         </>
                                       )}
                                       {deal === "hard_date" && (
@@ -6224,7 +6240,7 @@ function DimInput({ value, totalQty, productKey, onChange, survey, onSurvey }) {
   return (
     <div>
       {forcedSurvey ? (
-        <div className={"hb-notice" + (precision ? " stop" : "")} style={{ marginTop: 0, marginBottom: 12 }}>
+        <div className={"sig " + (precision ? "sig-risk" : "sig-warning")} style={{ marginTop: 0, marginBottom: 12 }}>
           {precision
             ? <><b>Wallcovering is precision-critical.</b> Per the KB this product <b>always requires a HONBLUE site survey</b> — a 1–2 in error ruins a panel run. Enter rough measurements for the preliminary quote; final dimensions come from the survey.</>
             : <>Per the KB this product <b>always requires a HONBLUE site survey</b>{conditions ? ` — ${conditions}` : "."} Enter rough measurements for the preliminary estimate; final dimensions are confirmed on the survey.</>}
