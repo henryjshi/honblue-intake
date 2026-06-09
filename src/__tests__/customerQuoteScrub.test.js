@@ -16,8 +16,8 @@ import { getEstimate } from "../lib/estimator/index.js";
 // Mirror the per-product customer-facing pricing line rendered on the Customer Quote.
 function customerPriceLine(est) {
   if (est.state === "PRICED") return `$${est.amount} Confirmed`;
-  if (est.state === "PRELIMINARY") return `From $${est.rangeLow} — final ${customerReasonText(est)}`;
-  return "Pricing to follow — your rep will confirm before production begins";
+  if (est.state === "PRELIMINARY") return `From $${est.rangeLow}, final ${customerReasonText(est)}`;
+  return "Pricing to follow. Your rep will confirm before production begins";
 }
 
 const baseProduct = { site_survey: { requirement: "never" }, size_constraints: {}, customization_scope: {} };
@@ -31,8 +31,8 @@ const scenarios = {
 // Static customer-facing copy the quote renders verbatim.
 const STATIC_CUSTOMER_COPY = [
   "Pricing provided by your representative. Items shown as “From …” or “pricing to follow” are finalized before production begins.",
-  "Lifespans are typical Hawaii ranges — UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.",
-  "Pricing to follow — your rep will confirm before production begins",
+  "Lifespans are typical Hawaii ranges. UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.",
+  "Pricing to follow. Your rep will confirm before production begins",
   "* Subject to confirmation by your rep.",
 ];
 
