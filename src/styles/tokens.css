@@ -1,62 +1,104 @@
-/* ==========================================================================
-   Design System — shared visual tokens (P-DS1)
-   --------------------------------------------------------------------------
-   This file is the CONTRACT for visual styling across the intake app. Stage
-   3 / 4 / 5 polish PRs MUST reuse these tokens + classes rather than inventing
-   new colors, spacings, or container treatments. See src/styles/design-system.md.
+:root {
+  /* HONBLUE BRAND PALETTE — DO NOT CHANGE WITHOUT BRAND APPROVAL */
+  /* Six-color system per honblue-design-tokens.md */
+  --hb-navy: #0D2340;             /* Navy Anchor — primary identity */
+  --hb-navy-90: #1A3050;          /* Hover state */
+  --hb-navy-20: #C8D0DC;          /* Quiet backgrounds, disabled */
+  --hb-pacific: #3A6A8F;          /* Secondary, links, data viz */
+  --hb-pacific-20: #D4DFEA;       /* Tag chips, quiet pacific bg */
+  --hb-red: #D13128;              /* CTAs only, max 2 per view */
+  --hb-red-20: #F6D6D3;           /* Error state fills */
+  --hb-mustard: #C89A3F;          /* Program badges, callouts */
+  --hb-mustard-20: #F3E4C6;       /* Callout backgrounds */
+  --hb-paper: #F7F3EB;            /* Customer-facing ground */
+  --hb-white: #FFFFFF;            /* Rep-facing / data-dense ground */
 
-   Tokens are scoped to `.hb-root` (not `:root`) because the base palette
-   (--ink, --accent, --stop, …) is defined on `.hb-root` in App.jsx's STYLE
-   block. Same element → var() references below resolve against that palette.
-   ========================================================================== */
-.hb-root {
-  /* — Letter-spacing tiers — consolidates the prior 5+ ad-hoc values.
-     chrome      : UI chrome, input labels, button text, mono index tags
-     label       : uppercase section labels ("RECENT JOBS", field labels)
-     supertitle  : page/stage supertitles ("STAGE 1 — CUSTOMER", brand sub) */
-  --ls-chrome: .06em;
-  --ls-label: .09em;
-  --ls-supertitle: .14em;
+  /* Text */
+  --hb-ink: #0D2340;              /* Default body */
+  --hb-ink-muted: #4A5566;        /* Secondary, metadata */
+  --hb-ink-inverse: #F7F3EB;      /* Body on navy */
 
-  /* — Field value weight hierarchy —
-     normal   : incidental field values (names, descriptive metadata)
-     critical : operationally critical values — Net terms, $ amounts, totals,
-                status (Customer/Active), key-account tier, default delivery. */
+  /* Lines */
+  --hb-line: #D8D3C6;             /* Dividers on paper */
+  --hb-line-white: #E5E5E5;       /* Dividers on white */
+
+  /* Typography */
+  --hb-font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Letter-spacing per type scale */
+  --hb-ls-display: -0.02em;
+  --hb-ls-h1: -0.02em;
+  --hb-ls-h2: -0.015em;
+  --hb-ls-h3: -0.01em;
+  --hb-ls-h4: 0;
+  --hb-ls-body: 0;
+  --hb-ls-eyebrow: 0.12em;
+  --hb-ls-micro: 0.04em;
+
+  /* Spacing — 4px/8px grid */
+  --hb-space-1: 4px;
+  --hb-space-2: 8px;
+  --hb-space-3: 12px;
+  --hb-space-4: 16px;
+  --hb-space-6: 24px;
+  --hb-space-8: 32px;
+  --hb-space-10: 40px;
+  --hb-space-12: 48px;
+  --hb-space-16: 64px;
+
+  /* Radius */
+  --hb-radius-none: 0;
+  --hb-radius-sm: 3px;
+  --hb-radius-md: 6px;
+  --hb-radius-lg: 12px;
+  --hb-radius-full: 9999px;
+
+  /* Shadow — navy at low opacity, never black */
+  --hb-shadow-sm: 0 1px 2px rgba(13, 35, 64, 0.06);
+  --hb-shadow-md: 0 4px 12px rgba(13, 35, 64, 0.08);
+  --hb-shadow-lg: 0 12px 32px rgba(13, 35, 64, 0.12);
+
+  /* Motion */
+  --hb-duration-fast: 200ms;
+  --hb-duration-normal: 300ms;
+  --hb-easing: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* === MAPPING from old P-DS1 tokens to brand tokens === */
+  /* Keep these aliases so existing component code keeps working; */
+  /* over time, replace --sig-* with --hb-* directly. */
+  --sig-warning-border: var(--hb-mustard);
+  --sig-warning-bg: var(--hb-mustard-20);
+  --sig-warning-text: #8B6A1F;            /* mustard darker for AA contrast */
+  --sig-warning-strong-border: var(--hb-mustard);
+  --sig-warning-strong-bg: var(--hb-mustard-20);
+  --sig-warning-strong-text: #8B6A1F;
+  --sig-info-border: var(--hb-pacific);
+  --sig-info-bg: var(--hb-pacific-20);
+  --sig-info-text: #1F3D54;                /* pacific darker for AA */
+  --sig-risk-border: var(--hb-red);
+  --sig-risk-bg: var(--hb-red-20);
+  --sig-risk-text: #7A1E18;                /* red darker for AA */
+  --pill-selected-bg: var(--hb-navy);
+  --pill-selected-border: var(--hb-mustard);
+  --pill-selected-text: var(--hb-ink-inverse);
+  --disclosure-link-color: var(--hb-pacific);
+  --disclosure-link-hover: var(--hb-navy);
+  --badge-bg: var(--hb-pacific-20);
+  --badge-text: var(--hb-ink);
+  --badge-border-radius: var(--hb-radius-sm);
+  --ls-chrome: 0.06em;
+  --ls-label: 0.09em;
+  --ls-supertitle: var(--hb-ls-eyebrow);
   --fw-value-normal: 400;
-  --fw-value-critical: 500;
-
-  /* — Rep-critical signal containers — same shape (3px left border, tinted bg),
-     three semantic variants. Colors match the existing .hb-notice palette. */
-  --sig-info-border: var(--ok);          /* #2E6E4E green — informational, low urgency ("here's what to know") */
-  --sig-info-bg: #E4EEE7;
-  --sig-info-text: #1E4A2E;
-  --sig-warning-border: var(--accent);   /* #C4882B amber — action required soon */
-  --sig-warning-bg: #FBF4E8;
-  --sig-warning-text: #6E4D17;
-  --sig-warning-strong-border: #C2541C;  /* deep orange — more rep attention than warning (NEEDS_QUOTE) */
-  --sig-warning-strong-bg: #FBE5D6;
-  --sig-warning-strong-text: #7A3A12;
-  --sig-risk-border: var(--stop);        /* #A12B22 red — warranty/quality at stake / acknowledgement */
-  --sig-risk-bg: #F6E4E2;
-  --sig-risk-text: #6E211B;
-
-  /* — Selected pill state — must be unmistakable at a glance (dark fill + amber
-     bottom accent + off-white text). */
-  --pill-selected-bg: var(--ink);
-  --pill-selected-border: var(--accent);
-  --pill-selected-text: var(--paper2);
-
-  /* — Progressive disclosure — amber link + underline-on-hover (NOT body color,
-     which reads as a passive footnote). */
-  --disclosure-link-color: var(--accent-d);
-  --disclosure-link-hover: var(--accent);
-
-  /* — Taxonomic badges — small neutral pill for categorical labels (industry,
-     integration source), at clearly secondary visual weight beside primary text. */
-  --badge-bg: var(--paper);
-  --badge-text: var(--ink2);
-  --badge-border-radius: 3px;
+  --fw-value-critical: 600;
 }
+
+/* ==========================================================================
+   Shared component classes (carried over from P-DS1). These now resolve
+   against the brand-exact sig / pill / badge aliases above, so the signal
+   containers, pill states, and badges pick up brand colors with no JSX
+   changes. The --line and --accent vars come from the .hb-root STYLE block.
+   ========================================================================== */
 
 /* — Signal containers ---------------------------------------------------- */
 .sig { margin-top: 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; border-left: 3px solid var(--line); }
@@ -66,7 +108,7 @@
 .sig-warning-strong{ border-left-color: var(--sig-warning-strong-border); background: var(--sig-warning-strong-bg); color: var(--sig-warning-strong-text); }
 .sig-risk          { border-left-color: var(--sig-risk-border);          background: var(--sig-risk-bg);          color: var(--sig-risk-text); }
 
-/* — Pricing-chip count badge (Stage 3 FLAGS/FYIs count, >0 only) — Part 9.22 */
+/* — Pricing-chip count badge (Stage 3 FLAGS/FYIs count, >0 only) */
 .count-badge { display: inline-block; min-width: 16px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 8px; }
 .count-badge.warn { background: var(--sig-warning-bg); color: var(--sig-warning-text); border: 1px solid var(--sig-warning-border); }
 .count-badge.risk { background: var(--sig-risk-bg); color: var(--sig-risk-text); border: 1px solid var(--sig-risk-border); }
@@ -81,9 +123,12 @@
    "progressive disclosure — clicking reveals more content" (e.g. Show more). */
 .disclosure-dashed { border-style: dashed; }
 
-/* — Loading skeleton pill (Bug 4) — same height as a real chip, muted, shimmering. */
+/* — Loading skeleton pill — same height as a real chip, muted, shimmering. */
 .pill-skeleton { display: inline-block; height: 29px; border-radius: 999px; background: var(--line2); opacity: .7; animation: pill-skeleton-pulse 1.2s ease-in-out infinite; }
 @keyframes pill-skeleton-pulse { 0%,100% { opacity: .45; } 50% { opacity: .8; } }
 
 /* — Taxonomic badge ----------------------------------------------------- */
 .badge { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; text-transform: uppercase; letter-spacing: var(--ls-label); padding: 2px 6px; background: var(--badge-bg); color: var(--badge-text); border: 1px solid var(--line); border-radius: var(--badge-border-radius); }
+/* Program / taxonomic badge (industry, Key Accounts): solid Mustard + Navy,
+   the brand program-pairing. Distinct from the Pacific tag-chip default above. */
+.badge.program { background: var(--hb-mustard); color: var(--hb-navy); border-color: var(--hb-mustard); font-weight: 700; }

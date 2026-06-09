@@ -7,6 +7,8 @@ import { FINISHING_CATEGORIES, FINISHING_META, GROUP_TO_CATEGORY, categoryOf, fi
 import { isOutOfSpec, getOutOfSpecReason } from "./lib/intake/substrateChecks.js";
 import { partnerLabel } from "./lib/kb/partners.js";
 import { BLOCKLIST, scrubText, customerReasonText } from "./lib/scrub.js";
+import wordmarkNavy from "./assets/honblue-wordmark-navy.svg";
+import wordmarkWhite from "./assets/honblue-wordmark-white.svg";
 
 // Optional: drop a Formspree/Basin/webhook URL here to collect feedback centrally.
 // Leave "" to capture feedback locally in the tester's browser (export via the widget).
@@ -312,7 +314,7 @@ const FILES_LABEL = { print_ready: "Print-ready", send_link: "Print-ready, send 
 // PRICED green = calm/locked, PRELIMINARY amber = heads-up, NEEDS_QUOTE deep orange = action
 // required NOW (was grey — inverted; grey read as "not urgent", the opposite of its meaning).
 const REVIEW_STATE = {
-  PRICED: { label: "PRICED", bg: "#E6F4EA", fg: "#1E4A2E", bd: "#A5D6A7" },
+  PRICED: { label: "PRICED", bg: "#D4DFEA", fg: "#1F3D54", bd: "#9DB6CC" },
   PRELIMINARY: { label: "PRELIMINARY", bg: "#FFF7E0", fg: "#7A5B00", bd: "#E0B83A" },
   NEEDS_QUOTE: { label: "NEEDS QUOTE", bg: "#FBE5D6", fg: "#7A3A12", bd: "#C2541C" },
 };
@@ -335,7 +337,7 @@ function PricingChip({ req }) {
   // Color hierarchy (P-DS1 Part 4): green calm → amber heads-up → deep orange action-now.
   // NEEDS_QUOTE was grey (read as "not urgent") — inverted to the most prominent color.
   const PILL = {
-    PRICED: { bg: "#16361F", bd: "#2E7D32", fg: "#A5D6A7" },
+    PRICED: { bg: "#16361F", bd: "#3A6A8F", fg: "#9DB6CC" },
     PRELIMINARY: { bg: "#3A2E0A", bd: "#B9860B", fg: "#FFD970" },
     NEEDS_QUOTE: { bg: "#3A1E0A", bd: "#EA580C", fg: "#FFB066" },
   }[est.state] || { bg: "#3A1E0A", bd: "#EA580C", fg: "#FFB066" };
@@ -693,14 +695,14 @@ const CONFIG = {
         "Clear-View Selective Graphic": "Interior 3–5 yrs · Exterior 2–3 yrs",
         "Vehicle Window Decal": "2–3 yrs (fleet exposure)",
       },
-      care: ["Clean with soft cloth and mild soapy water; clean edges inward.", "Avoid pressure washing, ammonia/solvent cleaners (most glass cleaners) — voids warranty.", "Rinse exterior graphics with fresh water periodically to clear salt residue.", "Do not open/slide windows with graphics applied — causes edge lifting."],
+      care: ["Clean with soft cloth and mild soapy water; clean edges inward.", "Avoid pressure washing, ammonia/solvent cleaners (most glass cleaners), voids warranty.", "Rinse exterior graphics with fresh water periodically to clear salt residue.", "Do not open/slide windows with graphics applied, causes edge lifting."],
       tcStatus: "customer-approved",
     },
     wall_graphic: {
       lifespanByComp: {
         "Standard Interior Wall Mural": "Indoor commercial: 5–7 yrs", "Premium Sustainability Wall (GREENGUARD Gold)": "Indoor: 5–7 yrs · supports LEED/WELL",
         "Removable Wall Campaign": "Designed for clean removal; campaign-duration", "Premium Architectural Exterior Wall": "Hawaii outdoor: 4–5 yrs",
-        "Construction Barricade / Short-Term Outdoor": "6–18 months (short-term by design)", "Textured Wall — Site Assessment Required": "Varies — requires assessment",
+        "Construction Barricade / Short-Term Outdoor": "6–18 months (short-term by design)", "Textured Wall, Site Assessment Required": "Varies, requires assessment",
       },
       care: ["Dust with a soft dry or barely-damp cloth.", "Avoid abrasive cleaners and scrubbing on printed murals.", "Do not install over paint cured less than 30 days.", "Removable substrate is engineered for clean wall removal; standard films may mark low-quality paint."],
       tcStatus: "kb-derived",
@@ -710,7 +712,7 @@ const CONFIG = {
         "Standard Indoor Floor Graphic": "~1 year (foot-traffic limited)", "Premium Sustainability Floor Graphic": "~1 year · supports LEED/WELL",
         "Short-Term Event Floor Graphic": "1–30 days (event use)", "Staircase Riser Wrap": "~1 year",
       },
-      care: ["Routine cleaning, scrubbing, and waxing are fine.", "Avoid harsh chemicals and abrasive scrub pads — they damage the slip-resistant laminate.", "Plan replacement around 1 year; sand/tourist traffic shortens this to 6–9 months in Hawaii.", "Edge curl at end-of-life is a slip risk — schedule replacement proactively."],
+      care: ["Routine cleaning, scrubbing, and waxing are fine.", "Avoid harsh chemicals and abrasive scrub pads, they damage the slip-resistant laminate.", "Plan replacement around 1 year; sand/tourist traffic shortens this to 6–9 months in Hawaii.", "Edge curl at end-of-life is a slip risk, schedule replacement proactively."],
       tcStatus: "kb-derived",
     },
     wallpaper: {
@@ -718,7 +720,7 @@ const CONFIG = {
         "Custom Commercial Wallcovering": "10–20 yrs typical", "Hospitality Multi-Room Program": "7–10 yr aesthetic refresh cycle",
         "Healthcare Antimicrobial Wallcovering": "Per infection-control protocol", "Peel-and-Stick (TI / Rental)": "Lease-duration; clean removal",
       },
-      care: ["Clean per substrate guidance — most Type II vinyl wipes down with mild soap.", "Confirm humidity suitability for open-air Hawaii interiors at spec.", "Class A fire rating verified per substrate at quote.", "Professional removal recommended for paste-applied wallcovering."],
+      care: ["Clean per substrate guidance, most Type II vinyl wipes down with mild soap.", "Confirm humidity suitability for open-air Hawaii interiors at spec.", "Class A fire rating verified per substrate at quote.", "Professional removal recommended for paste-applied wallcovering."],
       tcStatus: "kb-derived",
     },
     a_frame_sign: {
@@ -728,7 +730,7 @@ const CONFIG = {
         "Real Estate Open House A-Frame": "Per-cycle blank refresh; hardware multi-year",
         "Premium Long-Life A-Frame": "Aluminum blank 5+ yrs; hardware multi-year",
       },
-      care: ["Wipe blank with mild soap and water; avoid pressure washing.", "Use sand ballast at the recommended weight for outdoor placement — Hawaii trade winds need max ballast.", "Bring indoors during storms and high-wind events.", "Store rotating blanks flat, out of direct sunlight, between deployments."],
+      care: ["Wipe blank with mild soap and water; avoid pressure washing.", "Use sand ballast at the recommended weight for outdoor placement, Hawaii trade winds need max ballast.", "Bring indoors during storms and high-wind events.", "Store rotating blanks flat, out of direct sunlight, between deployments."],
       tcStatus: "kb-derived",
     },
     acoustic_panel: {
@@ -736,18 +738,18 @@ const CONFIG = {
         "Raw Polysorb Acoustic Panel": "Indoor 10+ yrs typical",
         "Graphic-Wrapped Acoustic Panel": "Indoor 7–10 yrs (graphic-face dependent)",
         "Ceiling Acoustic Baffle": "Indoor 10+ yrs",
-        "Acoustic Consultant Tuned Project": "Per-spec — confirmed by consultant at design",
+        "Acoustic Consultant Tuned Project": "Per-spec, confirmed by consultant at design",
       },
-      care: ["Vacuum with brush attachment; avoid wet cleaning of the fiber face.", "Dust occasionally with a soft dry cloth.", "Avoid moisture and steam — affects acoustic performance over time.", "In open-air Hawaii interiors, ventilate per project spec to protect PET fiber life."],
+      care: ["Vacuum with brush attachment; avoid wet cleaning of the fiber face.", "Dust occasionally with a soft dry cloth.", "Avoid moisture and steam, affects acoustic performance over time.", "In open-air Hawaii interiors, ventilate per project spec to protect PET fiber life."],
       tcStatus: "kb-derived",
     },
     ada_signage: {
       lifespanByComp: {
-        "Standard ADA Room Identification": "Indoor permanent — 10+ yrs",
+        "Standard ADA Room Identification": "Indoor permanent, 10+ yrs",
         "Entry-Tier ADA Signage": "Indoor 5–7 yrs",
-        "Full-Building ADA Program": "Indoor permanent — 10+ yrs",
+        "Full-Building ADA Program": "Indoor permanent, 10+ yrs",
       },
-      care: ["Clean with soft cloth and mild soap — avoid abrasive cleaners that dull Braille tactile relief.", "Avoid solvents that damage photopolymer raised characters.", "If signage is moved or replaced, re-verify ADA mounting height (compliance is non-negotiable).", "Replace any sign with damaged Braille or character relief promptly."],
+      care: ["Clean with soft cloth and mild soap, avoid abrasive cleaners that dull Braille tactile relief.", "Avoid solvents that damage photopolymer raised characters.", "If signage is moved or replaced, re-verify ADA mounting height (compliance is non-negotiable).", "Replace any sign with damaged Braille or character relief promptly."],
       tcStatus: "kb-derived",
     },
     backlit_signage: {
@@ -757,15 +759,15 @@ const CONFIG = {
         "Light Box / Cabinet Sign": "Exterior 7–10 yrs · Interior 10+ yrs",
         "Backlit Window Graphic": "Interior 5–7 yrs",
         "Edge-Lit Acrylic Panel": "Interior 10+ yrs",
-        "Specialty Day/Night Backlit": "Per-spec — specialist consult",
+        "Specialty Day/Night Backlit": "Per-spec, specialist consult",
       },
-      care: ["LED modules typically carry a 3–5 year separate warranty — check the sign-specific spec sheet.", "Avoid pressure washing — water intrusion damages electrical components.", "Annual visual inspection: water seal integrity, fastener corrosion (Hawaii salt-air).", "Replace failed LEDs proactively — uneven illumination is brand-damaging."],
+      care: ["LED modules typically carry a 3–5 year separate warranty, check the sign-specific spec sheet.", "Avoid pressure washing, water intrusion damages electrical components.", "Annual visual inspection: water seal integrity, fastener corrosion (Hawaii salt-air).", "Replace failed LEDs proactively, uneven illumination is brand-damaging."],
       tcStatus: "kb-derived",
     },
     banner_fabric: {
       lifespanByComp: {
-        "Tradeshow SEG Backwall (fabric + frame)": "Multi-event reusable — 5+ yrs with care",
-        "Tradeshow SEG Reskin (fabric only)": "Multi-event reusable — 5+ yrs",
+        "Tradeshow SEG Backwall (fabric + frame)": "Multi-event reusable, 5+ yrs with care",
+        "Tradeshow SEG Reskin (fabric only)": "Multi-event reusable, 5+ yrs",
         "Architectural SEG Panel (fabric + frame)": "Indoor 7–10 yrs",
         "Architectural SEG Reskin": "Indoor 7–10 yrs",
       },
@@ -779,7 +781,7 @@ const CONFIG = {
         "Multi-Story Building Wrap (Mesh)": "1–3 yrs (per substrate grade + Hawaii UV)",
         "Outdoor Event Perimeter Wrap": "Days to weeks (event use)",
       },
-      care: ["Inspect grommets and welded edges before each redeployment.", "Remove ahead of major storms or hurricane watches.", "Rinse to remove salt buildup periodically (Hawaii coastal exposure).", "Roll for storage — avoid sharp creases; store dry."],
+      care: ["Inspect grommets and welded edges before each redeployment.", "Remove ahead of major storms or hurricane watches.", "Rinse to remove salt buildup periodically (Hawaii coastal exposure).", "Roll for storage, avoid sharp creases; store dry."],
       tcStatus: "kb-derived",
     },
     banner_vinyl: {
@@ -789,7 +791,7 @@ const CONFIG = {
         "Indoor Hanging Banner": "Multi-year indoor (5+ yrs)",
         "Double-Sided Pole Banner": "1–2 yrs outdoor with reinforced finishing",
       },
-      care: ["Clean with soft cloth and mild soap; avoid pressure washing.", "Remove during major storms — vinyl banners catch wind.", "Inspect grommets for tears; reinforce or replace as needed.", "Store rolled, dry, out of direct sunlight."],
+      care: ["Clean with soft cloth and mild soap; avoid pressure washing.", "Remove during major storms, vinyl banners catch wind.", "Inspect grommets for tears; reinforce or replace as needed.", "Store rolled, dry, out of direct sunlight."],
       tcStatus: "kb-derived",
     },
     barricade_graphic: {
@@ -799,7 +801,7 @@ const CONFIG = {
         "Premium Project Announcement Sign": "1–3 yrs (matches construction-to-completion)",
         "Short-Term Event Barricade": "Days to weeks",
       },
-      care: ["Inspect at project phase transitions — refresh at groundbreaking / midpoint / completion.", "Coordinate removal with GC during high-wind / storm events.", "Power-wash carefully (low-pressure, soft brush) to remove dust before redeployment.", "PVC and ACM panels: clean with mild soap; avoid solvents."],
+      care: ["Inspect at project phase transitions, refresh at groundbreaking / midpoint / completion.", "Coordinate removal with GC during high-wind / storm events.", "Power-wash carefully (low-pressure, soft brush) to remove dust before redeployment.", "PVC and ACM panels: clean with mild soap; avoid solvents."],
       tcStatus: "kb-derived",
     },
     building_wrap: {
@@ -818,7 +820,7 @@ const CONFIG = {
         "Cut Vinyl Sticker": "Outdoor 5–7 yrs (solid-color cast vinyl)",
         "Sheet Sticker (multi-up)": "Per individual sticker substrate",
       },
-      care: ["Apply to clean, dry, smooth surface — adhesion fails on oils, dust, or texture.", "Avoid extreme heat for the first 24 hours of cure.", "Clean with mild soap; avoid solvents and ammonia-based cleaners.", "Outdoor: rinse periodically to remove salt and dust buildup."],
+      care: ["Apply to clean, dry, smooth surface, adhesion fails on oils, dust, or texture.", "Avoid extreme heat for the first 24 hours of cure.", "Clean with mild soap; avoid solvents and ammonia-based cleaners.", "Outdoor: rinse periodically to remove salt and dust buildup."],
       tcStatus: "kb-derived",
     },
     dimensional_letters: {
@@ -836,17 +838,17 @@ const CONFIG = {
         "Walltalkers Premium Dry-Erase": "Indoor 10+ yrs (commercial wallcovering)",
         "Walltalkers Projectable / Magnetic Variant": "Indoor 10+ yrs",
         "HB Dry Erase (Promo Tier)": "Indoor 3–5 yrs",
-        "SEAL Write Conversion Laminate": "Adds dry-erase to existing graphic — lifespan matches underlying mural",
+        "SEAL Write Conversion Laminate": "Adds dry-erase to existing graphic, lifespan matches underlying mural",
       },
-      care: ["Use dry-erase markers only — permanent markers may stain.", "Erase frequently to avoid ghosting; condition the surface periodically per manufacturer guidance.", "Walltalkers and SEAL Write are Class A fire-rated; do not modify the surface.", "Avoid abrasive scrubbing — damages the dry-erase surface."],
+      care: ["Use dry-erase markers only, permanent markers may stain.", "Erase frequently to avoid ghosting; condition the surface periodically per manufacturer guidance.", "Walltalkers and SEAL Write are Class A fire-rated; do not modify the surface.", "Avoid abrasive scrubbing, damages the dry-erase surface."],
       tcStatus: "kb-derived",
     },
     event_floor_mat: {
       lifespanByComp: {
-        "Standard Tradeshow Booth Floor Mat": "Multi-event reusable — 3–5+ yrs with care",
-        "Floor Mat with Non-Slip Backer": "Multi-event reusable — 3–5+ yrs",
+        "Standard Tradeshow Booth Floor Mat": "Multi-event reusable, 3–5+ yrs with care",
+        "Floor Mat with Non-Slip Backer": "Multi-event reusable, 3–5+ yrs",
       },
-      care: ["Roll for storage — avoid sharp creases.", "Spot-clean with mild soap and damp cloth.", "Avoid leaving rolled in direct sunlight or heat.", "Use the optional clear backer for high-traffic booths to prevent slippage."],
+      care: ["Roll for storage, avoid sharp creases.", "Spot-clean with mild soap and damp cloth.", "Avoid leaving rolled in direct sunlight or heat.", "Use the optional clear backer for high-traffic booths to prevent slippage."],
       tcStatus: "kb-derived",
     },
     flat_sign: {
@@ -866,7 +868,7 @@ const CONFIG = {
         "Short-Term Promotional Fleet Wrap": "1–3 yrs designed for clean removal",
         "Marine-Adjacent Fleet Wrap": "2–4 yrs (salt exposure accelerates wear)",
       },
-      care: ["Hand-wash only — avoid pressure washing and automated brush car washes.", "Use pH-neutral car wash soap; rinse thoroughly to remove salt.", "Park in shade when possible — Hawaii UV is the dominant wear factor.", "Inspect edges every 6 months; reseal as needed (especially marine-adjacent fleets)."],
+      care: ["Hand-wash only, avoid pressure washing and automated brush car washes.", "Use pH-neutral car wash soap; rinse thoroughly to remove salt.", "Park in shade when possible, Hawaii UV is the dominant wear factor.", "Inspect edges every 6 months; reseal as needed (especially marine-adjacent fleets)."],
       tcStatus: "customer-approved",
     },
     kiosk_wrap: {
@@ -876,7 +878,7 @@ const CONFIG = {
         "Short-Term Promotional Kiosk Wrap": "1–3 yrs designed for clean removal",
         "Equipment Wrap": "Indoor 5+ yrs (matches kiosk standard)",
       },
-      care: ["Clean with soft cloth and mild soap; avoid solvents and ammonia cleaners.", "ATM and outdoor kiosks: inspect edges quarterly for lift; reseal as needed.", "Coordinate with kiosk owner / bank for service-window install access.", "Touch-wear is the main durability concern — laminate extends visible service life."],
+      care: ["Clean with soft cloth and mild soap; avoid solvents and ammonia cleaners.", "ATM and outdoor kiosks: inspect edges quarterly for lift; reseal as needed.", "Coordinate with kiosk owner / bank for service-window install access.", "Touch-wear is the main durability concern, laminate extends visible service life."],
       tcStatus: "kb-derived",
     },
     magnetic_sign: {
@@ -886,7 +888,7 @@ const CONFIG = {
         "Magnetic POS Sign": "Indoor multi-year; replace per campaign",
         "Custom Magnetic Sign": "Per use context",
       },
-      care: ["Remove vehicle magnets weekly to wipe down both sides — trapped moisture and dirt cause both paint damage and adhesion loss.", "Avoid surfaces with curves, body lines, or trim — magnets release on uneven surfaces.", "Indoor magnets: store flat or curl side out; avoid creasing.", "Clean with mild soap; rinse and dry thoroughly before reapplying."],
+      care: ["Remove vehicle magnets weekly to wipe down both sides, trapped moisture and dirt cause both paint damage and adhesion loss.", "Avoid surfaces with curves, body lines, or trim, magnets release on uneven surfaces.", "Indoor magnets: store flat or curl side out; avoid creasing.", "Clean with mild soap; rinse and dry thoroughly before reapplying."],
       tcStatus: "kb-derived",
     },
     pop_retail: {
@@ -896,7 +898,7 @@ const CONFIG = {
         "Premium In-Store Brand Activation": "Per-campaign (multi-component activation)",
         "Multi-Location Chain POP Program": "Campaign duration · multi-location coordinated",
       },
-      care: ["Most POP is campaign-disposable — replace at campaign end.", "For reusable endcaps with rigid components: store flat, out of sunlight.", "Multi-location programs: coordinate refresh shipments with chain operations.", "Premium activation: per-element care varies — check the project spec."],
+      care: ["Most POP is campaign-disposable, replace at campaign end.", "For reusable endcaps with rigid components: store flat, out of sunlight.", "Multi-location programs: coordinate refresh shipments with chain operations.", "Premium activation: per-element care varies, check the project spec."],
       tcStatus: "kb-derived",
     },
     pos_menu_signage: {
@@ -911,38 +913,38 @@ const CONFIG = {
     },
     rigid_board_print: {
       lifespanByComp: {
-        "Rigid Board — Economy (Coroplast / Foam)": "Indoor short-term · Outdoor Coroplast 6–18 months",
-        "Rigid Board — Standard (PVC / Falconboard)": "Indoor 10+ yrs (PVC) · Falconboard 1–3 yrs (eco)",
-        "Rigid Board — Premium Acrylic / Wood": "Indoor 10+ yrs (premium aesthetic)",
-        "Rigid Board — Outdoor Permanent (ACM / Aluminum)": "Outdoor 10+ yrs substrate · graphic surface 5–7 yrs Hawaii",
+        "Rigid Board, Economy (Coroplast / Foam)": "Indoor short-term · Outdoor Coroplast 6–18 months",
+        "Rigid Board, Standard (PVC / Falconboard)": "Indoor 10+ yrs (PVC) · Falconboard 1–3 yrs (eco)",
+        "Rigid Board, Premium Acrylic / Wood": "Indoor 10+ yrs (premium aesthetic)",
+        "Rigid Board, Outdoor Permanent (ACM / Aluminum)": "Outdoor 10+ yrs substrate · graphic surface 5–7 yrs Hawaii",
       },
       care: ["Clean with soft cloth and mild soap; avoid solvents on PVC, foam, and Falconboard.", "Wood substrate: protect from moisture; finish per spec.", "Acrylic: avoid abrasive cleaners that scratch the surface.", "Outdoor ACM / aluminum: annual fastener inspection for Hawaii salt-air corrosion."],
       tcStatus: "kb-derived",
     },
     step_and_repeat_backdrop: {
       lifespanByComp: {
-        "SEG Fabric Step-and-Repeat (Reusable)": "Multi-event reusable — 5+ yrs with care",
+        "SEG Fabric Step-and-Repeat (Reusable)": "Multi-event reusable, 5+ yrs with care",
         "Vinyl Banner Backdrop (Single-Use)": "Single event (days)",
-        "Premium Red-Carpet Multi-Panel Backdrop": "Multi-event reusable — 5+ yrs",
+        "Premium Red-Carpet Multi-Panel Backdrop": "Multi-event reusable, 5+ yrs",
       },
-      care: ["Roll fabric backdrops loosely; avoid creases.", "Spot-clean with mild soap; never wash in a washing machine.", "Store in a fabric bag, out of direct sunlight.", "Vinyl banner backdrops are single-use — recycle after the event."],
+      care: ["Roll fabric backdrops loosely; avoid creases.", "Spot-clean with mild soap; never wash in a washing machine.", "Store in a fabric bag, out of direct sunlight.", "Vinyl banner backdrops are single-use, recycle after the event."],
       tcStatus: "kb-derived",
     },
     t3versaframe: {
       lifespanByComp: {
         "T3VersaFrame Retail Display (Magnetic ACM)": "Indoor multi-year · frame 10+ yrs · ACM swap-out per refresh",
-        "T3VersaFrame Tradeshow Backwall (SEG)": "Multi-event reusable — 5+ yrs",
+        "T3VersaFrame Tradeshow Backwall (SEG)": "Multi-event reusable, 5+ yrs",
         "T3 Litebox / Wandlite (Illuminated)": "Indoor 5–10 yrs (LED modules separate warranty)",
         "T3VersaFrame Hanging Merchandiser": "Indoor multi-year",
         "T3VersaFrame Multi-Panel / Custom": "Per-spec",
       },
-      care: ["Wipe frames with soft cloth; avoid solvents.", "Magnetic ACM inserts swap cleanly — store flat between rotations.", "Litebox / Wandlite: LED modules have separate warranty; refer to fixture spec.", "Frame system is long-life; insert refresh drives the recurring touchpoint."],
+      care: ["Wipe frames with soft cloth; avoid solvents.", "Magnetic ACM inserts swap cleanly, store flat between rotations.", "Litebox / Wandlite: LED modules have separate warranty; refer to fixture spec.", "Frame system is long-life; insert refresh drives the recurring touchpoint."],
       tcStatus: "kb-derived",
     },
     tradeshow_display: {
       lifespanByComp: {
-        "Retractable Banner Stand": "Multi-event reusable — fabric / vinyl 3–5 yrs",
-        "Standard SEG Tradeshow Backwall": "Multi-event reusable — 5+ yrs",
+        "Retractable Banner Stand": "Multi-event reusable, fabric / vinyl 3–5 yrs",
+        "Standard SEG Tradeshow Backwall": "Multi-event reusable, 5+ yrs",
         "Vinyl Banner Tradeshow Display": "Single-use to short campaign",
         "Hybrid Multi-Component Booth": "Per-component lifespan",
       },
@@ -955,7 +957,7 @@ const CONFIG = {
         "SEG Frame Rental": "Per-event rental",
         "Modular Booth Kit Rental": "Per-event rental",
       },
-      care: ["Return condition matters — inspect at pickup.", "Coordinate setup / teardown with event timeline.", "Insert graphics are typically customer-provided OR HONBLUE produces fabric + frame as a combined rental."],
+      care: ["Return condition matters, inspect at pickup.", "Coordinate setup / teardown with event timeline.", "Insert graphics are typically customer-provided OR HONBLUE produces fabric + frame as a combined rental."],
       tcStatus: "kb-derived",
     },
     vehicle_decal: {
@@ -966,7 +968,7 @@ const CONFIG = {
         "Vehicle Window Perforated": "Hawaii 1–2 yrs (vehicle window exposure)",
         "Magnetic Vehicle Sign": "1–3 yrs (UV + removal cycles)",
       },
-      care: ["Hand-wash only — avoid pressure washing and automated brush car washes.", "Park in shade when possible; Hawaii UV accelerates wear.", "Magnetic signs: remove weekly to wipe both sides.", "Inspect edges every 6 months; reseal as needed."],
+      care: ["Hand-wash only, avoid pressure washing and automated brush car washes.", "Park in shade when possible; Hawaii UV accelerates wear.", "Magnetic signs: remove weekly to wipe both sides.", "Inspect edges every 6 months; reseal as needed."],
       tcStatus: "customer-approved",
     },
     wall_art_poster_print: {
@@ -976,7 +978,7 @@ const CONFIG = {
         "ACM-Backed Print": "Indoor 10+ yrs (durable commercial)",
         "Local Artist Reproduction (Design Partners)": "Indoor 5–10 yrs per substrate",
       },
-      care: ["Dust with a soft dry cloth; avoid glass cleaners that damage face-mount finish.", "Avoid direct sun for extended periods — UV fades all photo prints over time.", "Face-mount acrylic: handle by edges to avoid fingerprints on the face.", "ACM-backed: clean with mild soap and water on the print surface."],
+      care: ["Dust with a soft dry cloth; avoid glass cleaners that damage face-mount finish.", "Avoid direct sun for extended periods, UV fades all photo prints over time.", "Face-mount acrylic: handle by edges to avoid fingerprints on the face.", "ACM-backed: clean with mild soap and water on the print surface."],
       tcStatus: "kb-derived",
     },
     wall_protection_coating: {
@@ -984,7 +986,7 @@ const CONFIG = {
         "ClearShield Wall Armor (Type II Certified)": "5–10 yrs heavy-traffic protection",
         "3M 8991 Anti-Graffiti Film": "5–7 yrs anti-graffiti / chemical resistance",
       },
-      care: ["ClearShield: clean with mild soap; the coating handles stains and chemicals.", "3M 8991: anti-graffiti — paint and ink wipe off with appropriate solvents.", "Inspect annually for coverage gaps in heavy-traffic zones; spot-treat as needed.", "Re-apply per-spec when the protective layer wears."],
+      care: ["ClearShield: clean with mild soap; the coating handles stains and chemicals.", "3M 8991: anti-graffiti, paint and ink wipe off with appropriate solvents.", "Inspect annually for coverage gaps in heavy-traffic zones; spot-treat as needed.", "Re-apply per-spec when the protective layer wears."],
       tcStatus: "kb-derived",
     },
     wayfinding_system: {
@@ -994,7 +996,7 @@ const CONFIG = {
         "Healthcare Hospital Wayfinding": "Indoor 10+ yrs · ADA compliance throughout",
         "Hospitality Resort Wayfinding": "Indoor 10+ yrs · brand-integrated aesthetic",
       },
-      care: ["Clean with soft cloth and mild soap.", "Vista System: swap inserts for room / tenant / function changes — frame stays put.", "ADA mounting heights verified at install; re-verify if any sign is moved.", "Coordinate sign refresh with facility update cycles."],
+      care: ["Clean with soft cloth and mild soap.", "Vista System: swap inserts for room / tenant / function changes, frame stays put.", "ADA mounting heights verified at install; re-verify if any sign is moved.", "Coordinate sign refresh with facility update cycles."],
       tcStatus: "kb-derived",
     },
     yard_sign: {
@@ -1004,15 +1006,15 @@ const CONFIG = {
         "Event / Promotional Yard Sign": "Days to weeks",
         "Premium Real Estate Sign": "Multi-year (6mm Coroplast or ACM)",
       },
-      care: ["Bring inside ahead of major storms — wind catches yard signs easily.", "Wipe with mild soap; rinse to remove salt residue (coastal placement).", "Real estate: rotate listings via Quick-Change blank swap.", "H-stake placement: angle leeward in trade-wind exposure."],
+      care: ["Bring inside ahead of major storms, wind catches yard signs easily.", "Wipe with mild soap; rinse to remove salt residue (coastal placement).", "Real estate: rotate listings via Quick-Change blank swap.", "H-stake placement: angle leeward in trade-wind exposure."],
       tcStatus: "kb-derived",
     },
   },
 
   // shared roadmap + general terms (window draft is the basis; universal enough to apply across products)
   roadmap: [
-    { step: "1", title: "Estimate & Proposal Approval", owner: "Customer", lead: "Day 0 — project start", points: ["Approve this proposal to start your project", "Approval constitutes acceptance of these Terms & Conditions", "Confirm your install-day contact (name / phone / email)"], warn: "Production cannot begin until your approval is received." },
-    { step: "2", title: "File Submission & Proof Approval", owner: "Customer", lead: "Within 3 business days", points: ["Supply print-ready artwork (100+ DPI at output size) — or select from catalog where applicable", "We set up files and return a digital proof", "Review colors, dimensions, spelling, placement — return written approval"], warn: "We don't go to press until written proof approval is received. Errors in approved artwork are the customer's responsibility." },
+    { step: "1", title: "Estimate & Proposal Approval", owner: "Customer", lead: "Day 0, project start", points: ["Approve this proposal to start your project", "Approval constitutes acceptance of these Terms & Conditions", "Confirm your install-day contact (name / phone / email)"], warn: "Production cannot begin until your approval is received." },
+    { step: "2", title: "File Submission & Proof Approval", owner: "Customer", lead: "Within 3 business days", points: ["Supply print-ready artwork (100+ DPI at output size), or select from catalog where applicable", "We set up files and return a digital proof", "Review colors, dimensions, spelling, placement, return written approval"], warn: "We don't go to press until written proof approval is received. Errors in approved artwork are the customer's responsibility." },
     { step: "3", title: "Production", owner: "HONBLUE", lead: "5 business days after proof approval", points: ["Produced to your approved proof and matched to your application", "Color reproduced to closest achievable match; minor run-to-run variation is normal", "Hawaii UV, salt air, and humidity reduce outdoor lifespans vs. mainland estimates"], warn: null },
     { step: "3b", title: "Site Preparation / Survey", owner: "Customer", lead: "Before install", points: ["Confirm surfaces are clean, dry, and sound", "Disclose special conditions (Low-E glass, coatings, fresh paint, textured walls)", "Confirm install-day access: parking, entry, elevator"], warn: "Undisclosed surface conditions discovered at install may void warranty on affected areas and require rescheduling at additional cost." },
     { step: "4", title: "Install Day", owner: "HONBLUE + Customer", lead: "Scheduled date", points: ["Your contact must be reachable throughout the install", "Walkthrough with the installer; note concerns before the crew leaves", "48 hours to report concerns; customer-arranged install voids HONBLUE install warranty"], warn: "If the site isn't ready or differs from what was quoted, the crew documents conditions and reschedules; trip and labor fees may apply." },
@@ -1021,7 +1023,7 @@ const CONFIG = {
     { h: "Warranty & Liability", b: "Materials warranted for the manufacturer-rated lifespan noted in your proposal. Installation workmanship warranted 30 days from install. Not covered: undisclosed surface conditions, customer dimension errors, physical damage, improper cleaning, or customer-arranged installation. Liability capped at project value; no consequential or indirect damages." },
     { h: "Payment & Changes", b: "New customers create an account at honblue.com/account for terms (COD to Net 30). Change orders must be in writing and acknowledged before work proceeds. Cancellations: before proof approval, no charge beyond design/prepress; after proof, design/prepress fees apply; after production begins, completed work and materials are billed." },
     { h: "Intellectual Property", b: "You warrant you own or have licensed all submitted artwork. HONBLUE designer files become your property on final payment. HONBLUE may use images of completed projects for portfolio/marketing unless you opt out in writing." },
-    { h: "Disputes & Governing Law", b: "Contact your HONBLUE representative first — we resolve concerns directly. Unresolved disputes may go to arbitration and/or formal proceedings. Governed by the laws of the State of Hawaii." },
+    { h: "Disputes & Governing Law", b: "Contact your HONBLUE representative first, we resolve concerns directly. Unresolved disputes may go to arbitration and/or formal proceedings. Governed by the laws of the State of Hawaii." },
   ],
 };
 
@@ -2670,9 +2672,14 @@ const PRODUCTS = {
 
 /* ----------------------------------- styles ----------------------------------- */
 const STYLE = `
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 *{box-sizing:border-box;}
-.hb-root{--ink:#15212E;--ink2:#3A4654;--line:#DDD7CC;--line2:#E9E4D9;--paper:#F4F0E7;--paper2:#FBF8F2;--white:#fff;--accent:#C4882B;--accent-d:#9E6C1E;--ok:#2E6E4E;--warn:#B5532A;--stop:#A12B22;font-family:'Archivo',system-ui,sans-serif;color:var(--ink);background:var(--paper);min-height:100vh;margin:0;}
+/* Base palette is remapped onto the brand --hb-* tokens (P-BRAND1). Component
+   code keeps using --ink/--accent/--stop/etc., so the whole app shifts to the
+   six-color system at once. --ok (formerly green) and --warn (formerly deep
+   orange) collapse onto Pacific/Mustard — the brand has no green, and warnings
+   are Mustard. Rep ground is WHITE (Mode 4-internal, data-dense). */
+.hb-root{--ink:var(--hb-navy);--ink2:var(--hb-ink-muted);--line:var(--hb-line);--line2:#ECE7DC;--paper:var(--hb-paper);--paper2:var(--hb-white);--white:var(--hb-white);--accent:var(--hb-mustard);--accent-d:#8B6A1F;--ok:var(--hb-pacific);--warn:var(--hb-mustard);--stop:var(--hb-red);font-family:var(--hb-font-sans);color:var(--ink);background:var(--hb-white);min-height:100vh;margin:0;}
 .hb-mono{font-family:'IBM Plex Mono',ui-monospace,monospace;}
 .hb-wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px;}
 .hb-top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:22px;flex-wrap:wrap;}
@@ -2695,17 +2702,17 @@ const STYLE = `
 .hb-opt .lab{font-weight:500;line-height:1.35;}
 .hb-opt .note{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;margin-top:3px;opacity:.7;letter-spacing:.02em;}
 .hb-opt.sel .note{opacity:.85;}.hb-opt.unk{border-style:dashed;background:transparent;color:var(--ink2);}
-.hb-opt.routeout .lab{color:var(--warn);}.hb-opt.sel.routeout{background:var(--warn);box-shadow:0 2px 0 var(--stop);}
+.hb-opt.routeout .lab{color:var(--accent-d);}.hb-opt.sel.routeout{background:var(--warn);color:var(--ink);box-shadow:0 2px 0 var(--ink);}
 .hb-info{flex-shrink:0;width:20px;height:20px;border-radius:50%;border:1px solid currentColor;font-size:11px;font-family:'IBM Plex Mono',monospace;opacity:.55;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;color:inherit;margin-top:1px;}
 .hb-info:hover{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--ink);}
 .hb-iq{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--ink2);color:var(--ink2);font-size:9px;font-family:'IBM Plex Mono',monospace;cursor:help;background:transparent;margin-left:6px;vertical-align:middle;padding:0;line-height:1;}
 .hb-iq:hover{background:var(--accent);border-color:var(--accent);color:var(--ink);}
 .hb-iq-wrap{position:relative;display:inline-flex;vertical-align:middle;}
-.hb-iq-pop{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:240px;padding:10px 12px;background:var(--ink);color:var(--paper2);font-size:11.5px;line-height:1.45;font-weight:400;text-align:left;letter-spacing:0;text-transform:none;font-family:'Archivo',system-ui,sans-serif;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .12s;z-index:50;white-space:normal;font-style:normal;}
+.hb-iq-pop{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:240px;padding:10px 12px;background:var(--ink);color:var(--paper2);font-size:11.5px;line-height:1.45;font-weight:400;text-align:left;letter-spacing:0;text-transform:none;font-family:var(--hb-font-sans);border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .12s;z-index:50;white-space:normal;font-style:normal;}
 .hb-iq-wrap:hover .hb-iq-pop,.hb-iq-wrap:focus-within .hb-iq-pop{opacity:1;}
 .hb-iq-pop::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--ink);}
 .hb-pill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:var(--ls-label);padding:2px 7px;border-radius:2px;margin-left:8px;vertical-align:middle;}
-.hb-pill.stop{background:#F6E4E2;color:var(--stop);}.hb-pill.proxy{background:#E6EDF0;color:#2A5A74;}.hb-pill.def{background:#EFEAD9;color:var(--accent-d);}.hb-pill.range{background:#E4EEE7;color:var(--ok);}
+.hb-pill.stop{background:#F6E4E2;color:var(--stop);}.hb-pill.proxy{background:#E6EDF0;color:#2A5A74;}.hb-pill.def{background:#EFEAD9;color:var(--accent-d);}.hb-pill.range{background:#D4DFEA;color:var(--ok);}
 .hb-proxy{margin-top:16px;border-left:3px solid #2A5A74;background:#F0F4F6;padding:14px 16px;}
 .hb-proxy .pi{font-size:12px;color:#2A5A74;font-weight:600;margin-bottom:10px;text-transform:uppercase;letter-spacing:var(--ls-chrome);}
 .hb-proxy .pq{font-size:14px;font-weight:600;margin:14px 0 8px;}.hb-proxy .pq:first-of-type{margin-top:0;}
@@ -2722,8 +2729,8 @@ const STYLE = `
 .hb-pill-btn.sel{background:var(--ink);color:var(--paper2);border-color:var(--ink);box-shadow:0 2px 0 var(--accent);}
 .hb-pill-btn.unk{border-style:dashed;color:var(--ink2);background:transparent;font-weight:400;}
 .hb-pill-btn.unk.sel{background:var(--ink2);color:var(--paper2);border-style:solid;border-color:var(--ink2);}
-.hb-pill-btn.routeout{color:var(--warn);}
-.hb-pill-btn.routeout.sel{background:var(--warn);color:var(--paper2);border-color:var(--warn);box-shadow:0 2px 0 var(--stop);}
+.hb-pill-btn.routeout{color:var(--accent-d);}
+.hb-pill-btn.routeout.sel{background:var(--warn);color:var(--ink);border-color:var(--warn);box-shadow:0 2px 0 var(--ink);}
 .hb-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}@media(max-width:560px){.hb-row,.hb-dim{grid-template-columns:1fr;}}
 .hb-nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;}
 .hb-btn{padding:12px 22px;border:1px solid var(--ink);background:var(--ink);color:var(--paper2);font-family:'IBM Plex Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:var(--ls-label);cursor:pointer;font-weight:500;}
@@ -2814,7 +2821,7 @@ const STYLE = `
 .hb-flags-h{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:var(--ls-supertitle);color:#8A98A6;margin-bottom:9px;}
 .hb-flag{display:flex;gap:8px;font-size:11.5px;line-height:1.4;padding:6px 0;color:#D8DEE4;border-bottom:1px dotted #2B3947;}.hb-flag:last-child{border-bottom:none;}
 .hb-flag .dot{flex-shrink:0;width:6px;height:6px;border-radius:50%;margin-top:5px;}
-.dot.def{background:var(--accent);}.dot.proxy{background:#5BA3C9;}.dot.range{background:#5BB98A;}.dot.stop{background:#E07B6E;}.dot.info{background:#8A98A6;}.dot.survey{background:#5BA3C9;}.dot.confirm{background:var(--accent);}
+.dot.def{background:var(--accent);}.dot.proxy{background:#5BA3C9;}.dot.range{background:#5BA3C9;}.dot.stop{background:#E07B6E;}.dot.info{background:#8A98A6;}.dot.survey{background:#5BA3C9;}.dot.confirm{background:var(--accent);}
 .hb-resolve{margin-top:18px;border:1px solid var(--warn);background:#FBF1E8;padding:14px 16px;}
 .hb-resolve-h{font-size:13px;font-weight:600;color:#7A3A1C;margin-bottom:10px;}
 .hb-resolve ul{margin:0 0 10px;padding-left:18px;font-size:12px;line-height:1.6;color:#7A3A1C;}
@@ -2823,15 +2830,15 @@ const STYLE = `
 .hb-ov .l{font-size:11.5px;color:#7A3A1C;margin-bottom:8px;line-height:1.5;}
 .hb-ov .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .hb-ov select{padding:8px 10px;border:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--white);}
-.hb-ov-approved{background:#E4EEE7;border:1px solid var(--ok);color:#1E4A35;padding:10px 14px;font-size:12.5px;margin-top:10px;}
-.hb-btn.warn{background:var(--warn);border-color:var(--warn);}.hb-btn.warn:hover{background:#9A4522;border-color:#9A4522;}
+.hb-ov-approved{background:#D4DFEA;border:1px solid var(--ok);color:#1F3D54;padding:10px 14px;font-size:12.5px;margin-top:10px;}
+.hb-btn.warn{background:var(--warn);border-color:var(--warn);color:var(--ink);}.hb-btn.warn:hover{background:var(--accent-d);border-color:var(--accent-d);color:var(--paper2);}
 .hb-btn.sm{padding:9px 14px;font-size:11px;}
 /* timeline strip */
 .hb-tl{background:var(--ink);color:var(--paper2);padding:14px 16px;border:1px solid #2B3947;}
 .hb-tl-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
 .hb-tl-h .t{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:var(--ls-supertitle);color:var(--accent);}
 .hb-badge{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:var(--ls-chrome);padding:3px 8px;font-weight:600;white-space:nowrap;}
-.hb-badge.ok{background:#E4EEE7;color:var(--ok);}
+.hb-badge.ok{background:#D4DFEA;color:var(--ok);}
 .hb-badge.light{background:#EFEAD9;color:var(--accent-d);}
 .hb-badge.rush{background:#FBE9DD;color:var(--warn);}
 .hb-badge.heavy{background:#F6E0DA;color:var(--stop);}
@@ -2839,7 +2846,7 @@ const STYLE = `
 .hb-stepr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dotted #2B3947;}
 .hb-stepr:last-of-type{border-bottom:none;}
 .hb-stepr .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
-.hb-stepr .dot.ok{background:#5CC489;}
+.hb-stepr .dot.ok{background:#5BA3C9;}
 .hb-stepr .dot.warm{background:#E6B14A;}
 .hb-stepr .dot.cool{background:#5AA0CE;}
 .hb-stepr .dot.warn{background:var(--warn);}
@@ -2853,7 +2860,7 @@ const STYLE = `
 .hb-tl-send{margin-top:12px;border-top:1px dotted #2B3947;padding-top:10px;}
 .hb-tl-send button{width:100%;background:transparent;border:1px solid #2B3947;color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:var(--ls-label);padding:7px 10px;cursor:pointer;transition:all .12s;}
 .hb-tl-send button:hover{background:#1F2A36;color:var(--paper2);border-color:var(--accent);}
-.hb-tl-send .sent{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5CC489;text-align:center;padding:6px 4px;line-height:1.45;}
+.hb-tl-send .sent{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5BA3C9;text-align:center;padding:6px 4px;line-height:1.45;}
 .hb-rushline{margin-top:12px;padding:9px 11px;font-size:11.5px;line-height:1.45;border-left:3px solid var(--warn);background:#3A2418;color:#F4D2BA;}
 .hb-rushline.no{border-color:var(--stop);background:#3A1A18;color:#F2B4AC;}
 /* clone */
@@ -2861,7 +2868,7 @@ const STYLE = `
 .hb-clone-h{font-size:13px;font-weight:600;color:#1E4A66;margin-bottom:4px;}
 .hb-clone-s{font-size:12px;color:#2A5A74;margin-bottom:12px;line-height:1.5;}
 .hb-crow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--white);border:1px solid #CFE0E8;margin-bottom:7px;}
-.hb-crow.ok{border-color:var(--ok);background:#F1F8F4;}
+.hb-crow.ok{border-color:var(--ok);background:#EEF3F7;}
 .hb-crow .cf{font-size:12.5px;}.hb-crow .cf b{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:var(--ls-chrome);color:var(--ink2);display:block;margin-bottom:2px;}
 .hb-crow .cv{color:var(--ink);}
 .hb-crow .cstat{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:var(--ls-chrome);display:flex;align-items:center;gap:8px;flex-shrink:0;}
@@ -2882,10 +2889,10 @@ const STYLE = `
 .hb-chip.on{background:var(--ink);color:var(--paper2);border-color:var(--ink);}
 .hb-check{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border:1px solid var(--line);background:var(--white);cursor:pointer;margin-bottom:7px;font-size:13.5px;color:var(--ink);}
 .hb-check:hover{border-color:var(--ink2);}
-.hb-check.on{border-color:var(--ok);background:#F1F8F4;}
+.hb-check.on{border-color:var(--ok);background:#EEF3F7;}
 .hb-check .bx{flex-shrink:0;font-family:'IBM Plex Mono',monospace;}
-.hb-portal-submit{background:var(--accent);color:var(--ink);border:none;padding:15px 40px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:var(--ls-label);cursor:pointer;}
-.hb-portal-submit:hover{background:var(--accent-d);color:var(--paper2);}
+.hb-portal-submit{background:var(--stop);color:#fff;border:none;min-height:44px;padding:15px 40px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:var(--ls-label);cursor:pointer;}
+.hb-portal-submit:hover{background:#B82A22;color:#fff;}
 .hb-portal-submit:disabled{opacity:.4;cursor:not-allowed;}
 /* multi-slot availability calendar */
 .hb-cal{border:1px solid var(--line);background:var(--white);user-select:none;}
@@ -2897,34 +2904,34 @@ const STYLE = `
 .hb-cal-row.head .hcell.day-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-right:1px solid var(--line2);font-size:10px;color:var(--ink);}
 .hb-cal-row.head .hcell.day-col .dow{font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--ink2);text-transform:uppercase;}
 .hb-cal-row.head .hcell.day-col.wknd{background:#FBFAF7;}
-.hb-cal-row.head .hcell.day-col.premium{background:#F4D7D2;color:#8E3A30;font-weight:600;}
-.hb-cal-row.head .hcell.day-col.premium .dow{color:#8E3A30;}
+.hb-cal-row.head .hcell.day-col.premium{background:#F3E4C6;color:#8B6A1F;font-weight:600;}
+.hb-cal-row.head .hcell.day-col.premium .dow{color:#8B6A1F;}
 .hb-cal-timelab{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink2);padding:0 10px;display:flex;align-items:center;border-right:1px solid var(--line2);background:var(--paper2);text-transform:uppercase;letter-spacing:var(--ls-chrome);}
-.hb-cal-row.premium-row{background:#FCEEEA;}
-.hb-cal-row.premium-row .hb-cal-timelab{background:#F4D7D2;color:#8E3A30;font-weight:600;}
+.hb-cal-row.premium-row{background:#FAF2E0;}
+.hb-cal-row.premium-row .hb-cal-timelab{background:#F3E4C6;color:#8B6A1F;font-weight:600;}
 .hb-cal-slot{height:34px;border-right:1px solid var(--line2);cursor:pointer;transition:background .08s;display:flex;align-items:center;justify-content:center;}
 .hb-cal-slot:last-child{border-right:none;}
 .hb-cal-slot:hover{background:var(--paper2);}
 .hb-cal-slot.on{background:var(--accent);}
 .hb-cal-slot.on:hover{background:var(--accent-d);}
 .hb-cal-slot.on:after{content:"✓";color:var(--ink);font-size:11px;}
-.hb-cal-slot.premium{background:#FCEEEA;}
-.hb-cal-slot.premium:hover{background:#F8DDD6;}
+.hb-cal-slot.premium{background:#FAF2E0;}
+.hb-cal-slot.premium:hover{background:#F3E4C6;}
 /* P1-D legacy: yellow standard windows + red after-hours, shared by rep + customer grids */
 .hb-cal-slot.std{background:#FFFBEA;}
 .hb-cal-slot.std:hover{background:#FFF1B8;}
 .hb-cal-slot.std.on{background:#F2C200;}
-.hb-cal-slot.premium.on{background:#E0594F;}
+.hb-cal-slot.premium.on{background:#C89A3F;}
 .hb-cal-slot.disabled,.hb-cal-slot.disabled:hover{background:#F0EFEC;cursor:not-allowed;}
 .hb-cal-row.head .hcell.day-col.disabled{background:#F0EFEC;color:#B9B4AC;}
 .hb-cal-row.head .hcell.day-col.disabled .dow{color:#B9B4AC;}
 .hb-cal-timelab{white-space:nowrap;}
-.hb-cal-ah-tag{margin-left:7px;font-family:'IBM Plex Mono',monospace;font-size:7.5px;text-transform:uppercase;letter-spacing:var(--ls-chrome);padding:1px 4px;background:var(--stop);color:var(--paper2);}
+.hb-cal-ah-tag{margin-left:7px;font-family:'IBM Plex Mono',monospace;font-size:7.5px;text-transform:uppercase;letter-spacing:var(--ls-chrome);padding:1px 4px;background:var(--accent);color:var(--ink);}
 .hb-cal-ah-toggle{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:8px;border:1px solid var(--line);background:var(--paper2);font-size:12.5px;cursor:pointer;}
 .hb-cal-ah-toggle input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--ink);}
 .hb-cal-ah-toggle .lab{color:var(--ink);font-weight:500;}
-.hb-cal-prem-note{margin-bottom:8px;padding:8px 11px;border-left:3px solid var(--stop);background:#FCEEEA;color:#8E3A30;font-size:11.5px;line-height:1.4;display:flex;gap:8px;align-items:center;}
-.hb-cal-prem-note .lab{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:var(--ls-chrome);padding:2px 6px;background:var(--stop);color:var(--paper2);flex-shrink:0;}
+.hb-cal-prem-note{margin-bottom:8px;padding:8px 11px;border-left:3px solid var(--accent);background:#FAF2E0;color:#8B6A1F;font-size:11.5px;line-height:1.4;display:flex;gap:8px;align-items:center;}
+.hb-cal-prem-note .lab{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:var(--ls-chrome);padding:2px 6px;background:var(--accent);color:var(--ink);flex-shrink:0;}
 .hb-cal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid var(--line);background:var(--paper2);font-size:12px;color:var(--ink2);flex-wrap:wrap;}
 /* quick-scope (discovery) */
 .hb-posture{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
@@ -2965,26 +2972,27 @@ const STYLE = `
 .hb-fb-link{background:none;border:none;color:var(--accent-d);font-size:11px;cursor:pointer;text-decoration:underline;padding:0;font-family:inherit;}
 .hb-empty{color:#5E6B79;font-size:11.5px;font-style:italic;}
 .hb-notice{margin-top:14px;padding:12px 14px;font-size:12.5px;line-height:1.5;border-left:3px solid var(--accent);background:#FBF4E8;color:#6E4D17;}
-.hb-notice.stop{border-color:var(--stop);background:#F6E4E2;color:#6E211B;}
-.hb-notice.safety{border-color:var(--ok);background:#E4EEE7;color:#1E4A35;}
+.hb-notice.stop{border-color:var(--stop);background:var(--hb-red-20);color:#7A1E18;}
+.hb-notice.safety{border-color:var(--ok);background:#D4DFEA;color:#1F3D54;}
 .hb-sku{border:1px solid var(--line);background:var(--white);margin-bottom:14px;}
 .hb-sku-h{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:var(--paper2);border-bottom:1px solid var(--line);}
 .hb-sku-h .nm{font-weight:600;font-size:14px;}.hb-sku-h .ix{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:var(--ls-label);}
 .hb-sku-b{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;}@media(max-width:560px){.hb-sku-b{grid-template-columns:1fr;}}
 .hb-kv{font-size:12.5px;display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line2);padding:5px 0;}
 .hb-kv .k{color:var(--ink2);font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:var(--ls-chrome);}
-/* Self-survey acknowledgment panel — gates the dimension inputs until rep confirms with client */
-.hb-acks{margin-bottom:12px;padding:13px 15px;border-left:3px solid var(--stop);background:#F6E4E2;color:#6E211B;}
+/* Self-survey acknowledgment panel — gates the dimension inputs until rep confirms with client.
+   Mustard (signal/notice), not red: acknowledgements are notices, not actions (P-BRAND1). */
+.hb-acks{margin-bottom:12px;padding:13px 15px;border-left:3px solid var(--accent);background:var(--hb-mustard-20);color:#8B6A1F;}
 .hb-acks-h{display:flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:var(--ls-label);font-weight:600;margin-bottom:10px;}
 .hb-acks-h .ic{font-size:14px;line-height:1;}
-.hb-acks label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:12px;line-height:1.45;color:#6E211B;}
-.hb-acks label + label{border-top:1px dotted #E5C0BA;}
-.hb-acks label input[type=checkbox]{flex-shrink:0;margin-top:2px;accent-color:var(--stop);width:14px;height:14px;cursor:pointer;}
-.hb-acks .req{display:block;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#7B302C;font-style:italic;}
+.hb-acks label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:12px;line-height:1.45;color:#8B6A1F;}
+.hb-acks label + label{border-top:1px dotted #E8DCC0;}
+.hb-acks label input[type=checkbox]{flex-shrink:0;margin-top:2px;accent-color:var(--accent);width:14px;height:14px;cursor:pointer;}
+.hb-acks .req{display:block;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8B6A1F;font-style:italic;}
 .hb-acks .ok{display:block;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ok);font-weight:600;}
 .hb-field input:disabled{background:var(--paper);color:var(--ink2);cursor:not-allowed;opacity:.5;}
 .hb-banner{padding:14px 18px;margin-bottom:18px;border-left:3px solid;font-size:13px;line-height:1.5;}
-.hb-banner.stop{background:#F6E4E2;border-color:var(--stop);color:#6E211B;}.hb-banner.ok{background:#E4EEE7;border-color:var(--ok);color:#1E4A35;}
+.hb-banner.stop{background:var(--hb-red-20);border-color:var(--stop);color:#7A1E18;}.hb-banner.ok{background:#D4DFEA;border-color:var(--ok);color:#1F3D54;}
 /* per-product flag banners — replace plain text rows with subtle inline alerts */
 .hb-fbanner{margin:8px 16px;padding:9px 11px;font-size:11.5px;line-height:1.4;display:flex;gap:9px;align-items:flex-start;}
 .hb-fbanner .ic{flex-shrink:0;font-size:13px;line-height:1.1;margin-top:1px;}
@@ -3025,14 +3033,17 @@ const STYLE = `
 .hb-email-head .er{display:flex;gap:10px;padding:2px 0;}.hb-email-head .er .k{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:var(--ls-chrome);color:var(--ink2);min-width:54px;}
 .hb-email-body{padding:24px 26px;font-size:14px;line-height:1.6;}
 .hb-sendbar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--paper2);border:1px solid var(--line);padding:14px 18px;margin-bottom:18px;}
-.hb-sent{background:#E4EEE7;border:1px solid var(--ok);color:#1E4A35;padding:12px 16px;font-size:13px;margin-bottom:18px;display:flex;gap:10px;}
-.hb-doc{background:var(--white);border:1px solid var(--line);max-width:720px;box-shadow:0 8px 30px rgba(21,33,46,.06);}
-.hb-doc-band{background:var(--ink);color:var(--paper2);padding:9px 28px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:var(--ls-supertitle);text-transform:uppercase;display:flex;justify-content:space-between;}.hb-doc-band b{color:var(--accent);}
+.hb-sent{background:#D4DFEA;border:1px solid var(--ok);color:#1F3D54;padding:12px 16px;font-size:13px;margin-bottom:18px;display:flex;gap:10px;}
+/* Customer-facing surfaces (Customer Quote + Install Portal) ride on Paper — the
+   brand "warm reading" ground (Mode 4-public). Rep surfaces stay White. (P-BRAND1) */
+.hb-doc{background:var(--hb-paper);border:1px solid var(--line);max-width:720px;box-shadow:0 8px 30px rgba(13,35,64,.10);}
+.hb-doc-band{background:var(--ink);color:var(--paper2);padding:16px 28px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:var(--ls-supertitle);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}.hb-doc-band b{color:var(--accent);}
 .hb-doc-head{padding:24px 28px 20px;border-bottom:2px solid var(--ink);}
-.hb-doc-head .pt{font-size:11px;text-transform:uppercase;letter-spacing:var(--ls-supertitle);color:var(--accent-d);font-family:'IBM Plex Mono',monospace;}
-.hb-doc-head h2{font-size:24px;font-weight:700;margin:6px 0 2px;letter-spacing:-.02em;}.hb-doc-head .meta{font-size:12px;color:var(--ink2);margin-top:8px;}
-.hb-doc-s{padding:20px 28px;border-bottom:1px solid var(--line2);}.hb-doc-s:last-of-type{border-bottom:none;}
-.hb-doc-s h3{font-size:11px;text-transform:uppercase;letter-spacing:var(--ls-supertitle);color:var(--ink2);margin:0 0 14px;display:flex;align-items:center;gap:8px;}.hb-doc-s h3:before{content:"";width:18px;height:2px;background:var(--accent);}
+.hb-doc-head .pt{font-size:11px;text-transform:uppercase;letter-spacing:var(--hb-ls-eyebrow);color:var(--hb-pacific);font-family:var(--hb-font-sans);font-weight:600;}
+.hb-doc-head h2{font-size:24px;font-weight:800;margin:6px 0 2px;letter-spacing:-.02em;}.hb-doc-head .meta{font-size:12px;color:var(--ink2);margin-top:8px;}
+.hb-doc-s{padding:20px 28px;border-bottom:1px solid var(--line);}.hb-doc-s:last-of-type{border-bottom:none;}
+/* Signature opener: Pacific eyebrow + 40px×2px navy rule below it (stacked). */
+.hb-doc-s h3{font-size:11px;text-transform:uppercase;letter-spacing:var(--hb-ls-eyebrow);color:var(--hb-pacific);font-weight:600;margin:0 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;}.hb-doc-s h3:before{content:"";width:40px;height:2px;background:var(--hb-navy);order:2;}
 .hb-note{background:var(--paper2);border-left:3px solid var(--accent);padding:14px 18px;font-size:13px;line-height:1.55;color:var(--ink2);font-style:italic;}
 .hb-step-block{border:1px solid var(--line);margin-bottom:10px;}
 .hb-step-block .sh{display:flex;gap:12px;align-items:baseline;padding:11px 14px;background:var(--paper2);border-bottom:1px solid var(--line2);}
@@ -3043,13 +3054,13 @@ const STYLE = `
 .hb-warn{background:#FBF1E8;border-left:3px solid var(--warn);padding:9px 12px;font-size:11.5px;color:#7A3A1C;margin-top:10px;line-height:1.45;}
 .hb-gen{font-size:12.5px;line-height:1.55;color:var(--ink2);margin-bottom:14px;}.hb-gen b{color:var(--ink);font-size:12px;text-transform:uppercase;letter-spacing:var(--ls-chrome);font-family:'IBM Plex Mono',monospace;display:block;margin-bottom:3px;}
 .hb-approve{background:var(--ink);color:var(--paper2);padding:22px 28px;text-align:center;}.hb-approve p{font-size:13px;color:#B8C2CC;margin:0 0 16px;line-height:1.5;}
-.hb-approve-btn{background:var(--accent);color:var(--ink);border:none;padding:15px 40px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:var(--ls-label);cursor:pointer;}.hb-approve-btn:hover{background:var(--accent-d);color:var(--paper2);}
+.hb-approve-btn{background:var(--stop);color:#fff;border:none;min-height:44px;padding:15px 40px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:var(--ls-label);cursor:pointer;}.hb-approve-btn:hover{background:#B82A22;color:#fff;}
 .hb-approve-btn:disabled{background:#3A4654;color:#8A98A6;cursor:not-allowed;}
 .hb-approve-btn:disabled:hover{background:#3A4654;color:#8A98A6;}
 .hb-approve-lock{margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:var(--ls-label);color:#8A98A6;line-height:1.5;}
 /* per-line item cards in the customer quote */
 .hb-qitem{border:1px solid var(--line);background:var(--white);margin-bottom:14px;transition:all .15s;}
-.hb-qitem.approved{border-color:var(--ok);background:#F4FAF6;}
+.hb-qitem.approved{border-color:var(--ok);background:#EEF3F7;}
 .hb-qitem.hold{opacity:.55;background:var(--paper2);}
 .hb-qitem-h{padding:13px 16px;border-bottom:1px solid var(--line2);display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
 .hb-qitem-h .nm{font-weight:600;font-size:14px;}
@@ -4423,7 +4434,7 @@ export default function App() {
       )}
       <div className="hb-wrap">
         <div className="hb-top">
-          <div><div className="hb-title">HON<b>BLUE</b> · Sales Intake</div><div className="hb-sub">LFG Multi-Product · Prototype v2 · Rep-facing</div></div>
+          <div><div className="hb-title" style={{ display: "flex", alignItems: "center", gap: 10 }}><img src={wordmarkNavy} alt="HONBLUE" style={{ height: 24, width: "auto", display: "block" }} /><span style={{ fontWeight: 600, fontSize: 15, color: "var(--ink2)" }}>Sales Intake</span></div><div className="hb-sub">LFG Multi-Product · Prototype v2 · Rep-facing</div></div>
           <div className="hb-sub hb-mono">deterministic · KB-grounded · no data persisted</div>
         </div>
         <div className="hb-rail">{(mode === "scope" ? ["Customer", "Job", "Scope", "Lead", "Quote"] : STAGES).map((s, i) => {
@@ -4510,7 +4521,7 @@ export default function App() {
                     <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, marginBottom: 6 }}>
                       <span>{ct.name}{ct.title ? <span style={{ color: "var(--ink2)" }}> · {ct.title}</span> : null}</span>
                       <span className="hb-mono" style={{ fontSize: 9, padding: "2px 6px", background: "var(--ink)", color: "var(--paper2)", letterSpacing: "var(--ls-chrome)" }}>{ct.role.toUpperCase()}</span>
-                      <button onClick={() => removeContact(i)} style={{ marginLeft: "auto", background: "none", border: "none", color: "var(--stop)", cursor: "pointer", fontSize: 12 }}>remove</button>
+                      <button onClick={() => removeContact(i)} onMouseEnter={(e) => (e.currentTarget.style.color = "var(--stop)")} onMouseLeave={(e) => (e.currentTarget.style.color = "var(--ink2)")} style={{ marginLeft: "auto", background: "none", border: "none", color: "var(--ink2)", cursor: "pointer", fontSize: 12 }}>remove</button>
                     </div>
                   ))}
                   {!customer._addContactOpen ? (
@@ -5762,21 +5773,22 @@ export default function App() {
             )}
             {quoteView === "email" && (
               <div className="hb-email">
-                <div className="hb-email-head"><div className="er"><span className="k">From</span><span>HONBLUE &lt;quotes@honblue.com&gt;</span></div><div className="er"><span className="k">To</span><span>{customer.email || (customer.name ? customer.name.toLowerCase().replace(/[^a-z]/g,"")+"@example.com" : "customer@example.com")}</span></div><div className="er"><span className="k">Subject</span><span>Your HONBLUE Proposal — approval requested</span></div></div>
+                <div className="hb-email-head"><div className="er"><span className="k">From</span><span>HONBLUE &lt;quotes@honblue.com&gt;</span></div><div className="er"><span className="k">To</span><span>{customer.email || (customer.name ? customer.name.toLowerCase().replace(/[^a-z]/g,"")+"@example.com" : "customer@example.com")}</span></div><div className="er"><span className="k">Subject</span><span>Your HONBLUE proposal, approval requested</span></div></div>
                 <div className="hb-email-body"><p style={{ marginTop: 0 }}>Aloha{customer.name ? ` ${customer.name}` : ""},</p>
-                  <p>Thank you for the opportunity. Your proposal is ready for review — {products.length} product{products.length > 1 ? "s" : ""}{job.targetDate ? `, targeting your date of ${job.targetDate}` : ""}.</p>
-                  <p><b>Approving your proposal authorizes us to begin</b> — production can't start until we receive approval, so reviewing soon protects your timeline.</p>
+                  <p>Thank you for the opportunity. Your proposal is ready for review, {products.length} product{products.length > 1 ? "s" : ""}{job.targetDate ? `, targeting your date of ${job.targetDate}` : ""}.</p>
+                  <p><b>Approving your proposal authorizes us to begin.</b> Production can't start until we receive approval, so reviewing soon protects your timeline.</p>
                   <p style={{ background: "var(--paper2)", border: "1px solid var(--line)", padding: "14px 16px", fontSize: 13 }}><b style={{ display: "block", fontFamily: "IBM Plex Mono, monospace", fontSize: 11, textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>Review &amp; approve →</b>The full proposal includes your project summary, our roadmap, product-specific terms, care, and general terms.</p>
-                  <p>Questions? Reply here or call 808.531.4611.</p><p style={{ marginBottom: 0 }}>Mahalo,<br />The HONBLUE Team</p></div>
+                  <p>Questions? Just reply to this email and we'll help.</p><p style={{ marginBottom: 0 }}>Mahalo,<br />The HONBLUE Team</p></div>
               </div>
             )}
             {quoteView === "customer" && (
               <div className="hb-doc">
-                <div className="hb-doc-band"><span>HON<b>BLUE</b> · The Preferred Print Partner for Hawaii's Businesses</span><span>honblue.com · 808.531.4611</span></div>
+                <div className="hb-doc-band"><img src={wordmarkWhite} alt="HONBLUE" style={{ height: 28, width: "auto", display: "block" }} /><span>honblue.com</span></div>
                 <div className="hb-doc-head"><div className="pt">Project Proposal{job.so ? ` · ${job.so}` : ""}</div><h2>{job.name || customer.name || "Your Project"}</h2><div className="meta">{job.name && customer.name ? `${customer.name} · ` : ""}{customer.industry ? customer.industry + " · " : ""}{products.length} product(s){job.targetDate ? ` · Target: ${job.targetDate}` : ""}{jobHasRush(products) ? " · RUSH" : ""}</div></div>
-                <div className="hb-doc-s"><div className="hb-note">Thank you for choosing HONBLUE. For nearly 60 years we've built our reputation on doing right by Hawaii's businesses — and that starts with making sure everyone is on the same page before a single panel is printed. By approving this proposal, you agree to the terms below and authorize us to begin.</div></div>
+                <div className="hb-doc-s"><div className="hb-note">Thank you for choosing HONBLUE. For nearly 60 years we've built our reputation on doing right by Hawaii's businesses, and that starts with making sure everyone is on the same page before a single panel is printed. By approving this proposal, you agree to the terms below and authorize us to begin.</div></div>
                 <div className="hb-doc-s"><h3>Your Project</h3>
                   {/* P2-C: pricing context (moved from footnote) + quote-total summary. */}
+                  <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "var(--hb-ls-eyebrow)", textTransform: "uppercase", color: "var(--hb-pacific)", marginBottom: 8 }}>About your pricing</div>
                   <p className="hb-note" style={{ marginTop: 0, marginBottom: 10 }}>Pricing provided by your representative. Items shown as “From …” or “pricing to follow” are finalized before production begins.</p>
                   {(() => {
                     const ests = products.map((_, i) => productEstimates[i]).filter(Boolean);
@@ -5806,13 +5818,13 @@ export default function App() {
                           {(() => {
                             const e = productEstimates[i];
                             if (!e) return null;
-                            if (e.state === "PRICED") return <div><span className="k">price</span><span className="v">{usd(e.amount)} <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".06em", padding: "1px 6px", borderRadius: 8, background: "#E6F4EA", color: "#1E4A2E", border: "1px solid #A5D6A7" }}>Confirmed</span></span></div>;
-                            if (e.state === "PRELIMINARY") return <div><span className="k">price</span><span className="v">From {usd(e.rangeLow)} <span style={{ color: "var(--ink2)", fontStyle: "italic" }}>— final {customerReasonText(e)}</span></span></div>;
-                            return <div><span className="k">price</span><span className="v" style={{ color: "var(--ink2)" }}>Pricing to follow — your rep will confirm before production begins</span></div>;
+                            if (e.state === "PRICED") return <div><span className="k">price</span><span className="v">{usd(e.amount)} <span style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 9.5, textTransform: "uppercase", letterSpacing: ".06em", padding: "1px 6px", borderRadius: 8, background: "#D4DFEA", color: "#1F3D54", border: "1px solid #9DB6CC" }}>Confirmed</span></span></div>;
+                            if (e.state === "PRELIMINARY") return <div><span className="k">price</span><span className="v">From {usd(e.rangeLow)} <span style={{ color: "var(--ink2)", fontStyle: "italic" }}>, final {customerReasonText(e)}</span></span></div>;
+                            return <div><span className="k">price</span><span className="v" style={{ color: "var(--ink2)" }}>Pricing to follow. Your rep will confirm before production begins</span></div>;
                           })()}
                           <div><span className="k">material</span><span className="v">{MATERIAL_KB[p.comp.substrate]?.name || "TBD"}{p.comp.forced ? " + slip-laminate" : ""}{!p.custom && kbLowConfidence(p.product) ? "*" : ""}</span></div>
-                          <div><span className="k">size</span><span className="v">{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "—"}</span></div>
-                          <div><span className="k">due</span><span className="v">{p.partDue || "—"}</span></div>
+                          <div><span className="k">size</span><span className="v">{dimLabel(p.answers.dimensions, qtyTotal(p.answers)) || "TBD"}</span></div>
+                          <div><span className="k">due</span><span className="v">{p.partDue || "TBD"}</span></div>
                           <div><span className="k">expected life</span><span className="v">{life}</span></div>
                           {!p.custom && INSTALL_PRODUCTS.has(p.product) && <div><span className="k">delivery</span><span className="v">{fulName(resolveFulfillment(p.answers, p.product, p.answers._installAddr))}</span></div>}
                         </div>
@@ -5825,7 +5837,7 @@ export default function App() {
                             <details style={{ margin: "0 0 4px", fontSize: 12.5 }}>
                               <summary style={{ cursor: "pointer", color: "var(--accent-d)", fontWeight: 600, padding: "4px 0" }}>See components &amp; finish</summary>
                               <div style={{ padding: "6px 0 4px", color: "var(--ink2)", lineHeight: 1.65 }}>
-                                <div><b style={{ color: "var(--ink)" }}>Exact substrate:</b> {sub.name}{sub.spec ? <span style={{ fontSize: 11.5 }}> — {sub.spec}</span> : null}</div>
+                                <div><b style={{ color: "var(--ink)" }}>Exact substrate:</b> {sub.name}{sub.spec ? <span style={{ fontSize: 11.5 }}>, {sub.spec}</span> : null}</div>
                                 {forced.length > 0 && <div><b style={{ color: "var(--ink)" }}>Always included:</b> {forced.join(", ")}</div>}
                                 <div><b style={{ color: "var(--ink)" }}>Finishing:</b> {fins.length ? fins.join(", ") : "standard finishing"}</div>
                               </div>
@@ -5849,11 +5861,11 @@ export default function App() {
                   {/* P-UX1: upload action card — items where files come from the customer (send-link). */}
                   {products.some((p) => normFiles(p.answers, p.product, p.comp).delivery === "send_link") && (
                     <div style={{ marginTop: 14, border: "1px solid var(--accent-d)", background: "#F4EAD4", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                      <div style={{ fontSize: 13, color: "#5A3F0E" }}><b>📎 Upload your files</b> — we'll print from your artwork. Send files for {products.filter((p) => normFiles(p.answers, p.product, p.comp).delivery === "send_link").length} item(s) so production can begin.</div>
-                      <button type="button" className="hb-btn sm" onClick={() => alert("Mock — opens the secure upload portal for this job.")}>Open upload link →</button>
+                      <div style={{ fontSize: 13, color: "#5A3F0E" }}><b>📎 Upload your files.</b> We'll print from your artwork. Send files for {products.filter((p) => normFiles(p.answers, p.product, p.comp).delivery === "send_link").length} item(s) so production can begin.</div>
+                      <button type="button" className="hb-btn sm" onClick={() => alert("Mock: opens the secure upload portal for this job.")}>Open upload link →</button>
                     </div>
                   )}
-                  <p className="hb-help" style={{ marginTop: 12, marginBottom: 0 }}>Lifespans are typical Hawaii ranges — UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.</p>
+                  <p className="hb-help" style={{ marginTop: 12, marginBottom: 0 }}>Lifespans are typical Hawaii ranges. UV, salt air, and humidity reduce outdoor lifespans versus mainland estimates.</p>
                   {products.some((p) => !p.custom && kbLowConfidence(p.product)) && <p className="hb-help" style={{ marginTop: 6, marginBottom: 0 }}>* Subject to confirmation by your rep.</p>}
                 </div>
                 <div className="hb-doc-s"><h3>Your Key Dates</h3>
@@ -5870,7 +5882,7 @@ export default function App() {
                       </tbody></table>
                       <p className="hb-help" style={{ marginTop: 10, marginBottom: anyRush || anyNo ? 10 : 0 }}>Hitting your install date depends on approving the proposal and signing off the proof by the dates above. Each business day a proof sits unapproved pushes the finish date out by one.</p>
                       {anyRush && <div className="hb-warn" style={{ marginTop: 0 }}>⚠ One or more items are on a <b>rush timeline</b> to hit your date. A rush fee applies (your representative will confirm the amount). Approving sooner can sometimes avoid it.</div>}
-                      {anyNo && <div className="hb-warn" style={{ marginTop: 8, borderColor: "var(--stop)", background: "#F6E4E2", color: "#6E211B" }}>⚠ One or more items <b>can't be produced in time</b> for the requested date even with rush. Your representative will reach out to find a workable date.</div>}
+                      {anyNo && <div className="hb-warn" style={{ marginTop: 8, borderColor: "var(--stop)", background: "var(--hb-red-20)", color: "#7A1E18" }}>⚠ One or more items <b>can't be produced in time</b> for the requested date even with rush. Your representative will reach out to find a workable date.</div>}
                     </>);
                   })()}
                 </div>
@@ -5886,7 +5898,7 @@ export default function App() {
                       <><ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: "var(--ink2)" }}>{(CONFIG.productTerms[products[0]?.product]?.care || []).map((c, i) => <li key={i}>{c}</li>)}</ul>
                       {products.length > 1 && <p className="hb-help" style={{ marginTop: 10 }}>Care shown for {products[0].label}; per-item care is in the full terms.</p>}</>
                     ) },
-                    { k: "terms", t: "Terms & Conditions", sub: "Payment, changes, proofs, warranty — the full terms you're accepting", body: (
+                    { k: "terms", t: "Terms & Conditions", sub: "Payment, changes, proofs, warranty. The full terms you're accepting", body: (
                       <>{CONFIG.general.map((g, i) => <div className="hb-gen" key={i}><b>{g.h}</b>{g.b}</div>)}</>
                     ) },
                   ];
@@ -5908,7 +5920,7 @@ export default function App() {
                   // P1-E/P1-F: any product committed as a hard-date conditional install requires
                   // the customer to acknowledge install timing is subject to survey confirmation.
                   const anyConditionalInstall = products.some((p) => p.answers?._sched?.installConditional === true);
-                  // P-UX4: per-product risk acknowledgements — waived site survey + off-label substrate.
+                  // P-UX4: per-product risk acknowledgements (waived site survey + off-label substrate).
                   const riskAcks = [];
                   products.forEach((p, i) => {
                     const name = p.comp?.product || p.label || `Part ${i + 1}`;
@@ -5930,14 +5942,14 @@ export default function App() {
                   return (
                     <>
                       <div className="hb-opsacks">
-                        <div className="hb-opsacks-h">Operational acknowledgements — required</div>
+                        <div className="hb-opsacks-h">Operational acknowledgements (required)</div>
                         <label>
                           <input type="checkbox" checked={operationalAcks.site} onChange={() => setOperationalAcks((o) => ({ ...o, site: !o.site }))} />
                           <span>I verify that site conditions will match the cleanliness, dryness, and clearance standards required for installation.</span>
                         </label>
                         <label>
                           <input type="checkbox" checked={operationalAcks.dryRun} onChange={() => setOperationalAcks((o) => ({ ...o, dryRun: !o.dryRun }))} />
-                          <span>I accept the $250 dry-run penalty and re-routing terms if the installation team cannot gain seamless access to the space.</span>
+                          <span>I accept the $250 dry-run penalty and re-routing terms if the installation team cannot gain access to the space.</span>
                         </label>
                         <label>
                           <input type="checkbox" checked={operationalAcks.terms} onChange={() => setOperationalAcks((o) => ({ ...o, terms: !o.terms }))} />
@@ -5951,7 +5963,7 @@ export default function App() {
                         )}
                         {riskAcks.length > 0 && (
                           <>
-                            <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--stop)", margin: "12px 0 4px" }}>Risk acknowledgements</div>
+                            <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: ".08em", color: "var(--accent-d)", margin: "12px 0 4px" }}>Risk acknowledgements</div>
                             {riskAcks.map((a) => (
                               <label key={a.key}>
                                 <input type="checkbox" checked={!!quote.acknowledgements[a.key]} onChange={() => setQuote((q) => ({ ...q, acknowledgements: { ...q.acknowledgements, [a.key]: !q.acknowledgements[a.key] } }))} />
@@ -6003,19 +6015,19 @@ export default function App() {
               const READY = [["access", "The area will be clear and we can get to the wall/floor/glass"], ["surfaces", "Surfaces will be clean and dry"], ["power", "There's a power outlet nearby if we need one"], ["parking", "Parking or a place to unload is sorted out"]];
               return (
                 <div className="hb-doc">
-                  <div className="hb-doc-band"><span>HON<b>BLUE</b> · Install &amp; Delivery Details</span><span>honblue.com · 808.531.4611</span></div>
+                  <div className="hb-doc-band"><img src={wordmarkWhite} alt="HONBLUE" style={{ height: 28, width: "auto", display: "block" }} /><span>honblue.com</span></div>
                   <div className="hb-doc-head"><div className="pt">Let's get you scheduled</div><h2>{customer.name || "Your Project"}</h2><div className="meta">A few logistics so we can plan your {isPickup ? "pickup" : weInstall ? "install" : "delivery"}{job.so ? ` · ${job.so}` : ""}</div></div>
-                  {portal.prefilled && <div className="hb-doc-s"><div style={{ background: "#E3F1E7", border: "1px solid #2E7D32", color: "#1B5E20", padding: "10px 14px", fontSize: 13, fontWeight: 600 }}>✓ Scheduling details captured on call — pre-filled below. Just confirm and send.</div></div>}
+                  {portal.prefilled && <div className="hb-doc-s"><div style={{ background: "#D4DFEA", border: "1px solid #3A6A8F", color: "#1F3D54", padding: "10px 14px", fontSize: 13, fontWeight: 600 }}>✓ Scheduling details captured on call, pre-filled below. Just confirm and send.</div></div>}
 
                   {portal.submitted ? (
-                    <div className="hb-approved"><div className="big">✓ Thanks — sent to HONBLUE</div><div className="sm">Your scheduling team will confirm a date · {new Date().toLocaleDateString()}</div></div>
+                    <div className="hb-approved"><div className="big">✓ Thanks, sent to HONBLUE</div><div className="sm">Your scheduling team will confirm a date · {new Date().toLocaleDateString()}</div></div>
                   ) : (
                     <>
-                      <div className="hb-doc-s"><div className="hb-portal-intro">Aloha{customer.contactName ? ` ${customer.contactName.split(" ")[0]}` : ""}, here's what we're putting together for you: <b>{products.length} item{products.length > 1 ? "s" : ""}</b>{names ? ` — ${names}` : ""}. We're aiming to have everything <b>{verb}{job.targetDate ? ` by ${job.targetDate}` : ""}</b>{isFirm ? " — we've got that down as a firm date" : ""}. Just a couple of things below and we'll lock in your {weInstall ? "install" : "date"}.</div></div>
+                      <div className="hb-doc-s"><div className="hb-portal-intro">Aloha{customer.contactName ? ` ${customer.contactName.split(" ")[0]}` : ""}, here's what we're putting together for you: <b>{products.length} item{products.length > 1 ? "s" : ""}</b>{names ? `: ${names}` : ""}. We're aiming to have everything <b>{verb}{job.targetDate ? ` by ${job.targetDate}` : ""}</b>{isFirm ? ", and we've got that down as a firm date" : ""}. Just a couple of things below and we'll lock in your {weInstall ? "install" : "date"}.</div></div>
 
                       {showCal && (
                         <div className="hb-doc-s"><h3>{weInstall ? "When can we come to install?" : "When can we come to measure?"}</h3>
-                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick the 2-hour windows that work for you — offer as many as you can across different days. The more you give us, the sooner we can lock in a visit. Drag across slots to select a bunch at once.</p>
+                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 12 }}>Pick the 2-hour windows that work for you. Offer as many as you can across different days. The more you give us, the sooner we can lock in a visit. Drag across slots to select a bunch at once.</p>
                           <SlotCalendar value={portal.slots} onChange={setSlots} maxDate={job.targetDate || ""} />
                         </div>
                       )}
@@ -6028,18 +6040,18 @@ export default function App() {
 
                       {isPickup && (
                         <div className="hb-doc-s"><h3>Pickup</h3>
-                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 0 }}>We'll email your contact below the moment your order is ready at our Sumner Street location — no need to pick a time now.</p>
+                          <p className="hb-help" style={{ marginTop: -6, marginBottom: 0 }}>We'll email your contact below the moment your order is ready at our Sumner Street location, no need to pick a time now.</p>
                         </div>
                       )}
 
                       {weInstall && (
                         <div className="hb-doc-s"><h3>Getting in on the day</h3>
-                          <div className="hb-pfield"><label>How does our crew get to the space?</label><p className="ph">Just the basics that help us show up ready — where to park or unload, where to check in, and any gate, door, or elevator codes.</p><textarea value={portal.entry} onChange={(e) => setPortal({ ...portal, entry: e.target.value })} placeholder="e.g. Park out front, check in at the lobby desk, the space is on the 2nd floor…" /></div>
+                          <div className="hb-pfield"><label>How does our crew get to the space?</label><p className="ph">Just the basics that help us show up ready. Where to park or unload, where to check in, and any gate, door, or elevator codes.</p><textarea value={portal.entry} onChange={(e) => setPortal({ ...portal, entry: e.target.value })} placeholder="e.g. Park out front, check in at the lobby desk, the space is on the 2nd floor…" /></div>
                         </div>
                       )}
 
                       <div className="hb-doc-s"><h3>{weInstall ? "Day-of contact" : "Who should we contact?"}</h3>
-                        <p className="hb-help" style={{ marginTop: -6 }}>{weInstall ? "Who should our installer be able to reach that day?" : isPickup ? "Who's picking up, or who should we tell when it's ready?" : "Who should we reach about the delivery?"} {portal.seeded && (customer.contactName || customer.phone) ? "(pre-filled from your account — edit if it's someone else)" : ""}</p>
+                        <p className="hb-help" style={{ marginTop: -6 }}>{weInstall ? "Who should our installer be able to reach that day?" : isPickup ? "Who's picking up, or who should we tell when it's ready?" : "Who should we reach about the delivery?"} {portal.seeded && (customer.contactName || customer.phone) ? "(pre-filled from your account, edit if it's someone else)" : ""}</p>
                         <div className="hb-row">
                           <div className="hb-pfield" style={{ marginBottom: 0 }}><label>Name</label><input value={portal.dayOfName} onChange={(e) => setPortal({ ...portal, dayOfName: e.target.value })} placeholder="First Last" /></div>
                           <div className="hb-pfield" style={{ marginBottom: 0 }}><label>Phone</label><input value={portal.dayOfPhone} onChange={(e) => setPortal({ ...portal, dayOfPhone: e.target.value })} placeholder="808-555-0100" /></div>
@@ -6049,13 +6061,13 @@ export default function App() {
 
                       {weInstall && (
                         <div className="hb-doc-s"><h3>Will the space be ready?</h3>
-                          <p className="hb-help" style={{ marginTop: -6 }}>A quick check of what'll be ready when we arrive — it saves a wasted trip.</p>
+                          <p className="hb-help" style={{ marginTop: -6 }}>A quick check of what'll be ready when we arrive. It saves a wasted trip.</p>
                           {READY.map(([k, label]) => <div key={k} className={"hb-check" + (portal.readiness[k] ? " on" : "")} onClick={() => togglePortalReady(k)}><span className="bx">{portal.readiness[k] ? "☑" : "☐"}</span><span>{label}</span></div>)}
                         </div>
                       )}
 
                       <div className="hb-approve" style={{ background: "var(--paper2)", color: "var(--ink2)" }}>
-                        <p style={{ color: "var(--ink2)" }}>{canSubmit ? "Looks good — send these details to your HONBLUE scheduling team." : isPickup ? "Add a contact name and phone to send." : showCal ? "Offer at least one time window and add a contact name and phone to send." : "Add a delivery date and a contact name and phone to send."}</p>
+                        <p style={{ color: "var(--ink2)" }}>{canSubmit ? "Looks good. Send these details to your HONBLUE scheduling team." : isPickup ? "Add a contact name and phone to send." : showCal ? "Offer at least one time window and add a contact name and phone to send." : "Add a delivery date and a contact name and phone to send."}</p>
                         <button className="hb-portal-submit" disabled={!canSubmit} onClick={() => setPortal({ ...portal, submitted: true })}>Send to HONBLUE →</button>
                       </div>
                     </>
@@ -6295,7 +6307,7 @@ function CRMCard({ name }) {
     <div className="hb-sku" style={{ marginTop: 12 }}>
       <div className="hb-sku-h">
         <span className="nm">{name}<span className="badge" style={{ marginLeft: 6 }}>HubSpot</span></span>
-        <span className="badge">{c.industry}</span>
+        <span className="badge program">{c.industry}</span>
       </div>
       <div className="hb-sku-b">
         <div className="hb-kv"><span className="k">contact</span><span>{c.contact.name} · {c.contact.title}</span></div>
