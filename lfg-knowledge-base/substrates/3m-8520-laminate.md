@@ -112,6 +112,13 @@ legal_implications:
   - mcs-substitution-disclosure
   - matte-finish-disclaimer              # matte appearance varies under different light conditions; customer expectation-setting
   - floor-graphic-substitution-warning   # 8520 is NOT slip-rated — never substitute into floor compositions
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET1203
+  - JET1213
+stocking_status: stocked
 ---
 
 # 3M Scotchcal Matte Overlaminate 8520

@@ -32,7 +32,7 @@ production_posture:
 
 # Product intake fields (sub-batch 25)
 eligible_substrates:
-  - id: commercial-vinyl-wallcovering
+  - id: commercial-wallcovering
     tier: standard
     use_context: indoor_permanent
     notes: "CCC-W-408D Type II; commercial workhorse"
@@ -52,7 +52,14 @@ eligible_substrates:
     tier: specialty
     use_context: indoor_permanent
     notes: "Healthcare-spec (ISO 22196 / EPA-registered)"
-
+  - id: imageperfect-id5-walltex
+    tier: premium
+    use_context: indoor_permanent
+    notes: "Textured wall film — premium hospitality / boutique tier"
+  - id: easy-on-spot-on-repositionable
+    tier: standard
+    use_context: indoor_temporary
+    notes: "Repositionable adhesive PVC — residential / seasonal / B2C subset"
 size_constraints:
   max_unsemmed_in: 54 x roll-length per panel (standard wallcovering)
   seaming_required_above: panel_widths
@@ -236,7 +243,7 @@ confidence_notes: |
   Sourced from honblue.com (Interior Graphics and Decor page; shop.honblue.com wallpaper retail
   reference for direct-to-consumer), HONBLUE's WIA (Wallcovering Installers Association)
   membership documented on the certifications page, the full wallcovering substrate family
-  built in B7 (`commercial-vinyl-wallcovering`, `non-woven-wallcovering`, `peel-and-stick-wallcovering`,
+  built in B7 (`commercial-wallcovering`, `non-woven-wallcovering`, `peel-and-stick-wallcovering`,
   `textile-wallcovering`, `antimicrobial-wallcovering`, `koroseal-walltalkers-wallcovering`,
   `clearshield-wall-armor`), and the Roman wallcovering adhesives reference doc
   (`_references/roman-wallcovering-adhesives`).
@@ -374,7 +381,7 @@ typical_compositions:
     production_mode: in_house
     outsource_partner:
     substrates:
-      - id: commercial-vinyl-wallcovering
+      - id: commercial-wallcovering
         role: wallcovering_substrate (DreamScape 20oz Type II at 13 oz/sq yd weight tier — HONBLUE's primary documented vinyl wallcovering)
       - id: roman-wallcovering-adhesives
         role: adhesive_system (Roman PRO-880 Ultra Clear Strippable — 0% VOC per EPA Method 24; LEED-compliant)
@@ -428,7 +435,7 @@ typical_compositions:
     production_mode: in_house
     outsource_partner:
     substrates:
-      - id: commercial-vinyl-wallcovering
+      - id: commercial-wallcovering
         role: primary_wallcovering_substrate (DreamScape 20oz Type II — volume hospitality default)
       - id: textile-wallcovering
         role: premium_alternative (true natural-fiber grasscloth / sisal / jute / silk / linen for premium hospitality; Phillip Jeffries supplier — see SME log B7 item)
@@ -507,6 +514,52 @@ typical_compositions:
   - name: Koroseal Walltalkers Premium Dry-Erase / Magnetic Wallcovering
     use_context: indoor_permanent
     description: Premium commercial-grade dry-erase / magnetic / projectable wallcovering family 
+
+  - name: Textured Hospitality Wall Film
+    use_context: indoor_permanent
+    description: Textured printable wall film with surface texture — premium hospitality / boutique tier wallcovering distinct from smooth Type II vinyl. Used for design-forward hospitality lobbies, spas, premium retail.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: imageperfect-id5-walltex
+        role: print_film
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: wallcovering-install
+        role: install
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: standard
+    certifications: []
+
+  - name: Residential / Seasonal Repositionable Wallcovering (B2C subset)
+    use_context: indoor_temporary
+    description: Repositionable adhesive PVC wallcovering for residential, seasonal, or short-cycle commercial applications. B2C subset — also surfaced on shop.honblue.com. Customer self-install common; no paste required. Distinct from B2B commercial Type II install.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: easy-on-spot-on-repositionable
+        role: print_film (repositionable PVC)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+    labor:
+      - id: prepress-labor
+        role: prepress
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: medium
+    complexity: standard
+    certifications: []
 
 ---
 

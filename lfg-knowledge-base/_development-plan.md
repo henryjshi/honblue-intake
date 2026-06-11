@@ -1,6 +1,10 @@
-# HONBLUE KB — LFG Division Development Plan (post-B9)
+# HONBLUE KB — LFG Division Development Plan (post-B9 / post-P-Taxo)
 
-**Status as of 2026-05-29 (B9 close):** 131 substrate entries at confidence 8-9. 21 product entries at Phase 1A confidence 6-7 (stale cross-refs from B4-B7 renames). 9 industries + 9 use-cases at Phase 1A confidence. 11 workflows + 7 labor entries — coverage gaps surfaced across B6-B9. 8 reference docs.
+**Status as of 2026-06-10 (P-Taxo close):** 115 substrate entries (84 → 115 in P-Taxo Step 4) across the 10-family taxonomy with full JET#### inventory cross-reference and stocking_status flags. 21+ product entries at Phase 1A-1B confidence (P1 refresh complete; 3 pilot products at enriched Phase 1B schema). 9 industries + 9 use-cases at Phase 1A confidence. 14 workflows (+ premask-application from P-Taxo Step 5) + 8 labor entries (P2-1 added wallcovering-install + floor-graphic-install). 9+ reference docs.
+
+**Total KB:** 207 entries / 0 validator errors / 129 intentional warnings.
+
+**P-Taxo (substrate taxonomy implementation) — ✅ COMPLETE** (2026-05-29 → 2026-06-10). See `_p-taxo-completion-report.md` for full close-out. Established: 10-family substrate taxonomy, master/specialization pattern (commercial-wallcovering + mounting-adhesive-family added), JET#### inventory bridge, P3 hardware catalog routing doc, premask workflow consumable layer.
 
 **Bottleneck:** SME availability (Stan / Install Lead / Finishing Operator / Sales). Defer SME review until SMEs are available.
 
@@ -14,7 +18,7 @@
 
 **Scope:** Pull the 21 product entries forward to match the new substrate truth from B1-B9.
 
-**Why first:** Products are how customers ASK ("I need a wall graphic"); substrates are how production THINKS. The intake bot and sales tool live at the product layer. Currently the products reference substrate IDs that have been renamed across B4-B7 (`type-ii-vinyl-wallcovering` → `commercial-vinyl-wallcovering`, `pvc-sintra` → `pvc-sheet`, `acm-dibond` → `aluminum-composite-material`, `coroplast` → `corrugated-polypropylene`, `18oz-blockout-banner` → `blockout-banner`, `13oz-scrim-banner` → `scrim-banner`).
+**Why first:** Products are how customers ASK ("I need a wall graphic"); substrates are how production THINKS. The intake bot and sales tool live at the product layer. Currently the products reference substrate IDs that have been renamed across B4-B7 (`type-ii-vinyl-wallcovering` → `commercial-wallcovering`, `pvc-sintra` → `pvc-sheet`, `acm-dibond` → `aluminum-composite-material`, `coroplast` → `corrugated-polypropylene`, `18oz-blockout-banner` → `blockout-banner`, `13oz-scrim-banner` → `scrim-banner`).
 
 **Per-entry refresh checklist:**
 

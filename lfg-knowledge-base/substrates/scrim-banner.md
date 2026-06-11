@@ -157,6 +157,15 @@ legal_implications:
   - banner-finishing-scope-clause                # grommets / hemming / pole pocket fabrication is separate scope
   - hp-latex-certified-disclosure                # all UltraFlex front-lit products are HP Latex certified (relevant to MCS-adjacent claims)
   - sub-brand-tier-disclosure                    # Normandy / JetFlex (1000x1000 yarn) is the strength tier; ProFlex is the economical alternative; customer expectation-setting matters
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases:
+  - JET1210
+  - JET1225
+  - JET1245
+  - JET1246
+stocking_status: stocked
 ---
 
 # 13oz Scrim Vinyl Banner (industry-standard outdoor banner material)

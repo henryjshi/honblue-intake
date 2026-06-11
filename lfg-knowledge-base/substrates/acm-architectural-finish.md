@@ -151,6 +151,12 @@ legal_implications:
   - brand-specification-disclosure
   - architectural-finish-disclosure  # finish variation between brands / production lots
   - di-noc-substitution-disclosure  # when DI-NOC over ACM substitutes for native architectural finish
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0125
+stocking_status: stocked
 ---
 
 # ACM — Architectural Finish (premium brushed / mirror / textured + DI-NOC platform)

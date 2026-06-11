@@ -266,6 +266,12 @@ sme_questions:
     answer_format: free_text
     estimated_time_min: 5
     status: open
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0144
+stocking_status: stocked
 ---
 
 # Acrylic Sheet — Dimensional (cast premium for routed letters + architectural)

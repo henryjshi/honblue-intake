@@ -48,9 +48,9 @@ Floor-graphic now covers SIX non-interchangeable warranty paths (vs Phase 1A's 4
 **MAJOR uplift.** Phase 1A had `substrates: []` empty arrays in ALL 4 compositions (the wallcovering substrate family hadn't been built yet). P1-1 filled them with B7 substrate entries.
 
 **Updated 4 existing compositions to reference real substrates:**
-- Custom Commercial Wallcovering Install → `commercial-vinyl-wallcovering` (DreamScape 20oz Type II) + `roman-wallcovering-adhesives` (PRO-880)
+- Custom Commercial Wallcovering Install → `commercial-wallcovering` (DreamScape 20oz Type II) + `roman-wallcovering-adhesives` (PRO-880)
 - Premium Non-PVC (NEW name, was duplicate) → `non-woven-wallcovering` (DreamScape Terralon)
-- Hospitality Multi-Room Program → `commercial-vinyl-wallcovering` + `textile-wallcovering` (premium hospitality grasscloth)
+- Hospitality Multi-Room Program → `commercial-wallcovering` + `textile-wallcovering` (premium hospitality grasscloth)
 - Healthcare Antimicrobial → `antimicrobial-wallcovering` + optional `clearshield-wall-armor`
 - Peel-and-Stick → `peel-and-stick-wallcovering` (PhotoTex)
 

@@ -114,6 +114,13 @@ source_documents: []
 legal_implications:
   - moisture-disclosure  # canvas is moisture-sensitive; not for humid / outdoor
   - print-fade-disclosure  # canvas print longevity per ink + lamination choice
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: paper_media
+legacy_sku_aliases:
+  - JET0252
+  - JET1201-1
+stocking_status: stocked
 ---
 
 # Canvas Print Media

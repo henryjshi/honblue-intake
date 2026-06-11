@@ -141,6 +141,11 @@ legal_implications:
   - paired-solution-warranty-clause             # Drytac warranty applies when paired with Protac Floortex 200 specifically
   - aggressive-adhesive-removability-disclosure # high coat weight grey acrylic is permanent; surface damage on removal possible
   - fire-rating-jurisdictional-disclosure       # ASTM E-84 Class A or 0 + EN 13501-1 Class C s1,d0 — verify per project code
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # Drytac Polar Grip

@@ -6,7 +6,7 @@
 
 ### Tier 1 rename
 
-1. **`substrates/type-ii-vinyl-wallcovering.md` → `substrates/commercial-vinyl-wallcovering.md`**
+1. **`substrates/type-ii-vinyl-wallcovering.md` → `substrates/commercial-wallcovering.md`**
    - Per Henry's pick 3c: "Type II" / CCC-W-408D / WA-101 are CFFA classification jargon → aliases
    - Weight (13 oz/sq yd / 20 oz/linear yd / 22+ oz Type III) becomes body-level variant
    - **DreamScape 20oz IS canonical Type II at 13 oz/sq yd weight** — captured in body, NOT a fork (per Henry's clarification)
@@ -15,11 +15,11 @@
 
 ### Updates
 
-2. **`substrates/commercial-vinyl-wallcovering.md`** (7 → 9) — Authored from DreamScape Type II 20 oz Specification Sheet (v:040419) + DreamScape Architect's Spec + InVinci ING-0009 Shanghai Grass + Architect's Specification for Commercial Vinyl Wallcoverings. Full CFFA-W-101 / CCC-W-408D compliance documented (ASTM E84 Class A, EU EN15102 Class B s2, BS476 Parts 6&7, CAN/ULC-S102, ASTM-G21, NSF-342 Silver, HPD, EPD, CA 01350, LEED v4, EN 12149 A/B/C, phthalate-free, Prop 65, no brominated flame retardants). DreamScape optimal white point CieLab L*93.04 a*-0.27 b*-1.42 documented for printing calibration. 5-year manufacturer warranty.
+2. **`substrates/commercial-wallcovering.md`** (7 → 9) — Authored from DreamScape Type II 20 oz Specification Sheet (v:040419) + DreamScape Architect's Spec + InVinci ING-0009 Shanghai Grass + Architect's Specification for Commercial Vinyl Wallcoverings. Full CFFA-W-101 / CCC-W-408D compliance documented (ASTM E84 Class A, EU EN15102 Class B s2, BS476 Parts 6&7, CAN/ULC-S102, ASTM-G21, NSF-342 Silver, HPD, EPD, CA 01350, LEED v4, EN 12149 A/B/C, phthalate-free, Prop 65, no brominated flame retardants). DreamScape optimal white point CieLab L*93.04 a*-0.27 b*-1.42 documented for printing calibration. 5-year manufacturer warranty.
 
 3. **`substrates/non-woven-wallcovering.md`** (7 → 9) — Authored from DreamScape Terralon Architect's Specs. CCC-W-408-D Type II PVC-Free. ASTM E96 Wet Cup ≥60 perms for mold/mildew. CA IAQ 1350. LEED 4.1 / 4.2 (+30% post-consumer) / v4 credits. ASTM E84 + NFPA 101 certified. 65°F+ install temperature window (4 days before / throughout / 4-7 days after).
 
-4. **`substrates/textile-wallcovering.md`** (6 → 8) — **Grasscloth chemistry distinction documented.** InVinci ING-0009 Shanghai Grass markets as grasscloth aesthetic but the chemistry is Type II VINYL — folded as alias on `commercial-vinyl-wallcovering`, NOT on this entry. This entry covers TRUE natural-fiber and woven textile products (Phillip Jeffries grasscloth, sisal, jute, silk, linen). Real grasscloth vs vinyl-look-grasscloth is a meaningful customer-facing distinction.
+4. **`substrates/textile-wallcovering.md`** (6 → 8) — **Grasscloth chemistry distinction documented.** InVinci ING-0009 Shanghai Grass markets as grasscloth aesthetic but the chemistry is Type II VINYL — folded as alias on `commercial-wallcovering`, NOT on this entry. This entry covers TRUE natural-fiber and woven textile products (Phillip Jeffries grasscloth, sisal, jute, silk, linen). Real grasscloth vs vinyl-look-grasscloth is a meaningful customer-facing distinction.
 
 ### NEW entries
 
@@ -58,12 +58,12 @@ B7 didn't promote any stubs because wallcovering didn't have stub overhang from 
 
 ## Cross-reference impact
 
-The Tier 1 rename for `type-ii-vinyl-wallcovering` → `commercial-vinyl-wallcovering` updated cross-refs across substrates / products folders. The hospitality industry entry, healthcare industry entry, and `wallpaper-b2b` product entry all reference commercial vinyl wallcovering.
+The Tier 1 rename for `type-ii-vinyl-wallcovering` → `commercial-wallcovering` updated cross-refs across substrates / products folders. The hospitality industry entry, healthcare industry entry, and `wallpaper-b2b` product entry all reference commercial vinyl wallcovering.
 
 ## Deferred from B7
 
 - **Adhesive Backed Dry Erase Wallcovering** — mentioned in Walltalkers spec §1.1 A.6 as a sub-product but not detailed; folded into the Matte-Rite variant which can be specified with adhesive backing. Treat as install-method variant.
-- **Pre-pasted wallcoverings** — referenced in Roman PRO-880 TDS but not in HONBLUE's spec sheet folder. If HONBLUE handles pre-pasted as a separate category, may warrant its own entry; otherwise covered by `commercial-vinyl-wallcovering` paste-applied variants.
+- **Pre-pasted wallcoverings** — referenced in Roman PRO-880 TDS but not in HONBLUE's spec sheet folder. If HONBLUE handles pre-pasted as a separate category, may warrant its own entry; otherwise covered by `commercial-wallcovering` paste-applied variants.
 - **Wallcovering Removal as separate service** — referenced in Walltalkers install instructions. Flagged for `wallcovering-install` labor entry update.
 
 ## Validator state at B7 close

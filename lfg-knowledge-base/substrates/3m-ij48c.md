@@ -159,6 +159,11 @@ legal_implications:
   - non-pvc-sustainability-claim         # "greener solution" / non-PVC claims tied to specific product variants
   - fire-certification-jurisdiction-disclosure  # EN45545-2 / EN13501-1 are European standards; US ASTM E84 not stated in bulletin
   - compound-curve-limitation
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: print_film
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # 3M Envision Print Film Series 48 / 48C

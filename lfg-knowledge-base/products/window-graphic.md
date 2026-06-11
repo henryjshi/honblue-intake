@@ -31,7 +31,18 @@ eligible_substrates:
     tier: specialty
     use_context: indoor_permanent
     notes: "Pre-decorated polyester decorative film (not printable)"
-
+  - id: briteline-printable-static-cling
+    tier: budget
+    use_context: indoor_temporary
+    notes: "No-adhesive static cling for short-cycle retail / cooler / temporary window decals"
+  - id: 3m-40c-114r-clear-controltac
+    tier: standard
+    use_context: indoor_permanent
+    notes: "Clear adhesive for second-surface (interior-mounted, reads from front of glass) — distinct workflow from exterior-mount"
+  - id: 3m-8993-scotchgard-anti-graffiti
+    tier: specialty
+    use_context: outdoor_permanent
+    notes: "Anti-graffiti overlaminate for high-vandalism storefronts / transit-adjacent windows"
 size_constraints:
   max_unsemmed_in: 54 x roll-length
   seaming_required_above: 54_width
@@ -338,6 +349,88 @@ typical_compositions:
       - 3m_mcs
 
 # ===== Legal implications =====
+  - name: Static Cling Window Decal (no-adhesive, removable)
+    use_context: indoor_temporary
+    description: No-adhesive static cling decal for short-cycle retail window POP, cooler door promotions, classroom / event windows. Adheres by static + suction; fully removable + repositionable. Distinct from adhesive window vinyl — no residue, no removal labor. Budget tier for promotional / seasonal applications.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: briteline-printable-static-cling
+        role: print_film (IM3207 clear / IM3208 white)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: wall-window-graphic-install
+        role: install (no-adhesive handling; customer self-install common)
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: short
+    complexity: standard
+    certifications: []
+
+  - name: Second-Surface Window Graphic (interior-mounted, reads from outside)
+    use_context: indoor_permanent
+    description: Graphic printed on clear adhesive vinyl, mounted to INTERIOR of glass with image reading correctly from EXTERIOR. Used when exterior install isn't possible (weather, security, height) but exterior-facing brand presentation is required. Reverse-print discipline at prepress + mirror artwork. Distinct from exterior-mount and the FLEXcon two-sided right-read system.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: 3m-40c-114r-clear-controltac
+        role: print_film (clear cast Controltac with Comply adhesive)
+      - id: 3m-8519-laminate
+        role: overlaminate (optional)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress (mirror artwork for reverse-print)
+      - id: latex-print-hp-latex
+        role: print
+      - id: laminate-roll-overlaminate
+        role: finish (optional)
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: wall-window-graphic-install
+        role: install (interior side)
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: standard
+    certifications:
+      - 3m_mcs
+
+  - name: Anti-Graffiti Storefront Window (high-vandalism location)
+    use_context: outdoor_permanent
+    description: Window graphic with anti-graffiti overlaminate for storefronts, transit-adjacent, or high-vandalism locations. Customer can clean paint / marker / sticker residue from the lam without damaging the underlying graphic. Premium tier vs. standard storefront branding.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: 3m-ij8150-clearview
+        role: print_film
+      - id: 3m-8993-scotchgard-anti-graffiti
+        role: overlaminate (anti-graffiti protection)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+      - id: laminate-roll-overlaminate
+        role: finish
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: wall-window-graphic-install
+        role: install
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: standard
+    certifications:
+      - 3m_mcs
+
 legal_implications:
   - five-substrate-non-interchangeable-clause   # Five substrate types solve different visual problems; specifying wrong substrate doesn't deliver customer's actual goal
   - vehicle-window-jurisdictional-disclosure    # Local jurisdictions restrict film application on driver-vision area windows; verify per project location

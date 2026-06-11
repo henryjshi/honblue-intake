@@ -16,7 +16,7 @@ confidence_notes: |
   Walltalkers is a SPECIALTY wallcovering category distinct from standard commercial vinyl —
   presentation surface (dry-erase) wallcovering with multiple sub-product variants for
   different combinations of dry-erase + projectable + magnetic-receptive + adhesive-backed.
-  Justified as separate entry from `commercial-vinyl-wallcovering` because the use case
+  Justified as separate entry from `commercial-wallcovering` because the use case
   (presentation surface) is fundamentally different from standard interior wallcovering.
   Sub-products documented in the specification §1.4.C Composition:
    - **Nu-Vu-Rite™**: non-woven backing, pigmented vinyl capped with matte, projectable,
@@ -157,7 +157,7 @@ preferred_supplier: Koroseal Interior Products / RJF International direct, koros
 substitute_substrates:
   direct_equivalent: []
   acceptable_substitute:
-    - commercial-vinyl-wallcovering   # standard commercial vinyl wallcovering — loses dry-erase capability
+    - commercial-wallcovering   # standard commercial vinyl wallcovering — loses dry-erase capability
 substitute_notes: |
   Walltalkers is a SPECIALTY presentation-surface wallcovering category — the dry-erase /
   projectable / magnetic-receptive capabilities are the defining product features. No direct
@@ -185,6 +185,11 @@ legal_implications:
   - fire-rating-jurisdiction-disclosure         # ASTM E84 fire rating per variant; specific class confirmation per project
   - ca-iaq-01350-substantiation-disclosure      # CA Indoor Air Quality Specification 01350 compliance varies by sub-product variant
   - wall-prep-priming-disclosure                # Division 09 91 23 priming for vinyl wallcoverings required per spec
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # Koroseal Walltalkers Dry-Erase Wallcovering
@@ -223,7 +228,7 @@ Common buyer scenarios:
 
 ## When not to use it [manufacturer_stated]
 
-- Standard interior wallcovering (no presentation surface requirement) → use `commercial-vinyl-wallcovering`
+- Standard interior wallcovering (no presentation surface requirement) → use `commercial-wallcovering`
 - Outdoor — wrong substrate class
 - Floor traffic — wrong substrate class
 - Wet rooms — wrong substrate class
@@ -272,7 +277,7 @@ Per spec §1.1 B Related Divisions, integration with:
   - `prepress-file-prep` — for grid / lines / pigmented custom configurations
   - `wallcovering-install` — install discipline (with ≥3-year experience requirement)
 - Substrates that pair / substitute:
-  - `commercial-vinyl-wallcovering` — standard commercial vinyl alternative (loses dry-erase capability)
+  - `commercial-wallcovering` — standard commercial vinyl alternative (loses dry-erase capability)
 
 ## Notes and history
 

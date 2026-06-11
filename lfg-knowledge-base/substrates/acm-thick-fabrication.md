@@ -128,6 +128,11 @@ source_documents:
 legal_implications:
   - brand-specification-disclosure
   - dimensional-letter-mounting-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # ACM — Thick Fabrication (6mm+ cut dimensional + structural panel)

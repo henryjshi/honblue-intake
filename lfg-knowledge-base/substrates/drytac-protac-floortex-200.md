@@ -130,6 +130,12 @@ legal_implications:
   - bs-476-fire-rating-disclosure              # Class 0 per BS 476 — UK/EU standard; cross-reference to ASTM E-84 if US code applies
   - twelve-month-outdoor-durability-disclosure # 12-month outdoor durability is floor-traffic and installation dependent
   - permanent-adhesive-removal-disclosure      # solvent acrylic permanent adhesive; floor surface damage on removal possible
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET1149-01F
+stocking_status: stocked
 ---
 
 # Drytac Protac Floortex 200

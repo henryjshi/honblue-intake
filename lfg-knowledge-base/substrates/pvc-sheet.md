@@ -57,6 +57,11 @@ substitute_notes: |
   All new references should use one of the three split entries.
 
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases: []
+stocking_status: stocked
 ---
 
 # Expanded PVC Sheet (UMBRELLA — see split entries)

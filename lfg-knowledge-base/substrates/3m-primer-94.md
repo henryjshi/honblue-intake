@@ -76,6 +76,11 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: mounting_adhesive
+legacy_sku_aliases: []
+stocking_status: stocked
 ---
 
 # 3M Tape Primer 94

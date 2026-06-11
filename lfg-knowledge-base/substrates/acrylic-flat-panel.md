@@ -206,6 +206,13 @@ sme_questions:
       notes: free_text
     estimated_time_min: 2
     status: open
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0140
+  - JET0142
+stocking_status: stocked
 ---
 
 # Acrylic Sheet — Flat Panel (thin-format)

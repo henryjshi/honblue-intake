@@ -179,6 +179,11 @@ legal_implications:
   - no-adhesive-mat-positioning-disclosure   # Mat lays flat by gauge weight; under aggressive traffic mat may shift — verify customer placement expectations
   - reverse-print-protection-disclosure      # Reverse-print protects image from wear; print-side-up application defeats the design
   - reusable-repositionable-warranty-clause  # Mat is positioned as reusable — Jessup warranty terms TBD with rep
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # Jessup Matador Reverse-Print Floor / Counter Mat

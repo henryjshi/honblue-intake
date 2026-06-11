@@ -125,7 +125,7 @@ These are the customer-facing claims; production must deliver them:
 | Washable | FAQ + Material Finishes section | DreamScape spec from B7 |
 | Strippable removal | FAQ | Both peel-and-stick and non-woven supported per substrate spec |
 | Eco-friendly inks | Homepage | HP Latex inks documented eco-friendly |
-| Non-toxic materials | Material Finishes section | DreamScape NSF-342 + CA 01350 + LEED v4 + phthalate-free + Prop 65 documented in B7 commercial-vinyl-wallcovering entry; verify non-woven Terralon equivalent claims with Stan |
+| Non-toxic materials | Material Finishes section | DreamScape NSF-342 + CA 01350 + LEED v4 + phthalate-free + Prop 65 documented in B7 commercial-wallcovering entry; verify non-woven Terralon equivalent claims with Stan |
 | Suitable for painted walls + smooth drywall | FAQ | DreamScape Arch Spec documents wall surface requirements |
 | NOT suitable for textured / highly porous surfaces | FAQ | DreamScape Arch Spec documents wall surface requirements |
 | Commercial-grade materials | Monstera Beach product page | Underlying substrate is commercial-spec wallcovering |
@@ -161,7 +161,7 @@ These are the customer-facing claims; production must deliver them:
 
 shop.honblue.com offers trade discount but limits customer to peel-and-stick + non-woven. Some trade customers will need:
 
-- **Type II vinyl wallcovering** (`commercial-vinyl-wallcovering`) for hospitality high-traffic
+- **Type II vinyl wallcovering** (`commercial-wallcovering`) for hospitality high-traffic
 - **Walltalkers dry-erase** (`koroseal-walltalkers-wallcovering`) for conference / training spaces
 - **Wall Armor protective coating** (`clearshield-wall-armor`) for stain / scratch / abrasion in commercial public areas
 - **Antimicrobial wallcovering** (`antimicrobial-wallcovering`) for healthcare

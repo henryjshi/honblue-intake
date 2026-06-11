@@ -86,7 +86,7 @@ Per the TDS:
 
 ROMAN PRO-880 is referenced as the recommended adhesive in:
 
-- DreamScape Vinyl Install Instructions (B7 commercial-vinyl-wallcovering entry)
+- DreamScape Vinyl Install Instructions (B7 commercial-wallcovering entry)
 - UltraFlex Wallscapes Application Instructions — "good clay-based or 'clear' vinyl adhesive such as those made by Zinsser or Roman"
 
 If HONBLUE installs Dreamscape / Walltalkers / Wallscapes / Koroseal / similar paste-applied commercial vinyl wallcoverings, ROMAN PRO-880 (or equivalent Roman PRO product) is likely the in-use adhesive. HONBLUE's wallcovering installer roster should be familiar with the PRO-880 application protocol and cure-time / strippability behavior.
@@ -104,7 +104,7 @@ If HONBLUE installs Dreamscape / Walltalkers / Wallscapes / Koroseal / similar p
 ## Related entries
 
 - Substrates that pair with this:
-  - `commercial-vinyl-wallcovering` — DreamScape, Koroseal, UltraFlex Wallscapes, etc.
+  - `commercial-wallcovering` — DreamScape, Koroseal, UltraFlex Wallscapes, etc.
   - `non-woven-wallcovering` — DreamScape Terralon and similar
   - `textile-wallcovering` — premium textile products (Phillip Jeffries, etc.)
   - `koroseal-walltalkers-wallcovering` — dry-erase presentation surface wallcovering

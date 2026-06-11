@@ -146,6 +146,11 @@ legal_implications:
   - thermal-service-temperature-disclosure
   - chlorinated-polymer-disclosure
   - exterior-paint-finish-disclosure  # painted finish on cellular has different maintenance cycle than vinyl-faced
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases: []
+stocking_status: stocked
 ---
 
 # Cellular PVC — Architectural (premium exterior trim + sign monument)

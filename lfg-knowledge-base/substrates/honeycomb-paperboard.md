@@ -186,6 +186,11 @@ legal_implications:
   - brand-specification-disclosure         # if customer specifies "Falconboard" by name, substitution requires acknowledgment
   - service-life-disclosure                # temporary to semi-permanent — not a long-term permanent substrate
   - direct-print-vs-mount-disclosure       # direct-print eliminates mounting labor; customer expectation-setting on appearance
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases: []
+stocking_status: stocked
 ---
 
 # Honeycomb Paperboard (Falconboard and similar)

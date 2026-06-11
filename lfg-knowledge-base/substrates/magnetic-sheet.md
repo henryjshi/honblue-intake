@@ -100,6 +100,14 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases:
+  - JET0150
+  - JET0151
+  - JET0152
+stocking_status: stocked
 ---
 
 # Magnetic Sheet (printable magnetic substrate for swap-out signs)

@@ -23,7 +23,10 @@ eligible_substrates:
     tier: specialty
     use_context: indoor_permanent
     notes: "SEAL Write laminate for branded-background dry-erase"
-
+  - id: magnum-magnetics-digimaxx-engage
+    tier: specialty
+    use_context: indoor_permanent
+    notes: "Magnetic-receptive printable film — pair with magnetic base for write + magnet wall"
 size_constraints:
   max_unsemmed_in: 54 x roll-length (per Walltalkers roll)
   seaming_required_above: panel_widths
@@ -247,6 +250,34 @@ typical_compositions:
       - class_a_fire
 
 # ===== Legal implications =====
+  - name: Magnetic-Receptive Dry-Erase Wall (write + magnet)
+    use_context: indoor_permanent
+    description: Combination dry-erase + magnetic-receptive wall system. Customer can write on the surface AND attach magnets (notes, schedule cards, photo magnets). Distinct from write-only dry-erase — premium tier for classrooms, conference rooms, war rooms, interactive POP. Magnum DigiMaxx is the print + magnet receptive surface; pairs with optional magnetic base substrate.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: magnum-magnetics-digimaxx-engage
+        role: print_substrate (magnetic-receptive matte film)
+      - id: seal-write-dry-erase-laminate
+        role: overlaminate (dry-erase capability)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+      - id: laminate-roll-overlaminate
+        role: finish (dry-erase laminate over magnetic-receptive base)
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: wall-window-graphic-install
+        role: install
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: standard
+    certifications: []
+
 legal_implications:
   - dry-erase-marker-care-disclosure            # Use only dry-erase markers; permanent markers damage the surface
   - walltalkers-installer-experience-clause     # Walltalkers Spec §1.4 B: ≥3-year documented installer experience — HONBLUE roster compliance

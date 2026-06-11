@@ -35,7 +35,22 @@ eligible_substrates:
     tier: standard
     use_context: indoor_permanent
     notes: "Translite for backlit menu board"
-
+  - id: 3m-ij63-translucent-vinyl
+    tier: standard
+    use_context: indoor_permanent
+    notes: "Translucent calendered vinyl for backlit menu boards (face print only)"
+  - id: briteline-backlit-film
+    tier: standard
+    use_context: indoor_permanent
+    notes: "Briteline backlit film — matte finish backlit print media"
+  - id: samba-backlit
+    tier: premium
+    use_context: indoor_permanent
+    notes: "Heavyweight banner-class backlit for large menu cabinets"
+  - id: legacy-silverback-pet
+    tier: specialty
+    use_context: indoor_permanent
+    notes: "Silver-backed blockout for areas of menu requiring no light pass-through"
 size_constraints:
   max_unsemmed_in: 48 x 96 (R2000 flatbed bed)
   seaming_required_above: 48_or_96
@@ -358,6 +373,37 @@ typical_compositions:
     certifications: []
 
 # ===== Legal implications =====
+  - name: Backlit Menu Board Face Print (F&B cabinet sign)
+    use_context: indoor_permanent
+    description: Face-only print on translucent backlit media for restaurant / cafe / QSR menu boards housed in a backlit cabinet. Customer provides cabinet OR we partner with cabinet fab. HONBLUE prints + finishes the translucent face; cabinet + LED + power supply may be in-house, customer-provided, or outsourced fab.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: 3m-ij63-translucent-vinyl
+        role: print_film (standard backlit)
+      - id: briteline-backlit-film
+        role: print_film (alternate)
+      - id: samba-backlit
+        role: print_film (large-cabinet alternate)
+      - id: legacy-silverback-pet
+        role: blockout_section (optional — for areas with no light pass-through)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress (backlit color correction — accounts for transmitted-light shift)
+      - id: latex-print-hp-latex
+        role: print
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: will-call-oahu
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: standard
+    certifications: []
+
 legal_implications:
   - distributor-pos-program-coordination-clause # Brand-funded distributor POS programs (Southern Glazers, etc.): per-account distribution + scheduled refresh
   - hyble-menumaker-templated-print-clause      # Hyble Menumaker pipeline: templated chain menu print with brand-approved templates

@@ -168,6 +168,11 @@ legal_implications:
   - solvent-ink-incompatibility-disclosure       # NOT for graphics printed with solvent-based inks
   - outgassing-substrate-disclosure              # NOT for polycarbonates, fiberglass, fresh paint without IB 5.1 outgassing test
   - rivet-cut-around-requirement                 # NOT for application over rivets
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # 3M Scotchgard Graphic and Surface Protection Films — 8991 / 8991R / 8993

@@ -122,6 +122,12 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0060
+stocking_status: stocked
 ---
 
 # Coroplast / Corrugated Plastic (twin-wall polypropylene sign substrate)

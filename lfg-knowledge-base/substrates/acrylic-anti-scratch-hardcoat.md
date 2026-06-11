@@ -108,6 +108,11 @@ source_documents:
 legal_implications:
   - factory-coating-disclosure  # factory-AR is the warranty path; aftermarket may not match factory durability
   - cleaning-protocol-disclosure  # AR coating cleaning protocols vary from standard acrylic
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # Acrylic Anti-Scratch Hardcoat

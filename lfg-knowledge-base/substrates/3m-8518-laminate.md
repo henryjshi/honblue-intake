@@ -79,6 +79,13 @@ legal_implications:
 source_documents:
   - Material Spec Sheets/3M 8518 Article Infomration Letter.pdf  # 12/02/14 — OSHA article classification
   - Material Spec Sheets/3M 8518 MSDS.pdf
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET0757
+  - JET1214
+stocking_status: stocked
 ---
 
 # 3M Scotchcal Gloss Overlaminate 8518

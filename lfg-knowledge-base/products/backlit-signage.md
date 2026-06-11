@@ -31,7 +31,22 @@ eligible_substrates:
     tier: specialty
     use_context: outdoor_permanent
     notes: "Impact-resistant alternative to acrylic for vulnerable locations"
-
+  - id: 3m-ij63-translucent-vinyl
+    tier: standard
+    use_context: indoor_permanent
+    notes: "Translucent calendered vinyl for backlit cabinet faces"
+  - id: briteline-backlit-film
+    tier: standard
+    use_context: indoor_permanent
+    notes: "Briteline backlit film matte finish"
+  - id: samba-backlit
+    tier: premium
+    use_context: indoor_permanent
+    notes: "Heavyweight banner-class backlit for large-format light boxes"
+  - id: legacy-silverback-pet
+    tier: specialty
+    use_context: indoor_permanent
+    notes: "Silver-backed PET blockout for dual-zone backlit (light + no-light areas)"
 size_constraints:
   max_unsemmed_in: |
     Channel letter / light box: per fabrication; translite film follows roll print limits
@@ -297,6 +312,32 @@ typical_compositions:
 #   color-match-tolerance, mcs-substitution-disclosure, weather-window-clause,
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
+  - name: Face-Only Backlit Print (customer / partner builds cabinet)
+    use_context: indoor_permanent
+    description: HONBLUE prints + finishes the translucent backlit face only. Customer or fab partner supplies / builds the cabinet, LED array, and power supply. Common when the customer already has a cabinet that just needs a new face, or when an electrical contractor handles cabinet + install. Lower-cost tier than full cabinet build.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: 3m-ij63-translucent-vinyl
+        role: print_film
+      - id: briteline-backlit-film
+        role: print_film (alternate)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress (backlit color correction)
+      - id: latex-print-hp-latex
+        role: print
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: long
+    complexity: standard
+    certifications: []
+
 legal_implications:
   - electrical-scope-split-clause               # Licensed-electrician scope for permanent power connection; HONBLUE provides sign + LED specifications, customer / GC arranges electrical install per code
   - permit-responsibility-clause                # Most jurisdictions require separate permitting for illuminated signage; permit responsibility (customer vs HONBLUE) needs explicit scope

@@ -152,6 +152,12 @@ legal_implications:
   - one-year-removal-window-disclosure          # removal "may not be successful" after 1 year per §1.D
   - dry-application-only-disclosure             # wet application explicitly excluded
   - window-coating-damage-disclosure            # anti-reflection / scratch-resistance coated windows may be damaged on removal
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: print_film
+legacy_sku_aliases:
+  - JET1310
+stocking_status: stocked
 ---
 
 # 3M Scotchcal Perforated Window Graphic Film 8170 (P40 and P50 variants)

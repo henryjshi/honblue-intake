@@ -23,9 +23,10 @@ confidence_notes: |
   (3) HONBLUE's typical job mix across finishing stations
   (4) HONBLUE's QC handoff between finishing and downstream (install or shipping)
   RECOMMEND: confirm role structure with Stan / Dave / production manager.
+  P2 refresh (2026-06-10): aligned with P-Taxo Step 4 substrate additions (new lams 8993/8914/8915/8524/8428; mounting adhesives 7966MWS/468MP/ProMount/Crystal Clear) and P8 product composition tiers. Finishing labor coverage now spans low-glare museum lams + anti-graffiti chemistry layer + premium tactile velvet PSA + 4 mounting-adhesive specializations.
 status: draft
-last_verified: 2026-05-27
-last_verified_by: Henry (Phase 1A draft from industry-standard finishing labor practice)
+last_verified: 2026-06-10
+last_verified_by: Henry (P2 refresh — P-Taxo Step 4 + P8 alignment)
 
 typical_duration_band:
   small_job: 20-60 min (single banner finish, simple mount, small CNC cut)

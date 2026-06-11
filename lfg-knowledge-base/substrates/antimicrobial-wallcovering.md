@@ -83,7 +83,7 @@ substitute_substrates:
     - other antimicrobial healthcare wallcoverings at equivalent spec
   acceptable_substitute:
     - none for clinical patient-facing — antimicrobial spec is typically a hard requirement; substitution risks code/compliance issue
-    - for non-patient-facing healthcare (administrative offices, lobbies): commercial-vinyl-wallcovering or non-woven-wallcovering acceptable
+    - for non-patient-facing healthcare (administrative offices, lobbies): commercial-wallcovering or non-woven-wallcovering acceptable
   emergency_substitute:
     - none for clinical areas
 substitute_notes: |
@@ -104,6 +104,11 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # Antimicrobial Wallcovering (healthcare-spec; treated face; ISO 22196 / EPA-registered)
@@ -203,7 +208,7 @@ Lead time: 4-8 weeks for stock-pattern antimicrobial from mainland; install lead
 - Labor: `wallcovering-install` (with healthcare-specific protocols)
 - Applications: `wallpaper-b2b` (primary — healthcare segment)
 - Substrate alternatives:
-  - `commercial-vinyl-wallcovering` — acceptable for non-clinical healthcare areas only
+  - `commercial-wallcovering` — acceptable for non-clinical healthcare areas only
   - `non-woven-wallcovering` — acceptable for non-clinical healthcare areas only
 - Adjacent considerations: outsource partner relationships with healthcare-spec wallcovering brands
 

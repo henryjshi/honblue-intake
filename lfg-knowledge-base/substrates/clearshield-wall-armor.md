@@ -88,11 +88,11 @@ manufacturer_warranty_mainland:
 
 # Compatible substrates — Source: product info §Compatible Substrates
 compatible_substrates:
-  - DreamScape Matte                    # see commercial-vinyl-wallcovering aliases
+  - DreamScape Matte                    # see commercial-wallcovering aliases
   - DreamScape Terralon                 # see non-woven-wallcovering aliases
   - KoroGraphics Abaco Beach            # Koroseal commercial vinyl variant
   - PhotoTex                            # peel-and-stick wallcovering — see peel-and-stick-wallcovering aliases
-  - UltraFlex Wallscapes Suede          # see commercial-vinyl-wallcovering aliases
+  - UltraFlex Wallscapes Suede          # see commercial-wallcovering aliases
 
 # Compatible inks — Source: product info §Applications
 compatible_inks:
@@ -148,6 +148,11 @@ legal_implications:
   - hp-latex-generation-disclosure                   # Type II Certification basis includes HP Latex Gen I/II/III — other ink systems uncertified
   - fire-retardancy-substantiation-disclosure        # fire retardancy claim per ClearShield product info; specific jurisdictional code compliance verifies per project
   - liquid-coating-cure-time-disclosure              # two-coat manual application requires complete drying between coats; install schedule implication
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # ClearShield Wall Armor
@@ -200,7 +205,7 @@ Per product info §Application Methods:
 ## Related entries
 
 - Substrates pair with this for the Wall Armor system:
-  - `commercial-vinyl-wallcovering` — DreamScape Matte / DreamScape Suede / KoroGraphics aliases
+  - `commercial-wallcovering` — DreamScape Matte / DreamScape Suede / KoroGraphics aliases
   - `non-woven-wallcovering` — DreamScape Terralon alias
   - `peel-and-stick-wallcovering` — PhotoTex alias
 - Workflows:

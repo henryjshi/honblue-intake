@@ -97,6 +97,11 @@ source_documents:
 legal_implications:
   - face-mount-workflow-disclosure  # face-mount path differs from standard mount; warranty differs
   - optical-clarity-disclosure  # bubble / clarity expectations setting
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # Acrylic Optical Clarity Laminate (face-mount overlay)

@@ -17,9 +17,10 @@ confidence_notes: |
   (3) HONBLUE's customer-facing proof approval process and how it routes through prepress
   (4) HONBLUE's typical prepress labor-hour distribution across job types
   RECOMMEND: confirm prepress role structure and customer-facing workflow with operations lead.
+  P2 refresh (2026-06-10): aligned with P-Taxo Step 4 substrate additions + P8 new products. Notable prepress work added: reverse-print discipline for second-surface window + TexWalk floor + backlit color correction for translucent media + multi-language interpretive panels (English+Hawaiian+Japanese) + Native Hawaiian cultural content review pre-press gate.
 status: draft
-last_verified: 2026-05-27
-last_verified_by: Henry (Phase 1A draft from industry-standard prepress practice)
+last_verified: 2026-06-10
+last_verified_by: Henry (P2 refresh — P-Taxo Step 4 + P8 alignment)
 
 typical_duration_band:
   small_job: 15-45 min (simple repeat work, known customer, good file)
@@ -54,6 +55,11 @@ typical_applications:
   - fleet-wrap
   - wall-graphic
   - window-graphic
+  - anti-graffiti-wrap
+  - interpretive-panel
+  - channel-letters
+  - lightbox-cabinet-sign
+  - monument-sign
 
 complexity: standard
 division: lfg

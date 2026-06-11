@@ -64,7 +64,7 @@ typical_finishes:
   - painted edge (color match)
 
 certifications:
-  - ul_1975 (Celtec meets all three UL 1975 fire test requirements)
+  - ul_listed  # UL 1975 plastics combustibility (Celtec meets all three UL 1975 fire test requirements)
 
 typical_widths:
   - 4ft x 8ft (standard)
@@ -152,6 +152,16 @@ legal_implications:
   - brand-specification-disclosure
   - thermal-service-temperature-disclosure
   - chlorinated-polymer-disclosure  # PVC is chlorinated; some specs exclude
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0101
+  - JET0102
+  - JET0103
+  - JET0105
+  - JET0108
+stocking_status: stocked
 ---
 
 # Expanded PVC — Sign Grade (thin flat-panel workhorse)

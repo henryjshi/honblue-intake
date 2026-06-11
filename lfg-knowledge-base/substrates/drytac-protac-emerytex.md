@@ -147,6 +147,11 @@ legal_implications:
   - five-year-outdoor-durability-disclosure     # 5-year outdoor durability is conditional on correct installation and exposure
   - class-0-fire-rating-jurisdictional-disclosure # Class 0 per UK standards; cross-reference to ASTM E-84 if US code applies
   - permanent-adhesive-removal-disclosure       # solvent acrylic permanent adhesive
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # Drytac Protac Emerytex

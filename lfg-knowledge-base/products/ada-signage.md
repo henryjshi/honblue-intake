@@ -27,7 +27,10 @@ eligible_substrates:
     tier: premium
     use_context: indoor_permanent
     notes: "Premium acrylic ADA"
-
+  - id: psa-velvet-polycarbonate
+    tier: specialty
+    use_context: indoor_permanent
+    notes: "Premium tactile velvet surface for high-end ADA accent / donor wall / premium tier signage"
 size_constraints:
   max_unsemmed_in: Per-sign typically 6x6 to 12x18; standard small format
   seaming_required_above: N/A
@@ -239,6 +242,34 @@ typical_compositions:
       - ada_compliant
 
 # ===== Legal implications =====
+  - name: Premium Tactile ADA / Donor Plaque (velvet surface)
+    use_context: regulated_ada
+    description: Premium tier ADA-adjacent signage with velvet tactile surface — used for premium hospitality wayfinding, donor plaques, executive office signage where standard photopolymer / acrylic doesn't meet aesthetic spec. Subtle texture + matte appearance + anti-glare. Distinct from ADA-required Braille/raised-character work (which uses photopolymer + acrylic) — this is the premium aesthetic tier.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: psa-velvet-polycarbonate
+        role: surface_overlay (over acrylic or rigid base)
+      - id: acrylic-flat-panel
+        role: rigid_base
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: subsurface-print
+        role: print (second-surface acrylic technique)
+      - id: laminate-roll-overlaminate
+        role: finish (velvet PSA overlay)
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: high_touch
+    certifications: []
+
 legal_implications:
   - ada-compliance-disclaimer                   # ADA Standards compliance: HONBLUE-fabricated signs meet documented ADA spec; jurisdictional adoption (federal ADA + Title 24 CA) verified per project
   - braille-translation-substantiation-clause   # Braille content depends on customer-supplied source text; HONBLUE Braille translation + proofreading + customer approval before fabrication

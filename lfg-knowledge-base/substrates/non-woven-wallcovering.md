@@ -102,7 +102,7 @@ substitute_substrates:
   direct_equivalent:
     - other non-woven brands at similar weight/spec
   acceptable_substitute:
-    - commercial-vinyl-wallcovering (downgrade in VOC and removability; upgrade in scrubability)
+    - commercial-wallcovering (downgrade in VOC and removability; upgrade in scrubability)
     - peel-and-stick-wallcovering (for short-cycle or DIY projects)
   emergency_substitute:
     - none — non-woven spec is typically called out for low-VOC or easy-removal requirement
@@ -128,6 +128,12 @@ legal_implications:
   - leed-credit-disclosure                     # LEED 4.1, 4.2 (+30% post-consumer recycled) and v4 credits — require manufacturer documentation
   - install-temperature-and-humidity-clause    # 65°F+ for 4 days before, throughout, 4-7 days after
   - five-year-warranty-disclosure              # 5-year manufacturer warranty against defects
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases:
+  - JET1201-4
+stocking_status: stocked
 ---
 
 # Non-Woven Wallcovering (paste-the-wall; lower VOC; premium commercial)
@@ -211,7 +217,7 @@ Lead time: stock 2-4 weeks (mainland supplier ship); custom-printed 1-3 weeks; p
 - Labor: `wallcovering-install`
 - Applications: `wallpaper-b2b` (primary)
 - Substrate alternatives:
-  - `commercial-vinyl-wallcovering` — utilitarian commercial workhorse
+  - `commercial-wallcovering` — utilitarian commercial workhorse
   - `peel-and-stick-wallcovering` — self-adhesive alternative
   - `antimicrobial-wallcovering` — patient-facing healthcare
   - `textile-wallcovering` — premium fabric

@@ -419,11 +419,51 @@ KB-authoring backlog surfaced by `eligible_substrates` linter warnings. **14 sub
 | `acoustic-substrate` | Rename references → `polysorb-acoustic-panel` | Existing: `polysorb-acoustic-panel.md` |
 | `e-panel` | Decide: alias of `aluminum-composite-material` (brand) or separate entry | Existing brand alias possible |
 | `photo-paper` | Rename references → `artist-photo-paper` | Existing: `artist-photo-paper.md` |
-| `type-ii-vinyl-wallcovering` | Rename references → `commercial-vinyl-wallcovering` | Existing: `commercial-vinyl-wallcovering.md` |
+| `type-ii-vinyl-wallcovering` | Rename references → `commercial-wallcovering` | Existing: `commercial-wallcovering.md` |
 | `walltalkers-dry-erase` | Rename references → `koroseal-walltalkers-wallcovering` (or split family) | Existing: `koroseal-walltalkers-wallcovering.md` |
 | `walltalkers-mag-rite` | Rename references → `koroseal-walltalkers-wallcovering` (or split family) | Existing: `koroseal-walltalkers-wallcovering.md` |
 | `canvas` | Author new substrate entry | TRUE GAP — canvas-print-media |
 | `dreamscape-suede` | Author new substrate entry OR alias of DreamScape Suede SKU | Possibly inside existing `peel-and-stick-wallcovering.md` |
+
+**P-Taxo Step 3 update (2026-06-10):** ✅ `commercial-vinyl-wallcovering` → `commercial-wallcovering` (master) Tier 1 rename complete. Master entry now declares 4 surface specializations (vinyl-smooth / dreamscape-suede / matte / caviar) per Option B collapse. `dreamscape-suede` authored as own substrate file (sub-batch 29) with `specialization_of: commercial-wallcovering` back-pointer. All 19 cross-references across products/, substrates/, _b2c-shopify-mapping.md, _development-plan.md, _references/ updated. Legacy ID `commercial-vinyl-wallcovering` retained as alias for back-compat.
+
+**P-Taxo Step 4 update (2026-06-10):** ✅ 31 new substrate entries scaffolded from Item Inventory cross-reference. Substrate folder count: 84 → 115. Validator state: 206 entries / 0 errors / 129 warnings / 92 info.
+
+New entries by family cluster (all `confidence_score: 6`, stub-tier body pending SME enrichment):
+
+- **3M vehicle wraps:** `3m-ij280cv4` (JET1151-7/-8), `3m-2080-color-change-wrap` (JET1154), `3m-8428` (JET0757-1/-2)
+- **3M specialty lams:** `3m-8993-scotchgard-anti-graffiti` (JET1327), `3m-8914-optically-clear-perf-lam` (JET1320), `3m-8915-ultra-matte-lam` (JET1218), `3m-8524-rough-surface-lam` (JET0759)
+- **3M extras:** `3m-ij63-translucent-vinyl` (JET0761), `3m-40c-114r-clear-controltac` (JET1155), `3m-ij180mc-10lse` (JET1150), `3m-ij180mc-10sls` (JET1150-1)
+- **Rigid display foams:** `gatorfoam` (JET0120/0121/0130/0131), `styrene-hips-sheet` (JET0133-0136), `ecoboard` (JET0080)
+- **Mounting adhesive family (master + 4 specializations):** `mounting-adhesive-family` (master), `3m-7966mws-mounting-adhesive` (JET0012/0013), `3m-468mp-adhesive-transfer-tape` (JET0014-0016), `legacy-promount` (JET0024/0027), `legacy-crystal-clear-mounting-adhesive` (JET0025)
+- **Briteline print media:** `briteline-backlit-film` (JET0706-1), `briteline-im2201-calendered-matte-vinyl` (JET1219), `briteline-printable-static-cling` (JET375-CC/-CW)
+- **Specialty films:** `psa-velvet-polycarbonate` (JET0536), `legacy-silverback-pet` (JET0777), `easy-on-spot-on-repositionable` (JET1149-01C/-01F/-01W), `imageperfect-id5-walltex` (JET1149-02F), `jessup-texwalk-floor-graphic` (JET1199)
+- **Premium wraps:** `avery-sf-100-conform-chrome` (JET1177), `magnum-magnetics-digimaxx-engage` (JET0152)
+- **Other:** `tango-sbs-coated-board` (JET0056), `samba-backlit` (JET1169-SBA-53/-102)
+
+SME enrichment punch list (Stan / production lead): verify manufacturer specs, HONBLUE positioning + typical use cases, customer expectation per category, application discipline notes, source documents in `Material Spec Sheets/` folder for each new entry.
+
+**P-Taxo Step 5 update (2026-06-10):** ✅ Workflow + P3 hardware routing complete. New: `workflows/premask-application.md` captures the ABI TransferRite premask family (JET1170/1171-48/1172-48/1175-48/1176-24) at workflow consumable layer with tack-tier selection guide (low/medium/high). New: `_p-taxo-step5-routing.md` documents ~40 hardware/lighting/T3 inventory SKUs flagged for P3 hardware catalog build (Task #26): sign hardware (easel backs, step stakes, retractable stands, sign posts, pole brackets, F-track extrusions), finishing hardware (grommets, Velcro, weldable hook-loop), T3 channel ecosystem (~30 SKUs across channel/fittings/connectors/LED/supports), LED5 lighting (~14 SKUs). Validator state: 207 entries / 0 errors / 129 warnings / 92 info.
+
+**P-Taxo Step 6 — CLOSE-OUT (2026-06-10):** ✅ P-Taxo complete. See `_p-taxo-completion-report.md` for full summary: 10-family substrate taxonomy, master/specialization pattern (commercial-wallcovering + mounting-adhesive-family added), JET#### inventory bridge across 115 substrate entries, P3 hardware catalog routing doc, premask workflow consumable layer. Substrate folder grew 84 → 115; total KB grew 175 → 207. Final validator: 0 errors / 129 intentional pending stubs. `_development-plan.md` updated with P-Taxo close status. P-Taxo parent task #39 closed.
+
+**P8 — Products + Use Cases expansion (2026-06-10):** ✅ Built on top of P-Taxo Step 4 substrates. 11 existing products enriched with new composition tiers + eligible_substrates (window-graphic, pop-retail, pos-menu-signage, backlit-signage, wallpaper-b2b, floor-graphic, event-floor-mat, dry-erase-wall-system, ada-signage, dimensional-letters, wall-graphic, fleet-wrap). 5 net-new products authored: 2 Tier 1 (anti-graffiti-wrap, interpretive-panel) + 3 Tier 2 outsourced (channel-letters, lightbox-cabinet-sign, monument-sign) — outsourced products marked `default_production_mode: outsourced` + `default_outsource_partners: [TBD-Hawaii-fab-SME-blocker]`. 12 net-new use cases authored organized by industry family (Hospitality: hotel-resort-refresh, restaurant-opening, resort-exterior-refresh / Healthcare: medical-wayfinding-ada / Education: school-athletics-package, campus-wayfinding-refresh / Retail: retail-new-store-opening / Cultural-Civic: cultural-center-exhibit-refresh, park-trail-interpretive, transit-shelter-graphics, civic-place-making / Marine-Tourism: charter-boat-wrap). franchisee-onboarding-kit deferred per Henry. Total KB: 207 → 224 entries (5 products + 12 use cases added). Validator: 0 errors / 129 warnings / 92 info.
+
+P8 SME enrichment punch list:
+- (anti-graffiti-wrap) HONBLUE existing civic/transit/utility customer roster + Hawaii city/county procurement vehicles + multi-year service contract structure
+- (interpretive-panel) HONBLUE existing cultural/museum/parks customer roster + Hawaii museum lighting standards + multi-language workflow + Native Hawaiian cultural review process
+- (channel-letters, lightbox-cabinet-sign, monument-sign) Hawaii fabrication partner identification + electrical contractor partnerships + permit + UL listing workflow per AHJ + mainland-vs-local lead time + cost markup
+- (use cases) HONBLUE existing customer roster per industry family + Hawaii procurement/sales motion + per-package vs per-product pricing + multi-product crew availability
+
+**P2 — Install discipline deep-build (2026-06-10):** ✅ 4 existing labor entries refreshed (`rigid-sign-install`, `vehicle-wrap-install-full-2-person`, `finishing-labor`, `prepress-labor`) with P-Taxo Step 4 substrate truth + P8 product cross-references appended. 3 NEW install labor entries authored for P8 products: `anti-graffiti-wrap-install` (boom truck + traffic control + permit + anti-graffiti chemistry handoff), `monument-sign-install` (face mount only — fab partner builds foundation + masonry), `channel-letter-install` (electrical contractor coordination + UL listing + AHJ inspection workflow). All confidence_score 6 with SME punch list per entry.
+
+**P3 — Hardware catalog NEW LAYER (2026-06-10):** ✅ New `hardware/` folder added as Layer 3 of LFG four-layer model. 5-dimension schema documented in `hardware/_hardware-schema.md` (load_bearing_rating / environment / removability / attachment_surface / dimensions). 12 hardware entries created covering ~63 inventory SKUs from `_p-taxo-step5-routing.md`: `easel-back-family` (JET0200-0205), `yard-sign-stake` (JET0206), `retractable-banner-stand` (JET338), `rock-it-sign-post` (JET1651-18/24), `pole-bracket` (JET1656), `f-track-extrusion` (JET1660), `grommet-family` (JET0226), `velcro-family` (JET1127-32), `t3-channel-system` MASTER (~30 SKUs), `t3-integrated-lighting` specialization, `led5-strip-lighting` MASTER, `led5-connectors-controllers` specialization. Validator updated to register `hardware/` folder. Total KB: 224 → 239 entries (3 install labor + 12 hardware = 15 new). Validator: 0 errors / 129 warnings / 92 info.
+
+P2 + P3 SME enrichment punch list:
+- (P2 anti-graffiti install) Boom truck access strategy (own / rent / partner); traffic control workflow; multi-year service contract install cadence; anti-graffiti customer handoff materials
+- (P2 monument install) Outsourced fab partner coordination; Hawaii AHJ permit + setback workflow; hurricane bracing standards
+- (P2 channel letter install) Electrical contractor partner identification; UL listing + AHJ inspection workflow; lift / boom truck access
+- (P3 hardware) Manufacturer spec details per SKU; HONBLUE pricing tier; cross-pairing with substrates + products; T3 + LED5 ecosystem configuration guide per use case
 
 ## Workflow gaps (deferred to P4)
 
@@ -724,7 +764,7 @@ P6 complete. **0 errors, 33 warnings, 77 info notes (unchanged).**
 
 **4. Trade Partners run through shop.honblue.com SAME platform** — interior designers, architects, contractors get trade discount on the same SKUs. Trade-to-B2B hand-off path documented for trade customers needing scope beyond peel-and-stick / non-woven (premium Type II vinyl, Walltalkers dry-erase, Wall Armor, antimicrobial).
 
-**5. Customer-facing production claims aligned with substrate spec evidence from B7.** UV resistance, scratch resistance, washable, strippable, eco-friendly inks, suitable for painted walls / smooth drywall — all backed by DreamScape Type II + Terralon spec from B7. Non-toxic / phthalate-free / NSF-342 claims documented for commercial-vinyl-wallcovering (B7) but need verification for B2C Terralon equivalent (Stan SME).
+**5. Customer-facing production claims aligned with substrate spec evidence from B7.** UV resistance, scratch resistance, washable, strippable, eco-friendly inks, suitable for painted walls / smooth drywall — all backed by DreamScape Type II + Terralon spec from B7. Non-toxic / phthalate-free / NSF-342 claims documented for commercial-wallcovering (B7) but need verification for B2C Terralon equivalent (Stan SME).
 
 ### NEW P6 items for Stan (Operations / Stocking) — 🔴 CRITICAL for production pipeline
 
@@ -735,7 +775,7 @@ P6 complete. **0 errors, 33 warnings, 77 info notes (unchanged).**
 5. 🟡 HONBLUE Caldera profile name per B2C material variant — operational truth for press
 6. 🟡 Production turnaround claim reconciliation — 1-3 days (FAQ) vs 3-5 days (homepage)
 7. 🟡 Sample orders produced on SAME substrate + ink as full orders per FAQ — confirm operationally
-8. 🟡 B2C Terralon non-woven non-toxic / phthalate-free / NSF-342 spec claims — verify equivalence with commercial-vinyl-wallcovering documented claims
+8. 🟡 B2C Terralon non-woven non-toxic / phthalate-free / NSF-342 spec claims — verify equivalence with commercial-wallcovering documented claims
 
 ### NEW P6 items for Sales / Trade Partners
 
@@ -757,9 +797,9 @@ The standing item from B7 (added 2026-05-29) is now closed by P6. Original text 
 
 ## Standing item — shop.honblue.com B2C alias alignment (added 2026-05-29; CLOSED by P6)
 
-🔴 **Eventual alignment task**: wallcovering entry aliases need to be updated to match B2C product naming on shop.honblue.com. Currently aliases reflect manufacturer naming (DreamScape Vinyl, DreamScape Terralon, Koroseal Walltalkers, etc.). The B2C customer-language layer (what customers actually type when shopping) lives on shop.honblue.com and should drive alias additions/refinements so the eventual intake chatbot maps customer queries to the right entry. Affects: `commercial-vinyl-wallcovering`, `non-woven-wallcovering`, `peel-and-stick-wallcovering`, `textile-wallcovering`, `antimicrobial-wallcovering`, `koroseal-walltalkers-wallcovering`, `clearshield-wall-armor`. (Source: B7 close, Henry directive 2026-05-29.)
+🔴 **Eventual alignment task**: wallcovering entry aliases need to be updated to match B2C product naming on shop.honblue.com. Currently aliases reflect manufacturer naming (DreamScape Vinyl, DreamScape Terralon, Koroseal Walltalkers, etc.). The B2C customer-language layer (what customers actually type when shopping) lives on shop.honblue.com and should drive alias additions/refinements so the eventual intake chatbot maps customer queries to the right entry. Affects: `commercial-wallcovering`, `non-woven-wallcovering`, `peel-and-stick-wallcovering`, `textile-wallcovering`, `antimicrobial-wallcovering`, `koroseal-walltalkers-wallcovering`, `clearshield-wall-armor`. (Source: B7 close, Henry directive 2026-05-29.)
 
-**Status (2026-05-29):** ADDRESSED by P6. B2C aliases added to `peel-and-stick-wallcovering` and `non-woven-wallcovering` (the two B2C-scope substrates) + `wallpaper-b2b` product entry. `commercial-vinyl-wallcovering` + `textile-wallcovering` + `antimicrobial-wallcovering` + `koroseal-walltalkers-wallcovering` + `clearshield-wall-armor` are NOT on shop.honblue.com (B2B-only premium / commercial substrates) — no B2C alias additions needed for those entries.
+**Status (2026-05-29):** ADDRESSED by P6. B2C aliases added to `peel-and-stick-wallcovering` and `non-woven-wallcovering` (the two B2C-scope substrates) + `wallpaper-b2b` product entry. `commercial-wallcovering` + `textile-wallcovering` + `antimicrobial-wallcovering` + `koroseal-walltalkers-wallcovering` + `clearshield-wall-armor` are NOT on shop.honblue.com (B2B-only premium / commercial substrates) — no B2C alias additions needed for those entries.
 
 ---
 
@@ -1139,9 +1179,9 @@ Add to `_vocabularies.md` substrate_category enum (currently the validator doesn
 
 ## B7 closures (wallcovering, 2026-05-29)
 
-- 🟢 **`type-ii-vinyl-wallcovering` → `commercial-vinyl-wallcovering`** — renamed per Henry's pick 3c. "Type II" / CCC-W-408D / WA-101 classification folded as aliases. Weight (13/20/22+ oz/sq yd, equivalent to Type II/III) is body-level variant. DreamScape 20oz IS the canonical Type II at 13 oz/sq yd weight — captured in body, NOT a fork. Confidence 7 → 9 from DreamScape Type II Specification Sheet + DreamScape Architect's Spec + InVinci ING-0009 Shanghai Grass + UltraFlex Wallscapes Application Instructions.
+- 🟢 **`type-ii-vinyl-wallcovering` → `commercial-wallcovering`** — renamed per Henry's pick 3c. "Type II" / CCC-W-408D / WA-101 classification folded as aliases. Weight (13/20/22+ oz/sq yd, equivalent to Type II/III) is body-level variant. DreamScape 20oz IS the canonical Type II at 13 oz/sq yd weight — captured in body, NOT a fork. Confidence 7 → 9 from DreamScape Type II Specification Sheet + DreamScape Architect's Spec + InVinci ING-0009 Shanghai Grass + UltraFlex Wallscapes Application Instructions.
 - 🟢 **`non-woven-wallcovering` updated (7 → 9)** — DreamScape Terralon Architect's Specs confirmed as the manufacturer-stated layer. CCC-W-408D Type II PVC-Free certification. ASTM E96 Wet Cup ≥60 perms for mold/mildew. CA IAQ 1350. LEED 4.1 / 4.2 / v4 credits.
-- 🟢 **InVinci Shanghai Grass chemistry clarification** — folded on `commercial-vinyl-wallcovering` (it's Type II vinyl with grasscloth aesthetic, NOT a true textile / natural-fiber product). The `textile-wallcovering` entry covers TRUE natural-fiber and woven textile products. Real grasscloth vs vinyl-look-grasscloth is a meaningful customer-facing distinction (now documented in `textile-wallcovering` confidence_notes).
+- 🟢 **InVinci Shanghai Grass chemistry clarification** — folded on `commercial-wallcovering` (it's Type II vinyl with grasscloth aesthetic, NOT a true textile / natural-fiber product). The `textile-wallcovering` entry covers TRUE natural-fiber and woven textile products. Real grasscloth vs vinyl-look-grasscloth is a meaningful customer-facing distinction (now documented in `textile-wallcovering` confidence_notes).
 - 🟢 **`koroseal-walltalkers-wallcovering` NEW (confidence 9)** — Walltalkers Specification October 2020 (Division 09 72 00, 439 lines) + Installation Instructions. 6 sub-product variants documented: Nu-Vu-Rite, Project-Rite, Matte-Rite, Projectable Mag-Rite, Mag-Rite, Mag-Rite 59. **Installer experience requirement: ≥3 years documented experience installing dry-erase wallcovering** per spec §1.4 B.
 - 🟢 **`clearshield-wall-armor` NEW (confidence 9)** — ClearShield Wall Armor Product Info 7.6.17. Liquid coating (not film overlaminate). ASTM F793 **Type II Certified Solution** based specifically on HP Latex Gen I/II/III on DreamScape Matte / Suede / KoroGraphics Abaco Beach. **Type II Certification REQUIRES Marabu StarLam 1600R Roll-to-Roll application** — manual / HVLP application doesn't carry the certification.
 - 🟢 **`_references/roman-wallcovering-adhesives` NEW (confidence 9)** — Roman PRO-880 / PRO-838 / PRO-999 reference doc. PRO-880 is 0% VOC per EPA Method 24 (LEED claim basis). 6-week cure time for strippable removal. Referenced in DreamScape and UltraFlex Wallscapes install instructions.
@@ -1257,14 +1297,14 @@ These items were OPEN at the start of B1; closed by the actual manufacturer PDFs
 
 ### High — B7 additions (wallcovering)
 
-- 🔴 **HONBLUE primary commercial vinyl wallcovering supplier** — DreamScape (documented in folder)? Koroseal? Wolf-Gordon? Levey? Multi-source? (Source: `substrates/commercial-vinyl-wallcovering`)
-- 🔴 **HONBLUE DreamScape product family stocking** — DreamScape Vinyl (20oz Type II) / DreamScape Matte / DreamScape Suede / DreamScape Terralon (PVC-free non-woven)? (Source: `substrates/commercial-vinyl-wallcovering` + `substrates/non-woven-wallcovering`)
+- 🔴 **HONBLUE primary commercial vinyl wallcovering supplier** — DreamScape (documented in folder)? Koroseal? Wolf-Gordon? Levey? Multi-source? (Source: `substrates/commercial-wallcovering`)
+- 🔴 **HONBLUE DreamScape product family stocking** — DreamScape Vinyl (20oz Type II) / DreamScape Matte / DreamScape Suede / DreamScape Terralon (PVC-free non-woven)? (Source: `substrates/commercial-wallcovering` + `substrates/non-woven-wallcovering`)
 - 🔴 **HONBLUE Koroseal Walltalkers stocking and customer base** — presentation-surface dry-erase wallcovering; specialty premium product. Hawaii corporate / education / hospitality conference customer base? (Source: `substrates/koroseal-walltalkers-wallcovering`)
 - 🔴 **HONBLUE Walltalkers installer experience compliance** — spec §1.4 B requires installer with ≥3 years documented experience installing dry-erase wallcovering. HONBLUE WIA-aligned installer roster review against this requirement. (Source: `substrates/koroseal-walltalkers-wallcovering`)
 - 🔴 **HONBLUE Marabu StarLam 1600R Roll-to-Roll laminator availability** — CRITICAL for ClearShield Wall Armor Type II Certification. Without this equipment, manual / HVLP application = NO Type II certification. (Source: `substrates/clearshield-wall-armor`)
 - 🔴 **HONBLUE ClearShield Wall Armor stocking** — specialty liquid coating; volume by customer demand for Type II Certified commercial wall covering protection. (Source: `substrates/clearshield-wall-armor`)
 - 🔴 **HONBLUE Roman PRO adhesive stocking** — PRO-880 (Ultra Clear, 0% VOC)? PRO-838? PRO-999? Multi-product? Roman is referenced in DreamScape and UltraFlex Wallscapes install instructions. (Source: `_references/roman-wallcovering-adhesives`)
-- 🔴 **HONBLUE Hawaii humidity-adjusted wallcovering install protocol** — Roman drying time varies with temperature/humidity; install conditions per DreamScape Arch Spec require 65°F+ for 4 days before / throughout / 4-7 days after. Hawaii tropical conditions may require protocol adjustment. (Source: `substrates/commercial-vinyl-wallcovering`, `substrates/non-woven-wallcovering`, `_references/roman-wallcovering-adhesives`)
+- 🔴 **HONBLUE Hawaii humidity-adjusted wallcovering install protocol** — Roman drying time varies with temperature/humidity; install conditions per DreamScape Arch Spec require 65°F+ for 4 days before / throughout / 4-7 days after. Hawaii tropical conditions may require protocol adjustment. (Source: `substrates/commercial-wallcovering`, `substrates/non-woven-wallcovering`, `_references/roman-wallcovering-adhesives`)
 - 🔴 **HONBLUE textile / true grasscloth supplier relationships** — Phillip Jeffries (premium reference brand) trade-account status. Distinct from InVinci Shanghai Grass (vinyl with grasscloth look). (Source: `substrates/textile-wallcovering`)
 
 ### High — B6 additions (banners + DPF 8000)

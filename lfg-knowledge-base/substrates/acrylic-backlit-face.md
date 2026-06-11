@@ -132,6 +132,11 @@ legal_implications:
   - brand-specification-disclosure
   - led-hot-spot-disclaimer  # LED placement + acrylic thickness combination affects diffusion quality
   - color-shift-over-time-disclosure  # LED color temperature shifts over service life; affects "white" face appearance
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases: []
+stocking_status: stocked
 ---
 
 # Acrylic Sheet — Backlit Face (translucent white channel letter + light box)

@@ -76,6 +76,11 @@ source_documents:
   - Material Spec Sheets/Ultraflex Frontlit Sell Sheet.pdf
 
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases: []
+stocking_status: stocked
 ---
 
 # UltraFlex Frontlit

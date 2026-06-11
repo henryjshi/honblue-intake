@@ -31,7 +31,7 @@ Entries currently titled by a brand of their category; renamed when their batch 
 | `coroplast` | `corrugated-polypropylene` | B5 (Foam/Board) | Coroplast → alias. Cor-X, Signflute → aliases or substitutes. |
 | `acm-dibond` | `aluminum-composite-material` | B4 (ACM) | Dibond, E-Panel, MAXmetal, Compbond, Alumalite, Acmlite all become aliases or stocked-brand variants in body. |
 | `e-panel` | (deleted; folded into `aluminum-composite-material` aliases) | B4 (ACM) | Cross-refs that point at `e-panel` get redirected to `aluminum-composite-material`. |
-| `type-ii-vinyl-wallcovering` | `commercial-vinyl-wallcovering` | B7 (Wallcovering) | "Type II" is CFFA-W-101 classification jargon → alias. Weight (13oz / 20oz / 22oz) becomes body-level variant; **Dreamscape 20oz does NOT fork into a separate entry** — captured as a heavy-tier weight variant inside `commercial-vinyl-wallcovering`. |
+| `type-ii-vinyl-wallcovering` | `commercial-wallcovering` | B7 (Wallcovering) | "Type II" is CFFA-W-101 classification jargon → alias. Weight (13oz / 20oz / 22oz) becomes body-level variant; **Dreamscape 20oz does NOT fork into a separate entry** — captured as a heavy-tier weight variant inside `commercial-wallcovering`. |
 
 ---
 
@@ -72,7 +72,7 @@ For every entry touched (new, updated, or renamed):
 | B4 | ACM + acrylic + PVC + polycarbonate | `pvc-sintra → pvc-sheet`; `acm-dibond → aluminum-composite-material`; delete `e-panel` (fold to aliases) |
 | B5 | Foam board family + Falconboard fork → `honeycomb-paperboard` | — |
 | B6 | Banners (UltraFlex family + 2037) | `18oz-blockout-banner → blockout-banner`; `13oz-scrim-banner → scrim-banner` |
-| B7 | Wallcovering — collapse `type-ii-vinyl-wallcovering` → `commercial-vinyl-wallcovering`; Dreamscape 20oz captured as heavy-tier weight variant in body (NOT a separate fork) | `type-ii-vinyl-wallcovering → commercial-vinyl-wallcovering` |
+| B7 | Wallcovering — collapse `type-ii-vinyl-wallcovering` → `commercial-wallcovering`; Dreamscape 20oz captured as heavy-tier weight variant in body (NOT a separate fork) | `type-ii-vinyl-wallcovering → commercial-wallcovering` |
 | B8 | Floor laminates non-3M + other laminates | — |
 | B9 | Specialty (Polysorb → vocab extension `acoustic_panel`; Plasticade → new a-frame product; photo paper) | — |
 | B10 | Wood + reference docs cleanup + workflow updates | — |

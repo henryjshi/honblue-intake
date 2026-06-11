@@ -119,6 +119,13 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases:
+  - JET1196
+  - JET1196-72
+stocking_status: stocked
 ---
 
 # Mesh Banner (perforated wind-permeable vinyl banner)
