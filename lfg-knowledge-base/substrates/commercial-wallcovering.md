@@ -1,6 +1,6 @@
 ---
 id: commercial-wallcovering
-display_name: Commercial Wallcovering (master — DreamScape Vinyl + Suede + Matte + Caviar / InVinci Shanghai Grass / Koroseal / UltraFlex Wallscapes; surface specializations: vinyl-smooth / suede / matte / caviar)
+display_name: "Commercial Wallcovering (master — DreamScape Vinyl + Suede + Matte + Caviar / InVinci Shanghai Grass / Koroseal / UltraFlex Wallscapes; surface specializations: vinyl-smooth / suede / matte / caviar)"
 
 # Master / specialization (sub-batch 20 introduction; P-Taxo Step 3 collapse)
 master_substrate: true
