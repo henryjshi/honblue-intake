@@ -136,6 +136,11 @@ legal_implications:
   - indoor-use-only-disclosure              # Indoor use only per PDS
   - thickness-measured-vs-marketed-disclosure # marketed "2 mil"; measured 1.65 mil — be honest with customers about actual gauge
   - permanent-adhesive-removal-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # FLEXcon JETbond UVJ210

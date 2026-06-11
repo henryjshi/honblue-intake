@@ -140,6 +140,12 @@ legal_implications:
   - two-year-outdoor-durability-disclosure       # up to 2 yr outdoor — installation-condition dependent
   - chemical-resistance-scope-disclosure         # chemical resistance list is specific; off-list chemicals not covered
   - shelf-life-storage-condition-clause          # 1 year shelf life IS conditional on proper storage
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET0536
+stocking_status: stocked
 ---
 
 # Legacy Polycarbonate 10 Mil Velvet Laminate

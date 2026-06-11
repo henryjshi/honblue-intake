@@ -149,7 +149,7 @@ typical_compositions:
     substrates:
       - id: clearshield-wall-armor
         role: liquid_protective_coating (applied via Marabu StarLam 1600R for Type II Certified Solution)
-      - id: commercial-vinyl-wallcovering
+      - id: commercial-wallcovering
         role: compatible_underlying_substrate (DreamScape Matte / Suede)
       - id: non-woven-wallcovering
         role: compatible_underlying_substrate (DreamScape Terralon)
@@ -301,7 +301,7 @@ Protective coating / film system for heavy-traffic indoor commercial walls — s
 - Substrates:
   - `clearshield-wall-armor` — liquid Type II Certified coating
   - `3m-8991-protection-film` — polyester hardcoat film alternative
-  - `commercial-vinyl-wallcovering` / `non-woven-wallcovering` / `peel-and-stick-wallcovering` — compatible underlying substrates per Wall Armor product info
+  - `commercial-wallcovering` / `non-woven-wallcovering` / `peel-and-stick-wallcovering` — compatible underlying substrates per Wall Armor product info
 - Workflows:
   - `prepress-file-prep`, `laminate-roll-overlaminate`
   - `liquid-coating-application` workflow NOT YET DRAFTED (flagged for P4)

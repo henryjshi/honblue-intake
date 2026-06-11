@@ -15,7 +15,7 @@ default_outsource_partners: []
 
 # Product intake fields (sub-batch 25)
 eligible_substrates:
-  - id: commercial-vinyl-wallcovering  # DreamScape Suede surface variant
+  - id: commercial-wallcovering  # DreamScape Suede surface variant
     tier: premium
     use_context: indoor_permanent
     notes: "DreamScape premium wallcovering for fine-art reproduction"

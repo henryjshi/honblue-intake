@@ -154,6 +154,13 @@ legal_implications:
   - wet-application-disclosure             # IJ8150 is wet-application preferred (distinct from 8170 dry-only)
   - regulated-vehicle-window-exclusion     # NOT for any regulated vehicle window
   - removability-warranty-period-clause    # "removable without heat for the Warranty Period from recommended substrates"
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: print_film
+legacy_sku_aliases:
+  - JET1160
+  - JET1161
+stocking_status: stocked
 ---
 
 # 3M Scotchcal Clear View Graphic Film IJ8150 (optically clear cast film)

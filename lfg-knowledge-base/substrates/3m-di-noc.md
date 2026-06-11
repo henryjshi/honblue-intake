@@ -111,6 +111,11 @@ legal_implications:
   - surface-prep-required-disclosure        # surface must be smooth, clean, well-prepared for adhesion
   - removal-substrate-condition-disclosure  # heat-assisted removal; substrate condition affects clean removal
   - specialty-variant-shorter-life-disclosure  # Metallic / High Gloss / Abrasion Resistant variants have 5-year (not 10) interior warranty
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: print_film
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # 3M DI-NOC Architectural Finishes

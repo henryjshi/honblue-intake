@@ -52,7 +52,18 @@ eligible_substrates:
     tier: specialty
     use_context: indoor_permanent
     notes: "Non-PVC; GREENGUARD; specifier-driven projects"
-
+  - id: 3m-ij180mc-10lse
+    tier: specialty
+    use_context: outdoor_permanent
+    notes: "Low-surface-energy high-tack cast — for rough exterior surfaces (brick, stucco, masonry)"
+  - id: 3m-8524-rough-surface-lam
+    tier: specialty
+    use_context: outdoor_permanent
+    notes: "Rough-surface overlaminate paired with IJ8624 / IJ180mC-10LSE for textured exterior installs"
+  - id: 3m-ij8624
+    tier: specialty
+    use_context: outdoor_permanent
+    notes: "Rough-surface print film — pairs with 8524 lam"
 size_constraints:
   max_unsemmed_in: 54 x roll-length
   seaming_required_above: 54_width
@@ -578,6 +589,35 @@ typical_compositions:
       - 3m_mcs
 
 # ===== Legal implications =====
+  - name: Rough-Surface Exterior Wall Graphic (brick / stucco / concrete masonry)
+    use_context: outdoor_permanent
+    description: Exterior wall graphic on textured masonry — brick, stucco, concrete, painted concrete block. Standard wall vinyls fail on textured surfaces (lift, bubble, lam release). Uses rough-surface print film + matched lam (3M IJ8624 + 8524 standard pairing OR IJ180mC-10LSE high-tack for low-surface-energy substrates). Distinct install discipline: rivet-roller + heat-set + extended dwell.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: 3m-ij8624
+        role: print_film (rough-surface cast)
+      - id: 3m-8524-rough-surface-lam
+        role: overlaminate (rough-surface matched lam)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+      - id: laminate-roll-overlaminate
+        role: finish
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: wall-window-graphic-install
+        role: install (rivet-roller + heat-set discipline)
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: high_touch
+    certifications:
+      - 3m_mcs
+
 legal_implications:
   - surface-condition-disclaimer            # Customer-side wall preparation is recurring scope challenge; "the wall is ready" means different things to customer and installer
   - fresh-paint-cure-disclosure             # Fresh paint (under 30 days cure) causes adhesion failures; coordination with painter required

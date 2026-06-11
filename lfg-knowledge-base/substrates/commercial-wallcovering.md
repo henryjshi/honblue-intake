@@ -1,6 +1,27 @@
 ---
-id: commercial-vinyl-wallcovering
-display_name: Commercial Vinyl Wallcovering (DreamScape, InVinci Shanghai Grass, Koroseal, UltraFlex Wallscapes and other CFFA Type II / CCC-W-408D Type II variants)
+id: commercial-wallcovering
+display_name: Commercial Wallcovering (master — DreamScape Vinyl + Suede + Matte + Caviar / InVinci Shanghai Grass / Koroseal / UltraFlex Wallscapes; surface specializations: vinyl-smooth / suede / matte / caviar)
+
+# Master / specialization (sub-batch 20 introduction; P-Taxo Step 3 collapse)
+master_substrate: true
+specialization_of:
+surface_specializations:
+  - id: vinyl-smooth         # DreamScape Vinyl 20oz Type II standard smooth-emboss commercial workhorse
+    surface: smooth_emboss
+    grade: standard
+    notes: "Standard CCC-W-408D Type II commercial-grade — hospitality corridors / guest rooms / TI corporate (default specialization)"
+  - id: dreamscape-suede     # specialty suede texture — see substrates/dreamscape-suede.md (own entry, master-pointer back)
+    surface: matte_suede
+    grade: specialty
+    notes: "Peel-and-stick + paste-the-wall variants; shop.honblue.com B2C SKU; folded as specialization in P-Taxo Step 3"
+  - id: matte                # DreamScape Matte
+    surface: matte
+    grade: standard
+    notes: "Matte finish vinyl wallcovering variant"
+  - id: caviar               # DreamScape Caviar textured aesthetic
+    surface: textured_caviar
+    grade: specialty
+    notes: "Caviar textured aesthetic variant — shop.honblue.com B2C SKU"
 manufacturer: multiple (DreamScape — DreamScape Vinyl + Suede + Matte; InVinci surfaces — ING-0009 Shanghai Grass; Koroseal; Wolf-Gordon; Levey Wallcoverings; UltraFlex — Wallscapes; others)
 substrate_category: wallcovering
 environment: [indoor]
@@ -58,6 +79,8 @@ last_verified: 2026-05-29
 last_verified_by: Henry (B7 rename + rewrite from DreamScape Type II 20 oz Specification Sheet + DreamScape Architect's Spec + InVinci Shanghai Grass)
 
 aliases:
+  - commercial vinyl wallcovering  # legacy display name pre-P-Taxo Step 3 collapse
+  - commercial-vinyl-wallcovering  # legacy KB ID alias pre-P-Taxo Step 3 (kept for ext. ref. resolvability)
   - Type II wallcovering           # CFFA-W-101 / CCC-W-408D Type II classification (Phase 1A canonical)
   - Type II vinyl wallcovering
   - Type III wallcovering          # heavier 22+oz tier — covered in body discussion
@@ -165,6 +188,12 @@ legal_implications:
   - install-temperature-and-humidity-clause     # DreamScape Arch Spec: walls 65°F+ for 4 days before, throughout, and 4-7 days after install
   - five-year-warranty-disclosure               # 5-year manufacturer warranty against defects — separate from install workmanship warranty
   - brand-stock-pattern-vs-custom-print-clause  # stock pattern vs custom HP Latex print are different lead times and approval flows
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases:
+  - JET1201-2
+stocking_status: stocked
 ---
 
 # Type II Commercial Vinyl Wallcovering (CCC-W-408D Type II, scrim-backed)

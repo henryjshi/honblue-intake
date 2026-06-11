@@ -59,6 +59,11 @@ substitute_notes: |
   prevent broken cross-references during product-entry migration.
 
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases: []
+stocking_status: stocked
 ---
 
 # Acrylic Sheet (UMBRELLA — see split entries)

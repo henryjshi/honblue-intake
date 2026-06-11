@@ -28,9 +28,10 @@ confidence_notes: |
   (6) Hawaii-specific install considerations (anchoring in volcanic soil, hurricane bracing,
       seismic considerations)
   RECOMMEND: confirm crew structure and install protocols with install lead.
+  P2 refresh (2026-06-10): aligned with P-Taxo Step 4 substrates + P8 new products (anti-graffiti-wrap, interpretive-panel, channel-letters, lightbox-cabinet-sign, monument-sign). Rigid sign install crew is the primary labor for face-mount work on these products; outsourced fab is upstream.
 status: draft
-last_verified: 2026-05-27
-last_verified_by: Henry (Phase 1A draft from industry-standard rigid sign install practice)
+last_verified: 2026-06-10
+last_verified_by: Henry (P2 refresh — P-Taxo Step 4 + P8 alignment)
 
 typical_duration_band:
   small_job: 1-3 hours (single small flat sign, single ADA sign, simple wayfinding panel)
@@ -73,6 +74,10 @@ typical_applications:
   - ada-signage
   - wayfinding-system
   - backlit-signage
+  - monument-sign
+  - channel-letters
+  - lightbox-cabinet-sign
+  - interpretive-panel
   # - monument-sign  # future product; vocab subtype monument_sign exists, no entry yet
 
 complexity: custom

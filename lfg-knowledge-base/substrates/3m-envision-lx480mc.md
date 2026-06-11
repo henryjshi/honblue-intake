@@ -109,6 +109,11 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: print_film
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # 3M Envision Print Wrap Film LX480mC / SV480mC (non-PVC cast film)

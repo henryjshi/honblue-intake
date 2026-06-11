@@ -116,6 +116,13 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases:
+  - JET1149-01C
+  - JET1149-01W
+stocking_status: stocked
 ---
 
 # Peel-and-Stick Wallcovering (self-adhesive; DIY-friendly; short-cycle commercial)
@@ -206,7 +213,7 @@ Lead time: 3-10 business days for custom-print; longer for stock-pattern shipped
 - Labor: `wallcovering-install` (commercial install); customer-side install also common
 - Applications: `wallpaper-b2b` (primary)
 - Substrate alternatives:
-  - `commercial-vinyl-wallcovering` — durable commercial paste-applied
+  - `commercial-wallcovering` — durable commercial paste-applied
   - `non-woven-wallcovering` — premium paste-the-wall
   - `3m-ij180mc-10ur` — ultra-removable cast vinyl (graphic-style alternative)
 - Adjacent applications:

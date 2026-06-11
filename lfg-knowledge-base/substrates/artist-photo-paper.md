@@ -185,6 +185,11 @@ legal_implications:
   - one-year-shelf-life-storage-condition       # 1-year shelf life conditional on 50% RH / 50-77°F storage
   - climate-controlled-storage-disclosure       # Hawaii ambient may exceed 50% RH — climate-controlled storage required to preserve shelf life
   - lamination-optional-disclosure              # Lamination is optional but customer expectation should set on bare paper service life
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: paper_media
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # Artist Photo Paper 230g

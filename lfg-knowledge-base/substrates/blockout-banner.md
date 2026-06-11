@@ -134,6 +134,13 @@ legal_implications:
   - flame-resistance-jurisdiction-disclosure  # NFPA701 / Title 19 / CSFM / ASTM E84 / B1 may be required per venue / jurisdiction
   - blockout-opacity-warranty-clause          # opacity claim (100% for Legacy 2037) is the defining product spec
   - banner-finishing-scope-clause             # grommets / hemming / pole-pocket fabrication is separate scope from substrate
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases:
+  - JET1230
+  - JET1235
+stocking_status: stocked
 ---
 
 # 18oz Blockout Banner (heavy-duty double-sided opaque vinyl banner)

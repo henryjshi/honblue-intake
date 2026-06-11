@@ -54,7 +54,7 @@ suitable_use_contexts:
   - indoor_high_traffic
 
 typical_paired_substrates:
-  - commercial-vinyl-wallcovering
+  - commercial-wallcovering
   - non-woven-wallcovering
   - antimicrobial-wallcovering
   - textile-wallcovering
@@ -89,7 +89,12 @@ environment_constraints:
   surface_prep: primer-sealed gypsum or properly sized plaster; per-substrate spec sheet
 
 certifications:
-  - GREENGUARD Gold (PRO-880 / PRO-838)
+  - greenguard Gold (PRO-880 / PRO-838)
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: adhesive_system
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # Roman Wallcovering Adhesives (PRO-880 / PRO-838 / PRO-999)
@@ -116,7 +121,7 @@ Each Roman adhesive has a recommended primer pairing per substrate type. Install
 
 ## Related entries
 
-- Wallcovering substrates that use these adhesives: `commercial-vinyl-wallcovering`, `non-woven-wallcovering`, `antimicrobial-wallcovering`, `textile-wallcovering`
+- Wallcovering substrates that use these adhesives: `commercial-wallcovering`, `non-woven-wallcovering`, `antimicrobial-wallcovering`, `textile-wallcovering`
 - Install labor: `wallcovering-install`
 - Products that compose with these adhesives: `wallpaper-b2b`, `dry-erase-wall-system`
 

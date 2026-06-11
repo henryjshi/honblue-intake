@@ -20,7 +20,7 @@ confidence_notes: |
   **B7 NOTE**: InVinci ING-0009 Shanghai Grass spec sheet in HONBLUE folder describes a
   "high-performance Type II vinyl for wide-format digital printing" with grasscloth aesthetic
   — that's a VINYL product with grasscloth LOOK, NOT a true textile/natural-fiber wallcovering.
-  Per chemistry, InVinci Shanghai Grass folds as alias on `commercial-vinyl-wallcovering`
+  Per chemistry, InVinci Shanghai Grass folds as alias on `commercial-wallcovering`
   (NOT on this entry). This textile-wallcovering entry covers TRUE natural-fiber and woven
   textile products (Phillip Jeffries grasscloth, sisal, jute, silk, linen). Real grasscloth
   vs vinyl-look-grasscloth is a meaningful customer-facing distinction.
@@ -86,7 +86,7 @@ substitute_substrates:
     - other premium textile brands at equivalent fiber/spec
   acceptable_substitute:
     - non-woven-wallcovering (modern non-woven with textile-look pattern; lower cost; easier install)
-    - commercial-vinyl-wallcovering (vinyl with textile-emboss face; cleanable; lower cost)
+    - commercial-wallcovering (vinyl with textile-emboss face; cleanable; lower cost)
   emergency_substitute:
     - none — textile spec is called out by designer for aesthetic reason; substitution is design change
 substitute_notes: |
@@ -105,6 +105,12 @@ division: lfg
 #   permit-responsibility, ada-compliance-disclaimer, electrical-scope-split,
 #   carrier-liability-passthrough, force-majeure-hawaii, customer-art-ip-indemnification
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases:
+  - JET1201-3
+stocking_status: stocked
 ---
 
 # Textile Wallcovering (woven/fabric wallcoverings — grasscloth, linen, silk, premium)
@@ -189,7 +195,7 @@ Lead time: 4-8 weeks for premium brand textile (mainland supplier; some product 
 - Applications: `wallpaper-b2b` (primary)
 - Substrate alternatives:
   - `non-woven-wallcovering` — modern non-woven with textile-look pattern (lower cost simulation)
-  - `commercial-vinyl-wallcovering` — vinyl with embossed textile face (lower cost simulation)
+  - `commercial-wallcovering` — vinyl with embossed textile face (lower cost simulation)
 - Outsource partner / supplier: Phillip Jeffries trade account (or via specifier-side dealer relationship)
 
 ## Notes and history

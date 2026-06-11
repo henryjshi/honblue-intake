@@ -194,6 +194,12 @@ legal_implications:
   - acoustic-performance-mount-dependent-disclosure  # Acoustic ratings tested on Type A Mounting (directly on floor); other mount methods may yield different performance
   - graphic-wrap-acoustic-impact-disclosure    # Wrapping a printed face graphic over the panel may modify the acoustic performance — material-dependent; verify with customer expectation
   - color-availability-special-order-clause    # Additional colors available on special order — lead time / minimum quantity may apply
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases:
+  - JET0122
+stocking_status: stocked
 ---
 
 # Polysorb Acoustic Panel

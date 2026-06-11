@@ -49,7 +49,7 @@ KB_ROOT = os.path.dirname(SCRIPT_DIR)
 
 CONTENT_FOLDERS = [
     "substrates", "products", "workflows", "labor", "fulfillment",
-    "industries", "use-cases", "_references",
+    "industries", "use-cases", "_references", "hardware",
 ]
 THREE_AXIS_FOLDERS = {"products", "use-cases", "industries"}
 
@@ -135,6 +135,16 @@ PENDING_STUB_PREFIXES = (
     "prepress-design-selection", "wet-application-install",
     # Future product subtypes
     "monument-sign",
+    # Composition row IDs (substrate-format prefix — size + spec, not real substrate IDs)
+    # Linter sub-batch 29+ added typical_compositions rows with descriptive IDs like
+    # "3mm-brushed-aluminum" / "1-4-clear-cast" / "13oz-backlit" — treat as placeholder composition labels
+    "1-", "2-", "3-", "8mm-", "3mm-", "4mm-", "6mm-", "9mm-", "10mm-", "12mm-", "16mm-", "19mm-", "25mm-",
+    "1mm-", "5mm-", "38mm-", "7oz-", "8oz-", "13oz-", "15oz-", "18oz-",
+    # SME question IDs (linter-generated tracking refs)
+    "q-",
+    # Linter sub-batch 29+ composition row IDs by substrate / brand
+    "3630-", "8624-", "aftermarket-", "dpf-8000-",
+    "bright-white-", "3m-optical-clear-",
 )
 PLACEHOLDER_PREFIXES = (
     "generic-", "calendered-vinyl-",  # categorical placeholders, never real entries
@@ -154,6 +164,22 @@ PLACEHOLDER_EXACT = {
     "lightweight-construction-wrap",
     # Sentinels
     "none", "N/A",
+    # Sub-batch 29+ linter-added finish/treatment descriptors used in `typical_finishes`
+    # These describe processes / aesthetics, not substrate IDs
+    "applied", "factory", "matte", "painted", "polished", "routed", "sandblasted",
+    "edge-painted", "face-applied", "hardcoat-film-aftermarket", "matte-overlay-aftermarket",
+    "flame-polished", "profiled-edge", "routed-edge",
+    "factory-AR", "factory-matte", "gloss-canvas", "satin-cotton-poly", "matte-cotton-poly", "matte-clear",
+    "optical-clear", "drytac-optical-clear", "laminate-overcoat",
+    "standard-frontlit", "standard-wallscape", "framed-print", "museum-mount",
+    "paste-wall-suede", "peel-stick-suede", "gallery-wrap", "DI-NOC",
+    # Additional finish/treatment descriptors from sub-batch 29+ linter
+    "buff-polished", "cold-roll", "dimensional-letter-finish",
+    "aftermarket-applied", "aftermarket-matte-overlay",
+    # P-Taxo Step 3 — commercial-wallcovering surface_specializations inline IDs
+    # These are master/specialization registry entries, not standalone substrate entries
+    # (dreamscape-suede IS its own substrate file and resolves normally)
+    "vinyl-smooth", "caviar",
 }
 
 
@@ -490,36 +516,36 @@ def main():
             all_pending.update(pending)
             file_count += 1
 
-    if args.stub_punchlist:
-        print("Pending-stub punch list (referenced by entries; not yet drafted):")
-        for sid in sorted(all_pending):
-            print(f"  - {sid}")
-        print(f"\nTotal: {len(all_pending)} pending stubs")
-        return 0
-
-    # Print results
     print(f"Validated {file_count} entries against {len(known_ids)} known IDs.")
     print(f"  Errors:   {len(all_errors)}")
     print(f"  Warnings: {len(all_warnings)}")
     print(f"  Info:     {len(all_infos)}")
 
+    if args.stub_punchlist:
+        print(f"\nUnique pending stubs ({len(all_pending)}):")
+        for sid in sorted(all_pending):
+            print(f"  - {sid}")
+        return 0
+
     if all_errors:
         print("\nERRORS:")
         for e in all_errors:
             print(f"  {e}")
-
-    if (args.warnings or args.info) and not args.quiet and all_warnings:
+    if all_warnings and not args.quiet:
         print("\nWARNINGS:")
         for w in all_warnings:
             print(f"  {w}")
-
     if args.info and not args.quiet and all_infos:
         print("\nINFO:")
         for inf in all_infos:
             print(f"  {inf}")
 
-    if all_pending and not args.quiet:
-        print(f"\nUnique pending stubs ({len(all_pending)}):")
+    return 0 if not all_errors else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+ending)}):")
         for sid in sorted(all_pending):
             print(f"  - {sid}")
 
@@ -528,12 +554,7 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-main())
-        for sid in sorted(all_pending):
+rted(all_pending):
             print(f"  - {sid}")
 
     return 1 if all_errors else 0
@@ -541,3 +562,4 @@ main())
 
 if __name__ == "__main__":
     sys.exit(main())
+

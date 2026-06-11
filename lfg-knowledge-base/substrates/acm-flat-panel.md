@@ -139,6 +139,13 @@ source_documents:
 legal_implications:
   - brand-specification-disclosure
   - paint-finish-disclosure  # painted ACM may show face-paint variation with substitution
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0128
+  - JET0129
+stocking_status: stocked
 ---
 
 # ACM — Flat Panel (standard 3mm / 4mm exterior workhorse)

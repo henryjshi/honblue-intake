@@ -175,6 +175,11 @@ legal_implications:
   - uv-protection-ink-system-disclosure          # UV absorbers protect dye/pigment inks; non-UV-protected substrates outside Print Guard family may yellow
   - floor-graphic-slip-rating-not-quantified     # Floor Guard's "slip-resistant surface" claim is qualitative in this PDS; consult separate Floor Guard PDS for slip rating values if required
   - permanent-adhesive-removal-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # SEAL Print Guard + Floor Guard (Heat-Set Laminating Films)

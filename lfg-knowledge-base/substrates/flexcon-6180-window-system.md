@@ -186,6 +186,11 @@ legal_implications:
   - drying-powder-adhesion-disclosure         # Drying powder compromises mounting-film adhesion — conventional offset workflow constraint
   - uv-varnish-adhesion-disclosure            # UV varnish on printed side prevents mounting-film bond — UV offset workflow constraint
   - one-year-exterior-life-disclosure         # 6180 base film: up to 1 year exterior expected life
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # FLEXcon FLEXmark 6180 + FLEXmount SELECT DF492211 (Two-Part Window System)

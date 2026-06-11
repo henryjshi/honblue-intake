@@ -168,6 +168,11 @@ legal_implications:
   - mcs-warranty-incompatibility-disclosure         # DPF 8000 is NOT MCS-eligible; substituting from 3M MCS chain drops coverage
   - surface-condition-disclaimer                    # approved on PE / PP / ABS / masonry / textured — outside this list not warranted
   - cold-temperature-application-capability         # cold-temperature application is in scope per bulletin — distinct from most premium vinyl
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # Arlon DPF 8000 / Avery DPF 8000 — Hard-to-Stick Surface Vinyl

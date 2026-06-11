@@ -35,7 +35,14 @@ eligible_substrates:
     tier: specialty
     use_context: outdoor_permanent
     notes: "Non-PVC cast; GREENGUARD Gold; sustainability-driven buyers"
-
+  - id: 3m-ij280cv4
+    tier: premium
+    use_context: fleet
+    notes: "Premium 4-mil cast — newer-gen successor to IJ180Cv3 with improved conformability"
+  - id: 3m-8428
+    tier: premium
+    use_context: fleet
+    notes: "Premium gloss cast lam — paired with IJ280cv4 / IJ180Cv3 per 3M MCS warranty matrix"
 size_constraints:
   max_unsemmed_in: 54 x roll-length per panel
   seaming_required_above: panel_joints_per_vehicle
@@ -305,6 +312,37 @@ typical_compositions:
       - 3m_mcs
 
 # ===== Legal implications =====
+  - name: Premium Fleet Wrap (brand-standard upgrade)
+    use_context: fleet
+    description: Premium tier fleet wrap using newer-generation 3M cast vinyl (IJ280cv4) + matched lam (8428). For fleet customers with brand-standard upgrade programs requiring the highest spec — improved conformability over rivets / channels, 8-10 year outdoor service life under 3M MCS warranty. Material cost premium over standard IJ180Cv3 — quote separately.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: 3m-ij280cv4
+        role: print_film
+      - id: 3m-8428
+        role: overlaminate
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+      - id: laminate-roll-overlaminate
+        role: finish
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+      - id: vehicle-wrap-install-full-2-person
+        role: install
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: high_touch
+    certifications:
+      - 3m_mcs
+
 legal_implications:
   - mcs-warranty-substitution-disclosure        # MCS warranty requires all 3M components; substituting laminate / ink voids MCS
   - mcs-zone-2-hawaii-warranty-disclosure       # Hawaii is MCS Zone 2 per Feb 2020 bulletin (Phase 1A correction); warranty period adjustment vs Zone 1 mainland

@@ -110,6 +110,12 @@ legal_implications:
   - pavement-pedestrian-only-disclosure     # NOT for vehicle traffic, NOT for heavy equipment
   - matched-pairing-required-with-3662      # 3647 is purpose-built for the Scotchprint Pavement system
   - mcs-substitution-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET1221
+stocking_status: stocked
 ---
 
 # 3M Scotchcal Matte Overlaminate 3647

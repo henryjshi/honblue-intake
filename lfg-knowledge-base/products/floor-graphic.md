@@ -27,7 +27,10 @@ eligible_substrates:
     tier: standard
     use_context: indoor_permanent
     notes: "REQUIRED — UL410-rated luster floor laminate"
-
+  - id: jessup-texwalk-floor-graphic
+    tier: standard
+    use_context: indoor_temporary
+    notes: "No-adhesive printable fabric floor graphic — reverse-print discipline; tradeshow / event"
 size_constraints:
   max_unsemmed_in: 54 x roll-length
   seaming_required_above: 54_width
@@ -407,6 +410,31 @@ typical_compositions:
       - astm_slip_resistant (for landing surfaces only)
 
 # ===== Legal implications =====
+  - name: No-Adhesive Fabric Floor Graphic (TexWalk)
+    use_context: indoor_temporary
+    description: Printable fabric floor graphic with no adhesive — uses gauge weight + texture for placement. Reverse-print at prepress (image is on the underside; readable through fabric). Common for tradeshow booths, event floors, retail temporary directional. Removable + reusable. Distinct from adhesive-back floor decals.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: jessup-texwalk-floor-graphic
+        role: print_substrate (no-adhesive fabric)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress (reverse-print orientation)
+      - id: latex-print-hp-latex
+        role: print
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: floor-graphic-install
+        role: install (no-adhesive placement discipline)
+    fulfillment:
+      - id: install-fulfillment-oahu
+      - id: will-call-oahu
+    durability_expectation: short
+    complexity: standard
+    certifications: []
+
 legal_implications:
   - slip-rating-jurisdictional-disclosure       # Six different slip rating standards available (UL 4R14 / UL 410 / EN 13036-4 / DIN 51130 / AS/NZS 4586 / ANSI B101.3 / ASTM D-2047) — verify project jurisdiction code path BEFORE specifying
   - warranty-path-elicitation-required-clause   # Six NON-INTERCHANGEABLE warranty paths (3M MCS / Drytac paired / Legacy multi-standard / Drytac premium long-life / Jessup reusable / SEAL UL 410) — sales conversation must elicit customer preference + jurisdiction code path

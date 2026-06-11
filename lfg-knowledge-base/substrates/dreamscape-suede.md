@@ -1,8 +1,12 @@
 ---
 id: dreamscape-suede
-display_name: DreamScape Suede (peel-and-stick specialty suede wallcovering)
+display_name: DreamScape Suede (specialty suede surface specialization of commercial-wallcovering — peel-and-stick + paste-the-wall variants)
 manufacturer: DreamScape
 substrate_category: wallcovering
+
+# Master / specialization (P-Taxo Step 3 — folded under commercial-wallcovering Option B)
+master_substrate: false
+specialization_of: commercial-wallcovering
 environment: [indoor]
 durability_class: long
 source_type: manufacturer_stated
@@ -84,7 +88,7 @@ substitute_substrates:
   direct_equivalent: []
   acceptable_substitute:
     - peel-and-stick-wallcovering  # generic peel-and-stick family
-    - commercial-vinyl-wallcovering  # if vinyl Type II is acceptable substitute
+    - commercial-wallcovering  # master entry — if vinyl-smooth Type II is acceptable substitute
     - textile-wallcovering  # premium textile-aesthetic alternative
   emergency_substitute: []
 
@@ -99,6 +103,11 @@ source_documents:
 legal_implications:
   - texture-substitution-disclosure
   - cleaning-protocol-disclosure  # suede is vulnerable to abrasion + staining
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: wallcovering
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # DreamScape Suede

@@ -142,6 +142,11 @@ legal_implications:
   - hb-warranty-limitation-clause           # HB obligation limited to replacement of defective product per PDB warranty text
   - wet-application-not-recommended         # wet application causes adhesive clouding — dry application only
   - service-life-environment-dependent      # service life "subject to use, maintenance and environment" — not a fixed figure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # HB Dry Erase Film

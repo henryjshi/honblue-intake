@@ -106,6 +106,12 @@ legal_implications:
   - solvent-stress-disclosure               # PC has chemical sensitivities different from acrylic; cleaning agents and printing inks must be PC-compatible
   - uv-yellowing-disclosure                 # uncoated standard-grade Lexan 9034 yellows under prolonged UV; UV-stabilized variants exist (Lexan Margard, Lexan XL10)
   - ul-classification-disclosure            # UL listing applies to specific grade and thickness; substitute outside listing breaks claim
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0145
+stocking_status: stocked
 ---
 
 # Polycarbonate (Lexan, Makrolon — impact-resistant clear plastic)

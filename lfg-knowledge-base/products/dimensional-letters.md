@@ -35,7 +35,10 @@ eligible_substrates:
     tier: specialty
     use_context: indoor_permanent
     notes: "Architectural / custom dimensional"
-
+  - id: psa-velvet-polycarbonate
+    tier: specialty
+    use_context: indoor_permanent
+    notes: "Velvet tactile finish for premium dimensional letter face — donor walls / executive signage"
 size_constraints:
   max_unsemmed_in: Per-letter; routed on CNC up to bed size
   seaming_required_above: N/A
@@ -271,6 +274,36 @@ typical_compositions:
     certifications: []
 
 # ===== Legal implications =====
+  - name: Premium Tactile Dimensional Letter (velvet finish)
+    use_context: indoor_permanent
+    description: Dimensional letter with premium tactile velvet finish on letter face. Donor walls, executive signage, premium hospitality lobby logos. Pairs PSA velvet polycarbonate face overlay with CNC-routed acrylic or PVC letter blanks.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: psa-velvet-polycarbonate
+        role: face_overlay
+      - id: acrylic-flat-panel
+        role: letter_blank (CNC-routed)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: cnc-router-fabricate
+        role: fabricate (letter contour)
+      - id: laminate-roll-overlaminate
+        role: finish (velvet PSA application to letter face)
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+      - id: rigid-sign-install
+        role: install
+    fulfillment:
+      - id: install-fulfillment-oahu
+    durability_expectation: long
+    complexity: high_touch
+    certifications: []
+
 legal_implications:
   - electrical-scope-split-clause               # Channel letter electrical wiring is licensed-electrician scope; HONBLUE provides letter / face / interior films / LED specifications, customer / GC arranges electrical install per local code
   - permit-responsibility-clause                # Exterior building identification typically requires sign permit; permit responsibility (customer vs HONBLUE) needs explicit scope

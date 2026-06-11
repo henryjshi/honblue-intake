@@ -128,6 +128,12 @@ legal_implications:
   - dry-erase-marker-compatibility-disclosure   # SEAL Write is dry-erase marker compatible; permanent marker damages the surface (use only dry-erase markers)
   - no-uv-absorbers-outdoor-disclosure          # SEAL Write does NOT include UV absorbers per spec table — indoor use only
   - permanent-adhesive-removal-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET0786
+stocking_status: stocked
 ---
 
 # SEAL Write Dry-Erase Laminating Film

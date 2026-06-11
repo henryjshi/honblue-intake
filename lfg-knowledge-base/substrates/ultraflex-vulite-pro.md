@@ -91,6 +91,12 @@ source_documents:
 
 legal_implications:
   - backlit-spec-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases:
+  - JET1169
+stocking_status: stocked
 ---
 
 # UltraFlex Vulite Pro

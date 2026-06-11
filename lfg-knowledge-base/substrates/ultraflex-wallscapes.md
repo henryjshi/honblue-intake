@@ -84,6 +84,14 @@ source_documents:
   - Material Spec Sheets/Ultraflex Wallscapes-Application.pdf
 
 legal_implications: []
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases:
+  - JET1201-1
+  - JET1201-02
+  - JET1201-2
+stocking_status: stocked
 ---
 
 # UltraFlex Wallscapes

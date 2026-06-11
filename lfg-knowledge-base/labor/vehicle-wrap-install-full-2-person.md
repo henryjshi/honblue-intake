@@ -24,9 +24,10 @@ confidence_notes: |
   (4) HONBLUE's after-photo / before-photo documentation standard
   (5) HONBLUE's actual install duration data by vehicle type (vs. industry-standard bands)
   RECOMMEND: confirm certification status, crew structure, and HONBLUE-specific install procedures with install lead.
+  P2 refresh (2026-06-10): aligned with P-Taxo Step 4 substrate additions (3M IJ280cv4 premium wrap film + 8428 paired lam) and P8 product fleet-wrap premium-tier composition. anti-graffiti-wrap install reuses vehicle-wrap crew discipline for the multi-panel transit shelter composition.
 status: draft
-last_verified: 2026-05-27
-last_verified_by: Henry (Phase 1A revised draft — needs install lead review for honblue_standard layer)
+last_verified: 2026-06-10
+last_verified_by: Henry (P2 refresh — P-Taxo Step 4 + P8 alignment)
 
 typical_duration_band:
   small_job: N/A (use partial-wrap or decal entry for spot work)
@@ -62,6 +63,7 @@ typical_workflows:
 
 typical_applications:
   - fleet-wrap
+  - anti-graffiti-wrap
 
 complexity: custom
 division: lfg

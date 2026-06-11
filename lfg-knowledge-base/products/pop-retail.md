@@ -35,7 +35,18 @@ eligible_substrates:
     tier: specialty
     use_context: indoor_permanent
     notes: "Premium endcap / magnetic POP"
-
+  - id: tango-sbs-coated-board
+    tier: budget
+    use_context: indoor_temporary
+    notes: "24pt coated paperboard for shelf talkers / hangtags / counter signs / dump bin wraps"
+  - id: briteline-im2201-calendered-matte-vinyl
+    tier: budget
+    use_context: indoor_temporary
+    notes: "Promo-grade calendered matte adhesive vinyl for short-cycle POP decals"
+  - id: gatorfoam
+    tier: standard
+    use_context: indoor_permanent
+    notes: "Warp-resistant extruded polystyrene rigid board for counter risers / endcap displays / dump bin sides"
 size_constraints:
   max_unsemmed_in: 48 x 96 (R2000 flatbed bed)
   seaming_required_above: 48_or_96
@@ -326,6 +337,116 @@ typical_compositions:
     certifications: []
 
 # ===== Legal implications =====
+  - name: Shelf Talker / Shelf Strip
+    use_context: pop_retail
+    description: Coated paperboard or thin vinyl strip mounted to retail shelf edge — typically 1.25" × 7" to 12". Includes pricing callouts, "new", "sale", "as seen on TV" badges. High-volume, short-cycle, multi-SKU per program.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: tango-sbs-coated-board
+        role: print_substrate (24pt SBS)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: flatbed-print-hp-r2000
+        role: print
+      - id: zund-contour-cut
+        role: cut
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: short
+    complexity: standard
+    certifications: []
+
+  - name: Hangtag / Product Tag
+    use_context: pop_retail
+    description: Coated paperboard product hangtag — 2" × 3" to 4" × 6" common. Hole-punched for string / fastener. Brand + price + product info. Common for boutique retail, gift shops, apparel.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: tango-sbs-coated-board
+        role: print_substrate
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: flatbed-print-hp-r2000
+        role: print
+      - id: zund-contour-cut
+        role: cut (contour + hole-punch)
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: short
+    complexity: standard
+    certifications: []
+
+  - name: Dump Bin / Counter Display
+    use_context: pop_retail
+    description: Freestanding floor dump bin or counter-top display — rigid foam sides + printed wrap. Used for impulse-buy seasonal product staging at end-aisle or checkout. Custom sized to product.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: gatorfoam
+        role: structural_panel (warp-resistant; routable for tabs/slots)
+      - id: briteline-im2201-calendered-matte-vinyl
+        role: print_wrap (adhesive vinyl applied to foam sides)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+      - id: cnc-router-fabricate
+        role: fabricate (foam sides + bottom)
+      - id: mount-rigid-to-substrate
+        role: mount (vinyl wrap to foam)
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: short
+    complexity: standard
+    certifications: []
+
+  - name: Counter Mat / Register Topper
+    use_context: pop_retail
+    description: Printed counter mat for retail checkout — branded background, price callouts, loyalty program promotion. Wipe-clean surface.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: briteline-im2201-calendered-matte-vinyl
+        role: print_film (laminated for wipe-clean)
+      - id: 3m-8520-laminate
+        role: overlaminate (matte, wipe-clean)
+    workflows:
+      - id: prepress-file-prep
+        role: prepress
+      - id: latex-print-hp-latex
+        role: print
+      - id: laminate-roll-overlaminate
+        role: finish
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: short
+    complexity: standard
+    certifications: []
+
 legal_implications:
   - high-volume-color-tolerance-disclosure      # Multi-location chain POP: color match across batches will be very close but not perfect; brand-critical campaign requires physical proofing
   - customer-art-ip-indemnification             # Customer-supplied content for POP requires IP indemnification from customer (especially licensed character / sponsorship content)

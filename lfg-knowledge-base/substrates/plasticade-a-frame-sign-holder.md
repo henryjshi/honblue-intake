@@ -201,6 +201,14 @@ legal_implications:
   - sand-ballast-recommended-disclosure         # sand ballast IS recommended for outdoor stability (variant-specific quantities)
   - outdoor-stability-wind-load-disclosure      # A-frames in wind are subject to tipping; ballast / placement / customer expectation matters
   - sign-rotation-content-substantiation-clause # frame is reusable; advertising claims on the sign blank are substantiated by the customer, not by Plasticade
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: specialty
+legacy_sku_aliases:
+  - JET1652
+  - JET1653
+  - JET1654
+stocking_status: stocked
 ---
 
 # Plasticade A-Frame Sign Holder Family

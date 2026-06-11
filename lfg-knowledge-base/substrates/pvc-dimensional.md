@@ -162,6 +162,13 @@ legal_implications:
   - thermal-service-temperature-disclosure
   - chlorinated-polymer-disclosure
   - dimensional-letter-mounting-disclosure  # mounting hardware spec for permanent install
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0115
+  - JET0116
+stocking_status: stocked
 ---
 
 # Expanded PVC — Dimensional (thick CNC-routed)

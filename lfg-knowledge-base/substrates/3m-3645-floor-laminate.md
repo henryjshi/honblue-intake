@@ -125,6 +125,12 @@ legal_implications:
   - one-year-service-life-disclosure       # floor-traffic service life is 1 year; customer expectation-setting
   - indoor-only-disclosure                 # 3645 is INDOOR ONLY; exterior pedestrian uses 3647 + 3662-10
   - mcs-substitution-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET1220
+stocking_status: stocked
 ---
 
 # 3M Scotchcal Luster Overlaminate 3645

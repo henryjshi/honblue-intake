@@ -183,6 +183,11 @@ legal_implications:
   - wet-application-install-disclosure            # different install discipline from dry-applied vinyl
   - non-printable-disclosure                      # Fasara is pre-decorated; NOT a printable film
   - exterior-non-warranty-disclosure              # Mat Crystal 2 / Milky Crystal exterior applications NOT warranted
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: print_film
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # 3M Fasara Glass Finishes (decorative architectural window film family)

@@ -109,6 +109,11 @@ source_documents:
 legal_implications:
   - non-glare-coating-disclaimer  # surface haze increases with abrasion/cleaning over service life
   - cleaning-protocol-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases: []
+stocking_status: special_order
 ---
 
 # Acrylic Anti-Glare Matte Overlay

@@ -67,7 +67,7 @@ The bulk sed pass updated cross-refs from `18oz-blockout-banner` → `blockout-b
 
 ## Deferred from B6
 
-- **UltraFlex Wallscapes** — not a banner; it's a wallcovering install spec. Deferred to B7 (Wallcovering) where it'll fold as alias on `commercial-vinyl-wallcovering` (the planned rename target).
+- **UltraFlex Wallscapes** — not a banner; it's a wallcovering install spec. Deferred to B7 (Wallcovering) where it'll fold as alias on `commercial-wallcovering` (the planned rename target).
 - **Vulite Pro as its own entry** — currently folded as alias on `scrim-banner`. If HONBLUE has a substantial illuminated-banner / light-box customer base, may warrant its own entry. Deferred for SME input.
 - **UltraFlex MillerWeldmaster specs** — banner welding equipment (banner finishing reference). Referenced from `scrim-banner` source documents but not fully integrated into `finishing-labor` workflow. Flagged for B10 (workflow updates).
 
@@ -86,4 +86,4 @@ Per the playbook commitment, `_sme-questions.md` updated at B6 close:
 - Stan's section gained 7 new B6 items (banner supplier, scrim sub-brand stocking, blockout weight/chemistry, mesh airflow tier, Vulite Pro backlit, DPF 8000 stocking, banner finishing capability)
 - Last-updated marker bumped to B6
 
-## Next: B7 (Wallcovering — `type-ii-vinyl-wallcovering` → `commercial-vinyl-wallcovering` rename per playbook + Dreamscape + Terralon + Koroseal + InVinci Shanghai Grass + UltraFlex Wallscapes)
+## Next: B7 (Wallcovering — `type-ii-vinyl-wallcovering` → `commercial-wallcovering` rename per playbook + Dreamscape + Terralon + Koroseal + InVinci Shanghai Grass + UltraFlex Wallscapes)

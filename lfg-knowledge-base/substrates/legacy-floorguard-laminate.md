@@ -150,6 +150,12 @@ legal_implications:
   - five-year-outdoor-durability-disclosure     # 5-year outdoor durability is INK DEPENDENT — customer expectation matters
   - permanent-adhesive-removal-disclosure
   - application-temp-tds-typo-flag              # TDS prints "20°C" application temp; metric likely is 5°C — verify with Legacy
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases:
+  - JET0781-54
+stocking_status: stocked
 ---
 
 # Legacy Floor Laminate 5 mil (Floorguard)

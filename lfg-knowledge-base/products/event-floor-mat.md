@@ -19,7 +19,10 @@ eligible_substrates:
     tier: standard
     use_context: indoor_temporary
     notes: "Jessup Matador 40 mil reverse-print (no adhesive)"
-
+  - id: jessup-texwalk-floor-graphic
+    tier: standard
+    use_context: indoor_temporary
+    notes: "TexWalk no-adhesive fabric roll — alternate to Jessup Matador mat-style; printable + reverse-print"
 size_constraints:
   max_unsemmed_in: 60 x roll-length (Jessup Matador roll)
   seaming_required_above: 60_width
@@ -217,6 +220,32 @@ typical_compositions:
       - astm_slip_resistant
 
 # ===== Legal implications =====
+  - name: TexWalk Fabric Floor Mat (no-adhesive, printable)
+    use_context: indoor_temporary
+    description: Custom-printed fabric floor mat using Jessup TexWalk no-adhesive media. Alternative to Jessup Matador mat-style — TexWalk is a printable fabric roll cut to mat size; Matador is a pre-made mat product. Reverse-print discipline. Reusable for multi-event programs.
+    production_mode: in_house
+    outsource_partner:
+    substrates:
+      - id: jessup-texwalk-floor-graphic
+        role: print_substrate
+    workflows:
+      - id: prepress-file-prep
+        role: prepress (reverse-print)
+      - id: latex-print-hp-latex
+        role: print
+      - id: zund-contour-cut
+        role: cut (mat sizing)
+    labor:
+      - id: prepress-labor
+        role: prepress
+      - id: finishing-labor
+        role: finishing
+    fulfillment:
+      - id: will-call-oahu
+    durability_expectation: medium
+    complexity: standard
+    certifications: []
+
 legal_implications:
   - astm-d-2047-slip-rating-disclosure          # ASTM D-2047 PASS US slip-resistance standard for floor surface materials
   - no-adhesive-mat-positioning-disclosure      # Mat lays flat by gauge weight; under aggressive traffic mat may shift — verify customer placement expectations

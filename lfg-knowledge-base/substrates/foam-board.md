@@ -132,6 +132,12 @@ legal_implications:
   - chemistry-substitution-disclosure     # FiberMark DuoBoard is cellulose-fiber NOT polystyrene; substitution affects recyclability + PVC-free claims
   - archival-grade-disclosure             # FOME-COR FOUNDATION acid-free-free claim requires the FOUNDATION variant specifically
   - die-cut-edge-behavior-disclosure      # FOME-COR with ENCORE TECHNOLOGY edges remain open vs standard FOME-COR pillowing edge
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: rigid_board
+legacy_sku_aliases:
+  - JET0117
+stocking_status: stocked
 ---
 
 # Foam Board (FOME-COR, EnCore Extreme White, FiberMark DuoBoard family)

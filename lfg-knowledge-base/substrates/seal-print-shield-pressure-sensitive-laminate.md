@@ -221,6 +221,11 @@ legal_implications:
   - pctfe-chemical-resistance-disclosure              # Anti-Graffiti: PCTFE resists "paint, permanent markers"; not all chemicals tested
   - deep-crystal-no-uv-absorbers-disclosure           # Deep Crystal lacks UV absorbers — outdoor durability significantly reduced vs UV-protected variants
   - permanent-adhesive-removal-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: laminate_overlaminate
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # SEAL Print Shield (Pressure-Sensitive Laminating Films)

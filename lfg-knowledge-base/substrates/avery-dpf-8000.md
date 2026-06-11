@@ -86,6 +86,11 @@ source_documents:
 legal_implications:
   - brand-specification-disclosure
   - mcs-substitution-disclosure
+
+# ===== Taxonomy + inventory cross-reference (sub-batch P-Taxo) =====
+substrate_family: banner_substrate
+legacy_sku_aliases: []
+stocking_status: not_carried_verify_with_sme
 ---
 
 # Avery DPF 8000

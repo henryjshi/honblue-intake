@@ -331,8 +331,8 @@ Current eligible (5) covers the printed vinyl range. Add `3m-ij8624` (textured w
 
 | Substrate | Budget | Standard | Premium | Specialty | Use-case driver |
 |---|:-:|:-:|:-:|:-:|---|
-| `commercial-vinyl-wallcovering` (DreamScape Type II) | | ✓ | | | Standard hospitality / commercial |
-| `commercial-vinyl-wallcovering` 20oz (heavy commercial) | | | ✓ | | High-traffic hospitality |
+| `commercial-wallcovering` (DreamScape Type II) | | ✓ | | | Standard hospitality / commercial |
+| `commercial-wallcovering` 20oz (heavy commercial) | | | ✓ | | High-traffic hospitality |
 | `non-woven-wallcovering` (DreamScape Terralon) | | | ✓ | | Premium non-PVC; LEED |
 | `peel-and-stick-wallcovering` | ✓ | | | | DIY tier (overlaps wall-graphic) |
 | `textile-wallcovering` (Phillip Jeffries / Maharam / Holly Hunt) | | | | ✓ | High-end hospitality / executive |
@@ -370,7 +370,7 @@ Current eligible has Walltalkers listed twice — deduplicate. Add `hb-dry-erase
 | `3m-8991-protection-film` (anti-graffiti hardcoat) | | | ✓ | | Anti-graffiti film (sacrificial layer) |
 | `3m-8993-protection-film` | | | ✓ | | Anti-graffiti variant — verify if stocked |
 
-Current eligible (2) is correct. The substrates "being protected" (`commercial-vinyl-wallcovering`, `non-woven-wallcovering`, `peel-and-stick-wallcovering`) are in compositions — these don't belong in `eligible_substrates` (they're targets of the protection, not the protection itself), so the current state is right.
+Current eligible (2) is correct. The substrates "being protected" (`commercial-wallcovering`, `non-woven-wallcovering`, `peel-and-stick-wallcovering`) are in compositions — these don't belong in `eligible_substrates` (they're targets of the protection, not the protection itself), so the current state is right.
 
 ### 7f. wall-art-poster-print
 
@@ -382,7 +382,7 @@ Current eligible (2) is correct. The substrates "being protected" (`commercial-v
 | `aluminum-composite-material` backed | | | ✓ | | ACM-backed photo print |
 | Canvas (need entry) | | ✓ | | | Canvas wrap / gallery; gap in inventory |
 | DreamScape Suede (need entry as substrate) | | | | ✓ | Suede photo wall |
-| `commercial-vinyl-wallcovering` (printed wallcovering art) | | ✓ | | | Mural-style applied print |
+| `commercial-wallcovering` (printed wallcovering art) | | ✓ | | | Mural-style applied print |
 
 Current eligible has artist-photo-paper twice — deduplicate. Add `acrylic-sheet`, `aluminum-composite-material`, canvas (new), DreamScape Suede.
 
@@ -634,11 +634,11 @@ Other services (`install-only-service`, `installation-delivery-service`, `logo-b
 
 **Quick wins (deduplication + alias-rename):**
 - Fix 4 duplicate-entry bugs: `flat-sign`, `rigid-board-print` (ACM listed twice), `dry-erase-wall-system` (Walltalkers listed twice), `wall-art-poster-print` (artist-photo-paper listed twice).
-- Rename 7 alias-references to canonical IDs across all products: `coroplast` → `corrugated-polypropylene`; `pvc-sintra` → `pvc-sheet`; `acm-dibond` → `aluminum-composite-material`; `13oz-scrim-banner` → `scrim-banner`; `18oz-blockout-banner` → `blockout-banner`; `acoustic-substrate` → `polysorb-acoustic-panel`; `photo-paper` → `artist-photo-paper`; `type-ii-vinyl-wallcovering` → `commercial-vinyl-wallcovering`; `jessup-matador` → `jessup-matador-floor-mat`; `walltalkers-dry-erase` / `walltalkers-mag-rite` → `koroseal-walltalkers-wallcovering`.
+- Rename 7 alias-references to canonical IDs across all products: `coroplast` → `corrugated-polypropylene`; `pvc-sintra` → `pvc-sheet`; `acm-dibond` → `aluminum-composite-material`; `13oz-scrim-banner` → `scrim-banner`; `18oz-blockout-banner` → `blockout-banner`; `acoustic-substrate` → `polysorb-acoustic-panel`; `photo-paper` → `artist-photo-paper`; `type-ii-vinyl-wallcovering` → `commercial-wallcovering`; `jessup-matador` → `jessup-matador-floor-mat`; `walltalkers-dry-erase` / `walltalkers-mag-rite` → `koroseal-walltalkers-wallcovering`.
 
 **Substrate authoring gaps (need new entries):**
 - `canvas` — fine art / gallery wrap substrate
-- `dreamscape-suede` — DreamScape Suede peel-and-stick wallcovering variant (or alias inside `peel-and-stick-wallcovering` / `commercial-vinyl-wallcovering`)
+- `dreamscape-suede` — DreamScape Suede peel-and-stick wallcovering variant (or alias inside `peel-and-stick-wallcovering` / `commercial-wallcovering`)
 - `e-panel` — likely an alias of `aluminum-composite-material` (3A Composites brand) rather than a separate entry
 - `ultraflex-vulite-pro` — premium banner (backlit-capable)
 - `ultraflex-frontlit` — frontlit illuminated-signage banner
