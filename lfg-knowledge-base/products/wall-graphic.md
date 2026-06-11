@@ -591,7 +591,7 @@ typical_compositions:
 # ===== Legal implications =====
   - name: Rough-Surface Exterior Wall Graphic (brick / stucco / concrete masonry)
     use_context: outdoor_permanent
-    description: Exterior wall graphic on textured masonry — brick, stucco, concrete, painted concrete block. Standard wall vinyls fail on textured surfaces (lift, bubble, lam release). Uses rough-surface print film + matched lam (3M IJ8624 + 8524 standard pairing OR IJ180mC-10LSE high-tack for low-surface-energy substrates). Distinct install discipline: rivet-roller + heat-set + extended dwell.
+    description: "Exterior wall graphic on textured masonry — brick, stucco, concrete, painted concrete block. Standard wall vinyls fail on textured surfaces (lift, bubble, lam release). Uses rough-surface print film + matched lam (3M IJ8624 + 8524 standard pairing OR IJ180mC-10LSE high-tack for low-surface-energy substrates). Distinct install discipline: rivet-roller + heat-set + extended dwell."
     production_mode: in_house
     outsource_partner:
     substrates:
