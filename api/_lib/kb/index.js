@@ -32,6 +32,8 @@ export function normalizeEntryType(raw) {
     usecases: "useCase",
     reference: "reference",
     references: "reference",
+    hardware: "hardware",
+    // no plural — "hardware" is already a mass noun
   };
   return table[key] || null;
 }
@@ -63,6 +65,27 @@ export async function getProductsByParent(parent) {
   return [...kb.byType.product.values()].filter(
     (p) => p.frontmatter?.product_type?.parent === parent
   );
+}
+
+/**
+ * All hardware entries whose pairs_with_products[] contains the given product id.
+ * Results are sorted by hardware display_name for deterministic ordering.
+ * Returns an empty array if no pairings exist for the product.
+ *
+ * Powers the "Suggested hardware" cross-sell panel on the intake wizard.
+ *
+ * @param {string} productId — KB product id (hyphenated, e.g. "yard-sign")
+ * @returns {Promise<import('./parser.js').Entry[]>}
+ */
+export async function getHardwareByProduct(productId) {
+  const kb = await getKB();
+  return [...kb.byType.hardware.values()]
+    .filter((h) => (h.frontmatter?.pairs_with_products || []).includes(productId))
+    .sort((a, b) =>
+      (a.frontmatter?.display_name || "").localeCompare(
+        b.frontmatter?.display_name || ""
+      )
+    );
 }
 
 /**
