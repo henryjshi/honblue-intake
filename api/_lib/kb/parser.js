@@ -23,7 +23,7 @@ const grayMatterOpts = {
 };
 
 /**
- * The eight entry-type folders the loader reads. `type` is the singular key used
+ * The nine entry-type folders the loader reads. `type` is the singular key used
  * by the API (`/api/kb/entry/:entryType/:entryId`), `folder` is the on-disk
  * directory, `statKey` is the key used in the `/api/kb/stats` payload.
  *
@@ -43,6 +43,7 @@ export const ENTRY_TYPES = [
   { type: "industry", folder: "industries", statKey: "industries" },
   { type: "useCase", folder: "use-cases", statKey: "useCases" },
   { type: "reference", folder: "_references", statKey: "references" },
+  { type: "hardware", folder: "hardware", statKey: "hardware" },
 ];
 
 /** Absolute path to the KB root. Vercel Node runtime cwd is the project root. */

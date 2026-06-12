@@ -13,6 +13,7 @@ import {
   getEntry,
   getProductsByParent,
   searchEntries,
+  getHardwareByProduct,
 } from "./_lib/kb/index.js";
 
 // Node.js runtime (the KB loader needs filesystem access). On Vercel's Node
@@ -60,6 +61,34 @@ app.get("/kb/by-parent/:parent", async (c) => {
       masterProduct: p.frontmatter?.master_product === true,
       specializationOf: p.frontmatter?.specialization_of || null,
       tooltipBlurb: p.tooltipBlurb,
+    })),
+  });
+});
+
+// GET /api/kb/hardware/:id — single hardware entry with full body.
+// Useful for the product-detail panel surfacing one hardware spec.
+app.get("/kb/hardware/:id", async (c) => {
+  const entry = await getEntry("hardware", c.req.param("id"));
+  if (!entry) return c.json({ error: "not_found", id: c.req.param("id") }, 404);
+  return c.json({ entry });
+});
+
+// GET /api/kb/hardware/by-product/:productId — every hardware entry whose
+// pairs_with_products[] includes the given productId. Powers the "Suggested
+// hardware" cross-sell panel on the intake wizard.
+app.get("/kb/hardware/by-product/:productId", async (c) => {
+  const hardware = await getHardwareByProduct(c.req.param("productId"));
+  return c.json({
+    productId: c.req.param("productId"),
+    count: hardware.length,
+    hardware: hardware.map((h) => ({
+      id: h.frontmatter?.id,
+      display_name: h.frontmatter?.display_name,
+      hardware_category: h.frontmatter?.hardware_category,
+      hardware_family: h.frontmatter?.hardware_family,
+      stocking_status: h.frontmatter?.stocking_status,
+      pairs_with_substrates: h.frontmatter?.pairs_with_substrates || [],
+      pairs_with_workflows: h.frontmatter?.pairs_with_workflows || [],
     })),
   });
 });

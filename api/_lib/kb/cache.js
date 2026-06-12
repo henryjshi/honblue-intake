@@ -52,6 +52,7 @@ function computeStats(kb) {
     industries: kb.byType.industry.size,
     useCases: kb.byType.useCase.size,
     references: kb.byType.reference.size,
+    hardware: kb.byType.hardware.size,
     total: kb.all.length,
   };
 }
