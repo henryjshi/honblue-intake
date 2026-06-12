@@ -8,8 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "kb:lint": "node scripts/kb-lint.mjs",
+    "kb:regen": "node scripts/regen-catalogs.mjs",
+    "kb:check": "node scripts/regen-catalogs.mjs --check",
     "test": "vitest run",
-    "vercel-build": "npm run kb:lint && vite build"
+    "vercel-build": "npm run kb:lint && npm run kb:check && vite build"
   },
   "dependencies": {
     "@clerk/backend": "^3.5.0",
