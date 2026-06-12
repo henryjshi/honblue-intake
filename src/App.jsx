@@ -431,7 +431,7 @@ const PRODUCT_KB = {
     division: "lfg", default_production_mode: "in_house", default_outsource_partners: [],
     eligible_substrates: [
       { id: "peel-and-stick-wallcovering", tier: "budget", use_context: "indoor_temporary", notes: "DIY-friendly; short-cycle / tenant-rental" },
-      { id: "commercial-vinyl-wallcovering", tier: "standard", use_context: "indoor_permanent", notes: "CCC-W-408D Type II; commercial workhorse" },
+      { id: "commercial-wallcovering", tier: "standard", use_context: "indoor_permanent", notes: "CCC-W-408D Type II; commercial workhorse" },
       { id: "non-woven-wallcovering", tier: "premium", use_context: "indoor_permanent", notes: "Paste-the-wall; lower-VOC; premium aesthetic" },
       { id: "textile-wallcovering", tier: "specialty", use_context: "indoor_permanent", notes: "Premium architectural (Phillip Jeffries tier)" },
       { id: "antimicrobial-wallcovering", tier: "specialty", use_context: "indoor_permanent", notes: "Healthcare-spec (ISO 22196 / EPA-registered)" },
